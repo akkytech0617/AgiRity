@@ -242,10 +242,10 @@ npx lint-staged
 ```yaml
 version: 2
 updates:
-  - package-ecosystem: 'npm'
-    directory: '/'
+  - package-ecosystem: "npm"
+    directory: "/"
     schedule:
-      interval: 'weekly'
+      interval: "weekly"
     open-pull-requests-limit: 5
 ```
 
@@ -294,7 +294,7 @@ just security-all  # 両方
 
 ```yaml
 - name: SonarCloud Scan
-  uses: SonarSource/sonarcloud-github-action@master
+  uses: SonarSource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8 # v5.0.0
   env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -478,10 +478,10 @@ CI/CD パイプラインは GitHub Actions で実装されています。詳細�
 
 #### 概要
 
-| ワークフロー | トリガー              | ジョブ                                              |
-| ------------ | --------------------- | --------------------------------------------------- |
-| CI           | Push, Pull Request    | setup, check, test, security, sonar, build, e2e     |
-| Release      | `v*.*.*` タグ Push    | check-enabled, validate, build-and-release, create-release |
+| ワークフロー | トリガー           | ジョブ                                                     |
+| ------------ | ------------------ | ---------------------------------------------------------- |
+| CI           | Push, Pull Request | setup, check, test, security, sonar, build, e2e            |
+| Release      | `v*.*.*` タグ Push | check-enabled, validate, build-and-release, create-release |
 
 > **Note**: Release ワークフローは `check-enabled` ジョブで `ENABLE_RELEASE` フラグを確認し、無効の場合は後続ジョブをスキップします。
 
@@ -489,19 +489,21 @@ CI/CD パイプラインは GitHub Actions で実装されています。詳細�
 
 一部のジョブはフラグで制御可能:
 
-| フラグ                  | デフォルト | 説明                       |
-| ----------------------- | ---------- | -------------------------- |
-| `enable_multi_os_build` | `false`    | Linux/Windows ビルド       |
-| `enable_e2e`            | `false`    | E2E テスト                 |
-| `enable_sonar`          | `true`     | SonarCloud スキャン        |
+| フラグ                  | デフォルト | 説明                 |
+| ----------------------- | ---------- | -------------------- |
+| `enable_multi_os_build` | `false`    | Linux/Windows ビルド |
+| `enable_e2e`            | `false`    | E2E テスト           |
+| `enable_sonar`          | `true`     | SonarCloud スキャン  |
 
 #### 必要な設定
 
 **Secrets:**
+
 - `SNYK_TOKEN`: 任意の手動 Snyk スキャン用（GitHub Actions では未使用）
 - `SONARCLOUD_TOKEN`: SonarCloud トークン
 
 **Variables:**
+
 - `SONAR_ORG`: SonarCloud 組織名
 - `SONAR_PROJECT_KEY`: SonarCloud プロジェクトキー
 
@@ -757,4 +759,4 @@ agirity/
 ---
 
 _このドキュメントは技術の進化に伴って更新されます。_
-_最終更新: 2025-12-25_
+_最終更新: 2026-12-03_
