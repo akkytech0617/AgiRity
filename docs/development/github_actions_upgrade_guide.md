@@ -189,8 +189,10 @@ gh release view <tag> --repo actions/<action-name>
 
 | アクション1               | アクション2                                   | 確認ポイント                 |
 | ------------------------- | --------------------------------------------- | ---------------------------- |
-| `actions/upload-artifact` | `actions/download-artifact`                   | 同一メジャーバージョンが推奨 |
+| `actions/upload-artifact` | `actions/download-artifact`                   | 組ごとに相互運用性を確認する |
 | `actions/cache`           | `actions/cache/restore`, `actions/cache/save` | キャッシュキーの互換性       |
+
+**Note**: メジャー番号は一致していなくてもよい場合があります。現行の組は `actions/upload-artifact` v7 と `actions/download-artifact` v8 です (download-artifact v8 は upload-artifact v7 の直接アップロードに対応)。
 
 #### 4.2 現在のバージョン確認
 
@@ -221,7 +223,7 @@ grep -A 10 "uses: actions/<action-name>" .github/workflows/*.yml
     artifact-id: 12345 # ← この使い方は影響を受ける
 
 # name指定の場合は影響なし
-- uses: actions/download-artifact@v7
+- uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
   with:
     name: my-artifact # ← この使い方は影響を受けない
 ```
@@ -306,7 +308,7 @@ Dependabotが作成するGitHub Actions更新PRの形式：
 | アクション                | リリースページ                                        |
 | ------------------------- | ----------------------------------------------------- |
 | actions/checkout          | https://github.com/actions/checkout/releases          |
-| actions/setup-node        | https://github.com/actions/setup-node/releases        |
+| jdx/mise-action           | https://github.com/jdx/mise-action/releases           |
 | actions/upload-artifact   | https://github.com/actions/upload-artifact/releases   |
 | actions/download-artifact | https://github.com/actions/download-artifact/releases |
 | actions/cache             | https://github.com/actions/cache/releases             |

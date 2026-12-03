@@ -327,17 +327,17 @@ env:
 
 #### SHA Pinning
 
-セキュリティのため、すべての GitHub Actions はフルコミットSHAでピン留めされています：
+セキュリティのため、すべての GitHub Actions はフルコミットSHAでピン留めし、対応するバージョンをコメントで併記します：
 
 ```yaml
-# 推奨（SHA pinning）
-uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+# 推奨（SHA pinning + バージョンコメント）
+uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
 # 非推奨（タグのみ）
 uses: actions/checkout@v4
 ```
 
-これにより、サプライチェーン攻撃のリスクを軽減します。
+これにより、サプライチェーン攻撃のリスクを軽減します。コメントのバージョンは、SHA が指すタグと一致させます。
 
 #### Dependabot による自動更新
 
@@ -356,6 +356,27 @@ CI で生成されるアーティファクトは GitHub Actions の Artifacts �
 | `build-ubuntu-latest`  | Linux ビルド成果物   | 7日      |
 | `build-windows-latest` | Windows ビルド成果物 | 7日      |
 | `e2e-results`          | E2E テスト結果       | 7日      |
+
+### 4.8 ランタイムと npm キャッシュ
+
+Node.js のバージョンは `mise.toml` で管理し、`jdx/mise-action` でセットアップします。`actions/setup-node` は使いません。バージョンを変えるときはワークフローではなく `mise.toml` を更新します。
+
+npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
+
+```yaml
+- name: Setup Runtime
+  uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+
+- name: Cache npm
+  uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+  with:
+    path: ~/.npm
+    key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+    restore-keys: |
+      ${{ runner.os }}-npm-
+```
+
+**注意**: Windows ランナーの npm キャッシュは `~/.npm` にはないため、この指定ではキャッシュされません。
 
 ---
 
@@ -519,4 +540,4 @@ snyk auth
 
 ---
 
-最終更新: 2025-12-26
+最終更新: 2026-12-03

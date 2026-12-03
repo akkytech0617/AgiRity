@@ -294,7 +294,7 @@ just security-all  # 両方
 
 ```yaml
 - name: SonarCloud Scan
-  uses: SonarSource/sonarcloud-github-action@master
+  uses: SonarSource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8 # v5.0.0
   env:
     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -759,4 +759,4 @@ agirity/
 ---
 
 _このドキュメントは技術の進化に伴って更新されます。_
-_最終更新: 2025-12-25_
+_最終更新: 2026-12-03_
