@@ -33,23 +33,14 @@ Biome は AgiRity で使用する正規のリンティング・フォーマッ�
 ### 2.3 実行方法
 
 ```bash
-# Lint チェック
-just lint
+# Lint・フォーマットチェック
+mise run biome-check
 
-# Lint 自動修正
-just lint:fix
+# Lint・フォーマット自動修正
+mise run check-fix
 
-# フォーマットチェック
-just format:check
-
-# フォーマット実行
-just format
-
-# すべてチェック (Lint + Format)
-just check
-
-# 自動修正すべて
-just check:fix
+# 型チェック + Biome チェック
+mise run check
 ```
 
 ### 2.2 採用プラグイン
@@ -315,7 +306,7 @@ yarn.lock
 
 ## 6. Snyk（手動・任意）
 
-Snyk CLI・設定・依存関係は維持しますが、GitHub Actions、`just ci`、Git hooks の必須チェックからは除外しています。必要なときに以下のコマンドを手動実行してください。認証・サービスエラーで未完了のスキャンを成功と報告しないでください。
+Snyk CLI・設定・依存関係は維持しますが、GitHub Actions、`mise run ci`、Git hooks の必須チェックからは除外しています。必要なときに以下のコマンドを手動実行してください。認証・サービスエラーで未完了のスキャンを成功と報告しないでください。
 
 ### 5.1 概要
 
@@ -323,8 +314,8 @@ Snyk CLI・設定・依存関係は維持しますが、GitHub Actions、`just c
 
 | 機能                       | 説明                     | コマンド             |
 | -------------------------- | ------------------------ | -------------------- |
-| **Snyk Open Source (SCA)** | 依存関係の脆弱性スキャン | `just security`      |
-| **Snyk Code (SAST)**       | ソースコードの静的解析   | `just security-code` |
+| **Snyk Open Source (SCA)** | 依存関係の脆弱性スキャン | `npx snyk test`      |
+| **Snyk Code (SAST)**       | ソースコードの静的解析   | `npx snyk code test` |
 
 ### 5.2 Snyk Open Source (SCA)
 
@@ -338,7 +329,7 @@ Snyk CLI・設定・依存関係は維持しますが、GitHub Actions、`just c
 
 ```bash
 # 依存関係スキャン
-just security
+npx snyk test
 
 # または直接実行
 snyk test
@@ -377,7 +368,7 @@ Testing /path/to/project...
 
 ```bash
 # ソースコードスキャン
-just security-code
+npx snyk code test
 
 # または直接実行
 snyk code test
@@ -397,7 +388,7 @@ snyk code test
 
 ```bash
 # SCA + SAST を両方実行
-just security-all
+npx snyk test && npx snyk code test
 ```
 
 ### 5.5 セットアップ
@@ -427,8 +418,8 @@ snyk auth
 
 ### 5.6 必須チェックとの分離
 
-`pre-push` は `just test` のみ実行します。Snyk は自動実行しません。
-`just security`、`just security-code`、`just security-all` は必要に応じて手動で利用できます。
+`pre-push` は `mise run test` のみ実行します。Snyk は自動実行しません。
+`npx snyk test`、`npx snyk code test`、`npx snyk test && npx snyk code test` は必要に応じて手動で利用できます。
 
 ### 5.7 脆弱性の無視 (例外設定)
 
@@ -493,23 +484,14 @@ SonarCloud は継続的なコード品質分析ツールです。
 ### 7.1 Biome (推奨)
 
 ```bash
-# Lint 実行
-just lint
+# Lint・フォーマットチェック
+mise run biome-check
 
-# Lint 自動修正
-just lint:fix
+# Lint・フォーマット自動修正
+mise run check-fix
 
-# フォーマットチェック
-just format:check
-
-# フォーマット実行
-just format
-
-# すべてチェック (Lint + Format)
-just check
-
-# 自動修正すべて
-just check:fix
+# 型チェック + Biome チェック
+mise run check
 ```
 
 ### 7.2 ESLint (レガシー)
@@ -536,7 +518,7 @@ npm run format
 
 ```bash
 # TypeScript 型チェック
-just type-check
+mise run type-check
 
 # npm script 直接実行
 npm run type-check
@@ -608,7 +590,7 @@ Biome は ESLint と Prettier の機能を統合し、より高速で一貫性�
 
 - **Linting**: ESLint → Biome
 - **Formatting**: Prettier → Biome
-- **コマンド**: `eslint` → `just lint`, `prettier` → `just format`
+- **コマンド**: `eslint` → `mise run biome-check`, `prettier` → `mise run check-fix`
 - **設定ファイル**: `eslint.config.mjs`/`.prettierrc` → `biome.json`
 
 ---
@@ -616,7 +598,7 @@ Biome は ESLint と Prettier の機能を統合し、より高速で一貫性�
 ## 11. ルール変更時の手順
 
 1. `biome.json` を変更
-2. `just check` で全ファイルをチェック
+2. `mise run check` で全ファイルをチェック
 3. 必要に応じて既存コードを修正
 4. ADR を作成（大きな変更の場合）
 5. PR を作成してレビュー

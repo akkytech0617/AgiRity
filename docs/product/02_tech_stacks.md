@@ -269,12 +269,12 @@ npm install -D snyk
 - ライセンス監視
 - 自動修正PR
 
-**運用:** 手動・任意。GitHub Actions、`just ci`、Git hooks では実行しません。CLI・設定・依存関係は維持します。
+**運用:** 手動・任意。GitHub Actions、`mise run ci`、Git hooks では実行しません。CLI・設定・依存関係は維持します。
 
 ```bash
-just security      # SCA
-just security-code # SAST
-just security-all  # 両方
+npx snyk test      # SCA
+npx snyk code test # SAST
+npx snyk test && npx snyk code test  # 両方
 ```
 
 **無料枠:** 200スキャン/月

@@ -103,18 +103,19 @@ We need a task runner that improves developer experience while maintaining cross
 
 ## Decision
 
-We will use **Just** (https://github.com/casey/just) as the primary task runner.
+The primary task runner is now **mise** (https://mise.jdx.dev/), configured in `mise.toml`.
+This section reflects the current runtime/task configuration rather than the original task runner selection.
 
 ## Rationale
 
 - **Cross-Platform**: Works well on macOS, Linux, and Windows, avoiding shell-specific syntax issues common with `Makefile`.
-- **Readability**: Syntax is cleaner than JSON-based `npm scripts` and supports comments/variables naturally.
+- **Readability**: TOML task definitions support comments and keep task dependencies alongside runtime versions.
 - **Flexibility**: Easy to pass arguments to commands and chain tasks.
 
 ## Consequences
 
-- **Positive**: Simplified command execution (e.g., `just dev`, `just build`). Centralized documentation of common tasks.
-- **Negative**: Requires developers to install the `just` binary, adding a step to the onboarding process.
+- **Positive**: Simplified command execution (e.g., `mise run dev`, `mise run build`). Centralized documentation of common tasks.
+- **Negative**: Requires developers to install the `mise` binary, adding a step to the onboarding process.
 
 ---
 

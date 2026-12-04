@@ -128,7 +128,7 @@ TodoWrite([
   { content: '実装: [機能1]', status: 'in_progress' },
   { content: '実装: [機能2]', status: 'pending' },
   { content: 'テスト: ユニットテスト追加', status: 'pending' },
-  { content: '検証: just ci 実行', status: 'pending' },
+  { content: '検証: mise run ci 実行', status: 'pending' },
 ]);
 ```
 
@@ -251,37 +251,38 @@ TodoWrite([
 - セキュリティ: 脆弱性はないか
 ```
 
-### 4.2 just ci の実行
+### 4.2 mise run ci の実行
 
 **必ずコミット前に実行：**
 
 ```bash
-just ci
+mise run ci
 ```
 
 これにより以下が実行される：
 
-1. `check` - type-check, format-check, lint
+1. `check` - type-check, biome-check
 2. `test` - ユニットテスト
 3. `e2e` - E2Eテスト
-4. `build` - プロダクションビルド
+4. `build` - プロダクションビルド（依存タスクの `clean` を先に実行）
+5. `clean` - CI 終了後のビルド成果物削除
 
-Snyk SCA/SAST は手動・任意の `just security-all` で実行できます。`just ci`、Git hooks、GitHub Actions の必須チェックには含めません。
+セキュリティ用の mise タスクは未定義です。Snyk SCA/SAST は手動・任意の `npx snyk test && npx snyk code test` で実行できます。`mise run ci`、Git hooks、GitHub Actions の必須チェックには含めません。
 
 ### 4.3 エラー修正
 
-**just ciが失敗した場合：**
+**mise run ciが失敗した場合：**
 
-| エラー種別     | 対処                                  |
-| -------------- | ------------------------------------- |
-| Type Error     | 型定義を修正                          |
-| Lint Error     | `just fix` で自動修正、または手動修正 |
-| Format Error   | `just format` で自動修正              |
-| Test Failure   | テストまたは実装を修正                |
-| Security Issue | 依存関係更新または脆弱なコード修正    |
-| Build Error    | ビルド設定または実装を修正            |
+| エラー種別     | 対処                                            |
+| -------------- | ----------------------------------------------- |
+| Type Error     | 型定義を修正                                    |
+| Lint Error     | `mise run check-fix` で自動修正、または手動修正 |
+| Format Error   | `mise run check-fix` で自動修正                 |
+| Test Failure   | テストまたは実装を修正                          |
+| Security Issue | 依存関係更新または脆弱なコード修正              |
+| Build Error    | ビルド設定または実装を修正                      |
 
-**修正後、再度 `just ci` を実行して確認**
+**修正後、再度 `mise run ci` を実行して確認**
 
 ---
 
@@ -298,12 +299,12 @@ Snyk SCA/SAST は手動・任意の `just security-all` で実行できます。
 ### AIエージェントがコミット・PRを行う場合
 
 1. **コミット前チェック**
-   - `just ci` が成功していること
+   - `mise run ci` が成功していること
    - 不要なコメント・デバッグコードがないこと
    - 機密情報が含まれていないこと
 
 2. **Lefthookによる自動チェック**
-   - pre-commit: lint, format-check, type-check
+   - pre-commit: type-check, biome-check
    - pre-push: test
 
 3. **Linearチケット更新（該当する場合）**
@@ -389,10 +390,10 @@ Snyk SCA/SAST は手動・任意の `just security-all` で実行できます。
 
 #### Lefthookによる自動チェック
 
-| フック     | タイミング      | 実行内容                       |
-| ---------- | --------------- | ------------------------------ |
-| pre-commit | `git commit` 時 | lint, format-check, type-check |
-| pre-push   | `git push` 時   | test                           |
+| フック     | タイミング      | 実行内容                |
+| ---------- | --------------- | ----------------------- |
+| pre-commit | `git commit` 時 | type-check, biome-check |
+| pre-push   | `git push` 時   | test                    |
 
 #### フックをスキップする場合（緊急時のみ）
 
@@ -407,11 +408,11 @@ git push --no-verify
 
 #### Snyk（手動・任意）
 
-| スキャン | コマンド             | 内容                     |
-| -------- | -------------------- | ------------------------ |
-| SCA      | `just security`      | 依存関係の脆弱性スキャン |
-| SAST     | `just security-code` | コードの脆弱性スキャン   |
-| 両方     | `just security-all`  | 上記両方                 |
+| スキャン | コマンド                              | 内容                     |
+| -------- | ------------------------------------- | ------------------------ |
+| SCA      | `npx snyk test`                       | 依存関係の脆弱性スキャン |
+| SAST     | `npx snyk code test`                  | コードの脆弱性スキャン   |
+| 両方     | `npx snyk test && npx snyk code test` | 上記両方                 |
 
 #### 脆弱性が検出された場合
 
@@ -433,7 +434,7 @@ git push --no-verify
 
    ```bash
    npm install [package]
-   just security  # 脆弱性チェック
+   npx snyk test  # 脆弱性チェック
    ```
 
 3. **ライセンス確認**
@@ -468,16 +469,14 @@ git push --no-verify
 
 ## エラー対応フロー
 
-### just ci 失敗時の対処
+### mise run ci 失敗時の対処
 
 ```
-just ci 失敗
+mise run ci 失敗
     │
     ├─ type-check 失敗 → 型エラーを修正
     │
-    ├─ lint 失敗 → just fix で自動修正、または手動修正
-    │
-    ├─ format-check 失敗 → just format で自動修正
+    ├─ biome-check 失敗 → mise run check-fix で自動修正、または手動修正
     │
     ├─ test 失敗 → テストまたは実装を修正
     │
@@ -486,7 +485,7 @@ just ci 失敗
     └─ build 失敗 → ビルドエラーを修正
 
     ↓
-再度 just ci 実行
+再度 mise run ci 実行
     ↓
 成功するまで繰り返す
 ```
@@ -509,31 +508,31 @@ just ci 失敗
 
 ```bash
 # 開発
-just dev          # 開発サーバー起動
+mise run dev          # 開発サーバー起動
 
 # チェック
-just check        # 全チェック（type-check + format-check + lint）
-just fix          # ESLint自動修正
-just format       # Prettier実行
+mise run check        # 全チェック（type-check + biome-check）
+mise run biome-check  # Lint・フォーマットチェック
+mise run check-fix    # Biome自動修正
 
 # テスト
-just test         # ユニットテスト
-just e2e          # E2Eテスト
-just coverage     # カバレッジレポート
+mise run test         # ユニットテスト
+mise run e2e          # E2Eテスト
+mise run coverage     # カバレッジレポート
 
 # セキュリティ
-just security-all # 任意の手動セキュリティスキャン
+npx snyk test && npx snyk code test # 任意の手動セキュリティスキャン
 
 # CI
-just ci           # ローカルCI（全チェック + テスト + ビルド）
+mise run ci           # ローカルCI（全チェック + テスト + ビルド + clean）
 
 # ビルド
-just build        # プロダクションビルド
+mise run build        # プロダクションビルド
 ```
 
 ### チェックリスト（コミット前）
 
-- [ ] `just ci` が成功
+- [ ] `mise run ci` が成功
 - [ ] テストを追加/更新した
 - [ ] ドキュメント更新（必要な場合）
 - [ ] コミットメッセージがConventional Commits形式
@@ -546,7 +545,7 @@ just build        # プロダクションビルド
 | ドキュメント                                                                     | 内容                                          |
 | -------------------------------------------------------------------------------- | --------------------------------------------- |
 | [AGENTS.md](../../AGENTS.md)                                                     | エージェント行動指針（絶対原則）              |
-| [docs/development/cicd_guide.md](cicd_guide.md)                                  | CI/CDガイド（Just, Lefthook, GitHub Actions） |
+| [docs/development/cicd_guide.md](cicd_guide.md)                                  | CI/CDガイド（mise, Lefthook, GitHub Actions） |
 | [docs/development/code_quality_rules.md](code_quality_rules.md)                  | コード品質ルール（ESLint, Prettier, Snyk）    |
 | [git_release_guide.md](git_release_guide.md)                                     | Git操作・リリース管理ガイド                   |
 | [docs/implementation/testing_strategy.md](../implementation/testing_strategy.md) | テスト戦略                                    |

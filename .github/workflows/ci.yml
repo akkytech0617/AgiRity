@@ -56,14 +56,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Setup Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v2
-
       - name: Install dependencies
         run: npm ci
 
       - name: Run checks
-        run: just check
+        run: mise run check
 
   # Job 2: Unit Tests
   test:
@@ -87,14 +84,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Setup Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v2
-
       - name: Install dependencies
         run: npm ci
 
       - name: Run tests with coverage
-        run: just coverage
+        run: mise run coverage
 
       - name: Upload coverage report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -169,14 +163,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Setup Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v2
-
       - name: Install dependencies
         run: npm ci
 
       - name: Build application
-        run: just build-ci
+        run: mise run build-ci
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -214,14 +205,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Setup Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v2
-
       - name: Install dependencies
         run: npm ci
 
       - name: Build application
-        run: just build-ci
+        run: mise run build-ci
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -255,9 +243,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-npm-
 
-      - name: Setup Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v2
-
       - name: Install dependencies
         run: npm ci
 
@@ -271,7 +256,7 @@ jobs:
           path: .
 
       - name: Run E2E tests
-        run: just e2e
+        run: mise run e2e
 
       - name: Upload E2E results
         if: always()
