@@ -62,7 +62,6 @@
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
     "electron-playwright-helpers": "^3.1.2",
-    "electron-winstaller": "^5.4.4",
     "jsdom": "^31.0.1",
     "lefthook": "^2.2.2",
     "postcss": "^8.5.33",
@@ -82,5 +81,8 @@
     "snyk@1.1308.4": true,
     "electron-builder@26.18.0": true,
     "electron-winstaller@5.4.4": true
+  },
+  "overrides": {
+    "electron-winstaller": "5.4.4"
   }
 }
