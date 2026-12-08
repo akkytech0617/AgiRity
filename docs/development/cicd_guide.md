@@ -231,6 +231,15 @@ GitHub Actions でリモート CI/CD を実行します。Push および Pull Re
 | ------------ | ------------------------------- | ------------------ |
 | CI           | `.github/workflows/ci.yml`      | Push, Pull Request |
 | Release      | `.github/workflows/release.yml` | `v*.*.*` タグ Push |
+| Docs Refresh | `.github/workflows/factory-docs-refresh.yml` | 全ブランチへの Push, `workflow_dispatch` |
+
+#### Docs Refresh
+
+ワークフローの起動条件と、エージェントが更新を行う条件は異なります。エージェントはデフォルトブランチへの Push かつ実行者が `factory-droid[bot]` 以外の場合のみ作業し、それ以外は何もせず終了します。
+
+Push されたコミットで不正確・不完全になったドキュメントのみを最小限更新し、更新不要なら終了します。`factory-droid[bot]` のドキュメント PR が開いていればそのブランチを再利用し、なければ `droid/docs-<short-sha>` ブランチから `docs: <変更内容>` の PR を作成します。PR 本文には反映したコミットを列挙します。コード・テスト・CI 設定の編集、マージ、force-push は行いません。
+
+GitHub への書き込みには、この実行の GitHub OIDC トークンと交換した、当該リポジトリ限定の Factory GitHub App インストールトークンを使用します。取得できない場合は警告を出してトークンなしで続行するため、GitHub への書き込みはできません。
 
 ### 4.3 CI Workflow (`.github/workflows/ci.yml`)
 
@@ -315,6 +324,7 @@ env:
 | `SNYK_TOKEN`       | 任意のローカル Snyk 認証用（Actions では未使用） | No        |
 | `SONARCLOUD_TOKEN` | SonarCloud トークン                              | Yes       |
 | `GH_TOKEN`         | GitHub Token (リリース用)                        | Release時 |
+| `FACTORY_API_KEY`  | Factory Droid 認証用                             | Docs Refresh時 |
 
 #### Variables (設定値)
 
