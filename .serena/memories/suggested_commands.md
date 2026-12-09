@@ -20,9 +20,9 @@
 - `npm run package`: Create distributable
 - `npm run release`: Version bump + Git tag + GitHub Release
 
-## Just (Task Runner)
+## mise (Task Runner)
 
-- `just dev`: Start dev server
-- `just check`: Run type-check and lint
-- `just test`: Run unit tests
-- `just build`: Clean and build
+- `mise run dev`: Start dev server
+- `mise run check`: Run type-check and Biome checks
+- `mise run test`: Run unit tests
+- `mise run build`: Clean and build

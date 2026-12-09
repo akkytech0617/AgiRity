@@ -30,7 +30,7 @@
 | `biome.json`                         | Biome リント・フォーマット設定                |
 | `postcss.config.js`                  | PostCSS 設定（Tailwind CSS 用）               |
 | `lefthook.yml`                       | Lefthook Git フック設定                       |
-| `Justfile`                           | Just タスクランナーレシピ定義                 |
+| `mise.toml`                          | 開発ツールのバージョン・タスク定義            |
 | `.github/workflows/ci.yml`           | CI パイプライン                               |
 | `.github/workflows/release.yml`      | リリース自動化                                |
 | `.github/workflows/droid-review.yml` | 自動コードレビュー                            |

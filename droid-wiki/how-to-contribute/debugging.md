@@ -42,7 +42,7 @@ VITE_PERF=true npm run dev
 ### 両方同時有効化
 
 ```bash
-just perf
+mise run perf
 # または
 AGIRITY_PERF=true VITE_PERF=true npm run dev
 ```

@@ -10,55 +10,58 @@
 | electron-builder              | ^25.1.8    | パッケージング・インストーラー作成 |
 | TypeScript                    | ^5.9.3     | 型チェック・コンパイル             |
 
+`vite.config.ts` のメイン・プリロードのビルド設定は、Vite 8 の `rolldownOptions` を使用し、両方の `target` を `es2025` に設定しています。
+
 ## ビルドコマンド
 
-| コマンド        | 内容                                       |
-| --------------- | ------------------------------------------ |
-| `just dev`      | 開発サーバー起動（Electron + React + HMR） |
-| `just build`    | クリーン + 本番ビルド + パッケージング     |
-| `just build-ci` | CI 用ビルド（electron-builder なし）       |
-| `just package`  | インストーラー作成                         |
-| `just release`  | タグ付け + プッシュでリリース              |
+| コマンド            | 内容                                       |
+| ------------------- | ------------------------------------------ |
+| `mise run dev`      | 開発サーバー起動（Electron + React + HMR） |
+| `mise run build`    | クリーン + 本番ビルド + パッケージング     |
+| `mise run build-ci` | CI 用ビルド（electron-builder なし）       |
+| `mise run package`  | ビルド + インストーラー作成                |
+| `npm run release`   | ビルド + タグ付け + プッシュでリリース     |
 
 ## Biome（リント・フォーマット）
 
 Biome でリントとフォーマットを統合管理。
 
-| コマンド            | 内容                              |
-| ------------------- | --------------------------------- |
-| `just lint`         | リントチェック                    |
-| `just fix`          | リント自動修正                    |
-| `just format`       | コードフォーマット                |
-| `just format-check` | フォーマットチェック              |
-| `just check`        | リント + フォーマット統合チェック |
-| `just check:fix`    | 統合チェック自動修正              |
+| コマンド               | 内容                        |
+| ---------------------- | --------------------------- |
+| `npm run lint`         | リントチェック              |
+| `npm run lint:fix`     | リント自動修正              |
+| `npm run format`       | コードフォーマット          |
+| `npm run format:check` | フォーマットチェック        |
+| `mise run check`       | 型チェック + Biome チェック |
+| `mise run check-fix`   | Biome チェック自動修正      |
 
 **設定ファイル:** `biome.json`
 
-## Just タスクランナー
+## mise タスクランナー
 
-[Just](https://github.com/casey/just) をタスクランナーとして使用。主要レシピ：
+[mise](https://mise.jdx.dev/) をタスクランナーとして使用。主要タスク：
 
-| レシピ              | 内容                                      |
-| ------------------- | ----------------------------------------- |
-| `just dev`          | 開発サーバー起動                          |
-| `just ci`           | ローカル CI（check → test → e2e → build） |
-| `just check`        | type-check + format-check + lint          |
-| `just test`         | 単体テスト                                |
-| `just coverage`     | カバレッジ付きテスト                      |
-| `just e2e`          | E2E テスト                                |
-| `just security-all` | 手動・任意の SCA + SAST スキャン          |
-| `just perf`         | パフォーマンス計測モード                  |
-| `just clean`        | ビルド成果物の削除                        |
+| レシピ              | 内容                                              |
+| ------------------- | ------------------------------------------------- |
+| `mise run dev`      | 開発サーバー起動                                  |
+| `mise run ci`       | ローカル CI（check → test → e2e → build → clean） |
+| `mise run check`    | type-check + biome-check                          |
+| `mise run test`     | 単体テスト                                        |
+| `mise run coverage` | カバレッジ付きテスト                              |
+| `mise run e2e`      | E2E テスト                                        |
+| `mise run perf`     | パフォーマンス計測モード                          |
+| `mise run clean`    | ビルド成果物の削除                                |
 
-**設定ファイル:** `Justfile`
+**設定ファイル:** `mise.toml`
+
+`test-watch`、`release`、セキュリティ用の mise タスクは未定義です。ウォッチモードとリリースは `npm run test:watch`、`npm run release` を使用します。
 
 ## Lefthook Git フック
 
-| フック     | タイミング      | 実行内容                               |
-| ---------- | --------------- | -------------------------------------- |
-| pre-commit | `git commit` 前 | lint, format-check, type-check（並列） |
-| pre-push   | `git push` 前   | test                                   |
+| フック     | タイミング      | 実行内容                        |
+| ---------- | --------------- | ------------------------------- |
+| pre-commit | `git commit` 前 | type-check, biome-check（並列） |
+| pre-push   | `git push` 前   | test                            |
 
 **設定ファイル:** `lefthook.yml`
 
@@ -74,18 +77,18 @@ Biome でリントとフォーマットを統合管理。
 
 ## セキュリティツール
 
-Snyk は手動・任意です。GitHub Actions、`just ci`、Git hooks からは実行しません。CLI・設定・依存関係は維持しています。
+Snyk は手動・任意です。GitHub Actions、`mise run ci`、Git hooks からは実行しません。CLI・設定・依存関係は維持しています。
 
 | ツール     | 用途                         | コマンド             |
 | ---------- | ---------------------------- | -------------------- |
-| Snyk SCA   | 依存関係の脆弱性スキャン     | `just security`      |
-| Snyk SAST  | ソースコードの脆弱性スキャン | `just security-code` |
-| SonarCloud | コード品質・セキュリティ分析 | `just sonar`         |
+| Snyk SCA   | 依存関係の脆弱性スキャン     | `npx snyk test`      |
+| Snyk SAST  | ソースコードの脆弱性スキャン | `npx snyk code test` |
+| SonarCloud | コード品質・セキュリティ分析 | CI の `sonar` ジョブ |
 
 ## 依存関係管理
 
-| ツール     | 用途                          | 設定                       |
-| ---------- | ----------------------------- | -------------------------- |
-| Dependabot | GitHub Actions の自動更新     | `.github/dependabot.yml`   |
-| Snyk       | npm パッケージの自動更新 PR   | Snyk ダッシュボード        |
-| npm ci     | CI 環境での確定的インストール | `package-lock.json` ベース |
+| ツール     | 用途                                                                                                | 設定                       |
+| ---------- | --------------------------------------------------------------------------------------------------- | -------------------------- |
+| Dependabot | npm（production / development）・GitHub Actions の自動更新（毎週月曜、各最大5件のバージョン更新PR） | `.github/dependabot.yml`   |
+| Snyk       | npm パッケージの自動更新 PR                                                                         | Snyk ダッシュボード        |
+| npm ci     | CI 環境での確定的インストール                                                                       | `package-lock.json` ベース |

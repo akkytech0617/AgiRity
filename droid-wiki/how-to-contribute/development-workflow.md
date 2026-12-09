@@ -2,13 +2,13 @@
 
 ## ブランチ命名パターン
 
-| プレフィックス  | 用途                              | 例                                                       |
-| --------------- | --------------------------------- | -------------------------------------------------------- |
-| `feat/`         | 新機能追加                        | `feat/akk-100-workspace-editor`                          |
-| `fix/`          | バグ修正                          | `fix/akk-140-preset-launch-filter`                       |
-| `spike/`        | 技術検証・プロトタイプ            | `spike/investigate-electron-builder`                     |
-| `snyk-upgrade-` | Snyk による依存関係アップグレード | `snyk-upgrade-d61e21f6654ce676ba908bc59a8764a8`          |
-| `dependabot/`   | Dependabot による自動更新         | `dependabot/github_actions/extractions/setup-just-3.1.0` |
+| プレフィックス  | 用途                                             | 例                                              |
+| --------------- | ------------------------------------------------ | ----------------------------------------------- |
+| `feat/`         | 新機能追加                                       | `feat/akk-100-workspace-editor`                 |
+| `fix/`          | バグ修正                                         | `fix/akk-140-preset-launch-filter`              |
+| `spike/`        | 技術検証・プロトタイプ                           | `spike/investigate-electron-builder`            |
+| `snyk-upgrade-` | Snyk による依存関係アップグレード                | `snyk-upgrade-d61e21f6654ce676ba908bc59a8764a8` |
+| `dependabot/`   | Dependabot による npm・GitHub Actions の自動更新 | `dependabot/npm_and_yarn/<package>-<version>`   |
 
 ## ワークフロー手順
 
@@ -27,19 +27,18 @@
 
 ### pre-commit（並列実行）
 
-| コマンド            | 対象ファイル                  | 内容                  |
-| ------------------- | ----------------------------- | --------------------- |
-| `just lint`         | `*.{ts,tsx}`                  | Biome によるリント    |
-| `just format-check` | `*.{ts,tsx,json,md,yml,yaml}` | フォーマットチェック  |
-| `just type-check`   | 全ファイル                    | TypeScript 型チェック |
+| コマンド               | 対象ファイル                                         | 内容                                     |
+| ---------------------- | ---------------------------------------------------- | ---------------------------------------- |
+| `mise run biome-check` | `*.{ts,tsx,json,md,yml,yaml}` を条件に全体をチェック | Biome によるリント・フォーマットチェック |
+| `mise run type-check`  | 全ファイル                                           | TypeScript 型チェック                    |
 
 ### pre-push（並列実行）
 
-| コマンド    | 内容                  |
-| ----------- | --------------------- |
-| `just test` | Vitest 単体テスト実行 |
+| コマンド        | 内容                  |
+| --------------- | --------------------- |
+| `mise run test` | Vitest 単体テスト実行 |
 
-Snyk SCA/SAST は手動・任意の `just security-all` で実行できます。Git hooks、`just ci`、GitHub Actions からは実行しません。
+Snyk SCA/SAST は手動・任意の `npx snyk test && npx snyk code test` で実行できます。セキュリティ用の mise タスクは未定義です。Git hooks、`mise run ci`、GitHub Actions からは実行しません。
 
 ## CI パイプライン
 

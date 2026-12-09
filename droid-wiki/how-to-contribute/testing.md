@@ -8,7 +8,7 @@
 | Playwright                  | E2E テスト                   | `@playwright/test` ^1.57.0            |
 | v8 Coverage                 | カバレッジ計測               | `@vitest/coverage-v8` ^4.0.16         |
 | React Testing Library       | React コンポーネントテスト   | `@testing-library/react` ^16.3.1      |
-| Testing Library Jest DOM    | DOM アサーション             | `@testing-library/jest-dom` ^6.9.1    |
+| Testing Library Jest DOM    | DOM アサーション             | `@testing-library/jest-dom` ^8.0.0    |
 | Testing Library User Event  | ユーザー操作シミュレーション | `@testing-library/user-event` ^14.6.1 |
 | jsdom                       | ブラウザ環境シミュレーション | `jsdom` ^27.4.0                       |
 | electron-playwright-helpers | Electron E2E テスト補助      | `electron-playwright-helpers` ^2.0.1  |
@@ -17,10 +17,10 @@
 
 | コマンド                 | 内容                         |
 | ------------------------ | ---------------------------- |
-| `just test`              | 単体テスト実行               |
-| `just test-watch`        | ウォッチモードでテスト実行   |
-| `just coverage`          | カバレッジレポート付きテスト |
-| `just e2e`               | E2E テスト実行               |
+| `mise run test`          | 単体テスト実行               |
+| `npm run test:watch`     | ウォッチモードでテスト実行   |
+| `mise run coverage`      | カバレッジレポート付きテスト |
+| `mise run e2e`           | E2E テスト実行（開発モード） |
 | `npm run test:unit`      | 単体テストのみ実行           |
 | `npm run test:e2e:ui`    | Playwright UI モードで E2E   |
 | `npm run test:e2e:debug` | デバッグモードで E2E         |
@@ -97,7 +97,7 @@ import { selectItemsToLaunch } from '@/shared/lib/workspace-utils';
 - **フレームワーク:** Playwright + `electron-playwright-helpers`
 - **設定:** `tests/e2e/playwright.config.ts`
 - **前提:** `VITE_USE_MOCK_DATA=false` でビルド済みであること
-- **コマンド:** `just e2e` または `npm run test:e2e`
+- **コマンド:** `mise run e2e`（開発モードテスト）または `npm run test:e2e`（全 E2E テスト）
 
 ### E2E テストの種類
 

@@ -236,6 +236,8 @@ GitHub Actions でリモート CI/CD を実行します。Push および Pull Re
 
 Push されたコミットで不正確・不完全になったドキュメントのみを最小限更新し、更新不要なら終了します。`factory-droid[bot]` のドキュメント PR が開いていればそのブランチを再利用し、なければ `droid/docs-<short-sha>` ブランチから `docs: <変更内容>` の PR を作成します。PR 本文には反映したコミットを列挙します。コード・テスト・CI 設定の編集、マージ、force-push は行いません。
 
+コミット・プッシュ前に、編集したドキュメントだけを対象に `npx biome format --write <changed docs files>` を実行し、続けて `mise run check` を実行します。自分の編集でチェックが失敗した場合はフォーマットのみ修正して再実行し、失敗が続く場合はコミット・プッシュ・PR の作成や更新を行わず、実行結果に失敗内容を報告します。ドキュメント以外へのフォーマッター変更は含めません。
+
 GitHub への書き込みには、この実行の GitHub OIDC トークンと交換した、当該リポジトリ限定の Factory GitHub App インストールトークンを使用します。取得できない場合は警告を出してトークンなしで続行するため、GitHub への書き込みはできません。
 
 ### 4.3 CI Workflow (`.github/workflows/ci.yml`)
