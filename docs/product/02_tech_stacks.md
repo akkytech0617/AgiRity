@@ -482,6 +482,9 @@ CI/CD パイプラインは GitHub Actions で実装されています。詳細�
 | ------------ | ------------------ | ---------------------------------------------------------- |
 | CI           | Push, Pull Request | setup, check, test, security, sonar, build, e2e            |
 | Release      | `v*.*.*` タグ Push | check-enabled, validate, build-and-release, create-release |
+| Docs Refresh | 全ブランチへの Push, `workflow_dispatch` | run |
+
+Docs Refresh のエージェントは、デフォルトブランチへの Push かつ実行者が `factory-droid[bot]` 以外の場合のみ、影響を受けたドキュメントを更新します。詳細は [CI/CD ガイド](../development/cicd_guide.md#42-ワークフロー一覧) を参照してください。
 
 > **Note**: Release ワークフローは `check-enabled` ジョブで `ENABLE_RELEASE` フラグを確認し、無効の場合は後続ジョブをスキップします。
 
@@ -501,6 +504,7 @@ CI/CD パイプラインは GitHub Actions で実装されています。詳細�
 
 - `SNYK_TOKEN`: 任意の手動 Snyk スキャン用（GitHub Actions では未使用）
 - `SONARCLOUD_TOKEN`: SonarCloud トークン
+- `FACTORY_API_KEY`: Docs Refresh の Factory Droid 認証用
 
 **Variables:**
 
@@ -555,6 +559,7 @@ agirity/
 ├── .github/
 │   ├── workflows/
 │   │   ├── ci.yml
+│   │   ├── factory-docs-refresh.yml
 │   │   ├── release.yml
 │   │   └── security.yml
 │   └── ISSUE_TEMPLATE/
