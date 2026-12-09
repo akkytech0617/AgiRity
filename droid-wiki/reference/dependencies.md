@@ -11,7 +11,7 @@
 | `dotenv`           | ^17.2.3    | 環境変数ファイル（`.env`）の読み込み    |
 | `electron-log`     | ^5.4.3     | Electron ログライブラリ                 |
 | `electron-updater` | ^6.7.3     | Electron 自動アップデーター             |
-| `framer-motion`    | ^12.38.0   | React アニメーションライブラリ          |
+| `framer-motion`    | ^15.0.2    | React アニメーションライブラリ          |
 | `js-yaml`          | ^4.1.0     | YAML パース・シリアライズ               |
 | `lucide-react`     | ^1.88.0    | Lucide アイコンライブラリ（React 用）   |
 | `react`            | ^19.2.3    | React UI ライブラリ                     |
