@@ -484,11 +484,11 @@ CI/CD パイプラインは GitHub Actions で実装されています。詳細�
 
 #### 概要
 
-| ワークフロー | トリガー           | ジョブ                                                     |
-| ------------ | ------------------ | ---------------------------------------------------------- |
-| CI           | Push, Pull Request | setup, check, test, security, sonar, build, e2e            |
-| Release      | `v*.*.*` タグ Push | check-enabled, validate, build-and-release, create-release |
-| Docs Refresh | 全ブランチへの Push, `workflow_dispatch` | run |
+| ワークフロー | トリガー                                 | ジョブ                                                     |
+| ------------ | ---------------------------------------- | ---------------------------------------------------------- |
+| CI           | Push, Pull Request                       | setup, check, test, security, sonar, build, e2e            |
+| Release      | `v*.*.*` タグ Push                       | check-enabled, validate, build-and-release, create-release |
+| Docs Refresh | 全ブランチへの Push, `workflow_dispatch` | run                                                        |
 
 Docs Refresh のエージェントは、デフォルトブランチへの Push かつ実行者が `factory-droid[bot]` 以外の場合のみ、影響を受けたドキュメントを更新します。詳細は [CI/CD ガイド](../development/cicd_guide.md#42-ワークフロー一覧) を参照してください。
 

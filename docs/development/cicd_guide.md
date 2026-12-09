@@ -224,10 +224,10 @@ GitHub Actions でリモート CI/CD を実行します。Push および Pull Re
 
 ### 4.2 ワークフロー一覧
 
-| ワークフロー | ファイル                        | トリガー           |
-| ------------ | ------------------------------- | ------------------ |
-| CI           | `.github/workflows/ci.yml`      | Push, Pull Request |
-| Release      | `.github/workflows/release.yml` | `v*.*.*` タグ Push |
+| ワークフロー | ファイル                                     | トリガー                                 |
+| ------------ | -------------------------------------------- | ---------------------------------------- |
+| CI           | `.github/workflows/ci.yml`                   | Push, Pull Request                       |
+| Release      | `.github/workflows/release.yml`              | `v*.*.*` タグ Push                       |
 | Docs Refresh | `.github/workflows/factory-docs-refresh.yml` | 全ブランチへの Push, `workflow_dispatch` |
 
 #### Docs Refresh
@@ -316,11 +316,11 @@ env:
 
 #### Secrets (機密情報)
 
-| Secret             | 用途                                             | 必須      |
-| ------------------ | ------------------------------------------------ | --------- |
-| `SNYK_TOKEN`       | 任意のローカル Snyk 認証用（Actions では未使用） | No        |
-| `SONARCLOUD_TOKEN` | SonarCloud トークン                              | Yes       |
-| `GH_TOKEN`         | GitHub Token (リリース用)                        | Release時 |
+| Secret             | 用途                                             | 必須           |
+| ------------------ | ------------------------------------------------ | -------------- |
+| `SNYK_TOKEN`       | 任意のローカル Snyk 認証用（Actions では未使用） | No             |
+| `SONARCLOUD_TOKEN` | SonarCloud トークン                              | Yes            |
+| `GH_TOKEN`         | GitHub Token (リリース用)                        | Release時      |
 | `FACTORY_API_KEY`  | Factory Droid 認証用                             | Docs Refresh時 |
 
 #### Variables (設定値)
