@@ -14,7 +14,18 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Runtime
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
+      - name: Install dependencies
+        run: npm ci
       - name: Install Factory Droid
         run: |
           curl --retry 5 --retry-delay 2 --retry-all-errors -fsSL https://app.factory.ai/cli | sh
@@ -32,6 +43,8 @@ jobs:
             4. If nothing needs updating, stop. If a docs pull request from factory-droid[bot] is already open, push to its branch instead. Otherwise create a branch `droid/docs-<short-sha>`, commit, and open one pull request `docs: <what changed>` whose body lists the commits it reflects.
 
             Rules: never edit code, tests, or CI configuration; never merge; never force-push.
+
+            Before committing or pushing, run `npx biome format --write <changed docs files>` on only the documentation files you edited, then run `mise run check`. If the check fails due to your edits, fix formatting only and rerun it. If it still fails, do not commit, push, or open/update a pull request; explain the failure in the run output. Commit only documentation changes; never include formatter changes to non-documentation files.
         run: |
           printf '%s' "$FACTORY_AUTOMATION_PROMPT" > "$RUNNER_TEMP/factory-automation-prompt.txt"
       - name: Get Factory GitHub App token

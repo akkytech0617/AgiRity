@@ -12,119 +12,120 @@ AgiRity の CI/CD は以下の3層で構成されています:
 │                      Lefthook                                │
 │   (Git Hooks - コミット/プッシュ時の自動チェック)             │
 ├─────────────────────────────────────────────────────────────┤
-│                      Justfile                                │
+│                      mise.toml                               │
 │   (タスクランナー - ローカル開発用コマンド)                   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 | レイヤー     | ツール         | 役割               | 実行タイミング      |
 | ------------ | -------------- | ------------------ | ------------------- |
-| ローカル開発 | Just           | タスクランナー     | 手動実行            |
+| ローカル開発 | mise           | タスクランナー     | 手動実行            |
 | Git Hooks    | Lefthook       | 品質ゲート         | コミット/プッシュ時 |
 | リモート CI  | GitHub Actions | 自動テスト・ビルド | Push/PR 時          |
 
 ---
 
-## 2. Just (タスクランナー)
+## 2. mise (タスクランナー)
 
 ### 2.1 概要
 
-[Just](https://just.systems/) は `make` の代替となるシンプルなタスクランナーです。
-`Justfile` に定義されたタスクを実行します。
+[mise](https://mise.jdx.dev/) は開発ツールのバージョン管理とタスク実行に使用します。
+`mise.toml` に定義されたタスクを実行します。
 
 ### 2.2 インストール
 
 ```bash
 # macOS
-brew install just
+brew install mise
 
 # Windows
-winget install just
-
-# Linux (Arch)
-pacman -S just
-
-# Linux (Ubuntu) - Rust経由
-cargo install just
+winget install jdx.mise
 ```
+
+Linux などの導入方法は [mise のインストールガイド](https://mise.jdx.dev/getting-started.html) を参照してください。
+シェルで mise を有効化してから、リポジトリで `mise install` を実行します。
 
 ### 2.3 利用可能なコマンド
 
 ```bash
-just          # 利用可能なタスク一覧を表示
-just --list   # 同上
+mise tasks ls     # 利用可能なタスク一覧を表示
+mise run default  # 同上
 ```
 
 #### 開発
 
-| コマンド       | 説明                                      |
-| -------------- | ----------------------------------------- |
-| `just dev`     | 開発サーバー起動 (Electron + React + HMR) |
-| `just install` | 依存関係インストール                      |
+| コマンド           | 説明                                           |
+| ------------------ | ---------------------------------------------- |
+| `mise run dev`     | 開発サーバー起動 (Electron + React + HMR)      |
+| `mise run perf`    | パフォーマンス計測を有効にして開発サーバー起動 |
+| `mise run install` | 依存関係インストール                           |
 
 #### チェック
 
-| コマンド            | 説明                                              |
-| ------------------- | ------------------------------------------------- |
-| `just check`        | 全チェック実行 (type-check + format-check + lint) |
-| `just type-check`   | TypeScript 型チェック                             |
-| `just lint`         | ESLint 実行                                       |
-| `just fix`          | ESLint 自動修正                                   |
-| `just format-check` | Prettier フォーマットチェック                     |
-| `just format`       | Prettier フォーマット実行                         |
+| コマンド               | 説明                                |
+| ---------------------- | ----------------------------------- |
+| `mise run check`       | 型チェック + Biome チェック         |
+| `mise run type-check`  | TypeScript 型チェック               |
+| `mise run biome-check` | Biome の Lint・フォーマットチェック |
+| `mise run check-fix`   | Biome の自動修正                    |
 
 #### テスト
 
-| コマンド          | 説明                         |
-| ----------------- | ---------------------------- |
-| `just test`       | Unit テスト実行              |
-| `just test-watch` | Unit テスト (ウォッチモード) |
-| `just coverage`   | Unit テスト + カバレッジ     |
-| `just e2e`        | E2E テスト実行               |
+| コマンド             | 説明                         |
+| -------------------- | ---------------------------- |
+| `mise run test`      | Unit テスト実行              |
+| `npm run test:watch` | Unit テスト (ウォッチモード) |
+| `mise run coverage`  | Unit テスト + カバレッジ     |
+| `mise run e2e`       | E2E テスト実行               |
 
 #### ビルド・リリース
 
-| コマンド        | 説明                                     |
-| --------------- | ---------------------------------------- |
-| `just clean`    | ビルド成果物削除                         |
-| `just build`    | プロダクションビルド                     |
-| `just build-ci` | CI用ビルド (electron-builder をスキップ) |
-| `just package`  | インストーラー作成                       |
-| `just release`  | リリース (タグ作成 + プッシュ)           |
+| コマンド            | 説明                                     |
+| ------------------- | ---------------------------------------- |
+| `mise run clean`    | ビルド成果物削除                         |
+| `mise run build`    | プロダクションビルド                     |
+| `mise run build-ci` | CI用ビルド (electron-builder をスキップ) |
+| `mise run package`  | インストーラー作成                       |
+| `npm run release`   | リリース (タグ作成 + プッシュ)           |
 
 #### セキュリティ
 
-Snyk は手動・任意のスキャンです。`just ci`、Git hooks、GitHub Actions からは実行しません。CLI、設定、依存関係は維持します。Snyk の認証・サービス障害は必須の品質ゲートをブロックしません。
+セキュリティ用の mise タスクは未定義です。必要な場合は既存の Snyk CLI を直接実行します。
 
-| コマンド             | 説明                        |
-| -------------------- | --------------------------- |
-| `just security`      | Snyk 依存関係スキャン (SCA) |
-| `just security-code` | Snyk コードスキャン (SAST)  |
-| `just security-all`  | 全セキュリティスキャン      |
-| `just sonar`         | SonarCloud スキャン         |
+Snyk は手動・任意のスキャンです。`mise run ci`、Git hooks、GitHub Actions からは実行しません。CLI、設定、依存関係は維持します。Snyk の認証・サービス障害は必須の品質ゲートをブロックしません。
+
+| コマンド                              | 説明                                                |
+| ------------------------------------- | --------------------------------------------------- |
+| `npx snyk test`                       | Snyk 依存関係スキャン (SCA)                         |
+| `npx snyk code test`                  | Snyk コードスキャン (SAST)                          |
+| `npx snyk test && npx snyk code test` | 全セキュリティスキャン                              |
+| CI の `sonar` ジョブ                  | SonarCloud スキャン（ローカル mise タスクは未定義） |
 
 #### CI
 
-| コマンド  | 説明                                          |
-| --------- | --------------------------------------------- |
-| `just ci` | ローカル CI 実行 (check + test + e2e + build) |
+| コマンド      | 説明                                                  |
+| ------------- | ----------------------------------------------------- |
+| `mise run ci` | ローカル CI 実行 (check → test → e2e → build → clean) |
+
+`build`、`build-ci` は先に `clean`、`package` は先に `build` を実行します。
+`ci` は上記の順で実行し、終了後にも `clean` を実行します。
+ウォッチモード用の mise タスクは未定義のため、`npm run test:watch` を使用します。
 
 ### 2.4 よく使うワークフロー
 
 ```bash
 # 開発開始
-just dev
+mise run dev
 
 # PR 作成前のチェック
-just ci
+mise run ci
 
 # コード整形
-just format
-just fix
+mise run check-fix
 
 # テスト実行
-just test
-just coverage
+mise run test
+mise run coverage
 ```
 
 ---
@@ -144,28 +145,25 @@ just coverage
 pre-commit:
   parallel: true
   commands:
-    lint:
-      glob: "*.{ts,tsx}"
-      run: just --color never lint
-    format-check:
-      glob: "*.{ts,tsx,json,md,yml,yaml}"
-      run: just --color never format-check
     typecheck:
-      run: just --color never type-check
+      run: mise run type-check
+    biome-check:
+      glob: "*.{ts,tsx,json,md,yml,yaml}"
+      run: mise run biome-check
 
 pre-push:
   parallel: true
   commands:
     test:
-      run: just --color never test
+      run: mise run test
 ```
 
 ### 3.3 実行タイミング
 
-| フック       | 実行タイミング      | 実行内容                       |
-| ------------ | ------------------- | ------------------------------ |
-| `pre-commit` | `git commit` 実行時 | lint, format-check, type-check |
-| `pre-push`   | `git push` 実行時   | test                           |
+| フック       | 実行タイミング      | 実行内容                |
+| ------------ | ------------------- | ----------------------- |
+| `pre-commit` | `git commit` 実行時 | type-check, biome-check |
+| `pre-push`   | `git push` 実行時   | test                    |
 
 ### 3.4 インストール・セットアップ
 
@@ -212,9 +210,8 @@ npx lefthook install
 
 ```bash
 # 手動で実行して詳細を確認
-just lint
-just format-check
-just type-check
+mise run biome-check
+mise run type-check
 ```
 
 ---
@@ -227,10 +224,10 @@ GitHub Actions でリモート CI/CD を実行します。Push および Pull Re
 
 ### 4.2 ワークフロー一覧
 
-| ワークフロー | ファイル                        | トリガー           |
-| ------------ | ------------------------------- | ------------------ |
-| CI           | `.github/workflows/ci.yml`      | Push, Pull Request |
-| Release      | `.github/workflows/release.yml` | `v*.*.*` タグ Push |
+| ワークフロー | ファイル                                     | トリガー                                 |
+| ------------ | -------------------------------------------- | ---------------------------------------- |
+| CI           | `.github/workflows/ci.yml`                   | Push, Pull Request                       |
+| Release      | `.github/workflows/release.yml`              | `v*.*.*` タグ Push                       |
 | Docs Refresh | `.github/workflows/factory-docs-refresh.yml` | 全ブランチへの Push, `workflow_dispatch` |
 
 #### Docs Refresh
@@ -263,15 +260,15 @@ setup ─┬─► check ─┬─► test ─┬─► build (macOS)
        └─► e2e (optional)
 ```
 
-| ジョブ           | 説明                           | 実行条件           |
-| ---------------- | ------------------------------ | ------------------ |
-| `setup`          | Feature flags 設定             | 常に実行           |
-| `check`          | type-check, format-check, lint | 常に実行           |
-| `test`           | Unit テスト + カバレッジ       | check 成功後       |
-| `sonar`          | SonarCloud スキャン            | flag 有効時        |
-| `build`          | macOS ビルド                   | check, test 成功後 |
-| `build-multi-os` | Linux/Windows ビルド           | flag 有効時        |
-| `e2e`            | E2E テスト                     | flag 有効時        |
+| ジョブ           | 説明                     | 実行条件           |
+| ---------------- | ------------------------ | ------------------ |
+| `setup`          | Feature flags 設定       | 常に実行           |
+| `check`          | type-check, biome-check  | 常に実行           |
+| `test`           | Unit テスト + カバレッジ | check 成功後       |
+| `sonar`          | SonarCloud スキャン      | flag 有効時        |
+| `build`          | macOS ビルド             | check, test 成功後 |
+| `build-multi-os` | Linux/Windows ビルド     | flag 有効時        |
+| `e2e`            | E2E テスト               | flag 有効時        |
 
 #### Feature Flags
 
@@ -319,11 +316,11 @@ env:
 
 #### Secrets (機密情報)
 
-| Secret             | 用途                                             | 必須      |
-| ------------------ | ------------------------------------------------ | --------- |
-| `SNYK_TOKEN`       | 任意のローカル Snyk 認証用（Actions では未使用） | No        |
-| `SONARCLOUD_TOKEN` | SonarCloud トークン                              | Yes       |
-| `GH_TOKEN`         | GitHub Token (リリース用)                        | Release時 |
+| Secret             | 用途                                             | 必須           |
+| ------------------ | ------------------------------------------------ | -------------- |
+| `SNYK_TOKEN`       | 任意のローカル Snyk 認証用（Actions では未使用） | No             |
+| `SONARCLOUD_TOKEN` | SonarCloud トークン                              | Yes            |
+| `GH_TOKEN`         | GitHub Token (リリース用)                        | Release時      |
 | `FACTORY_API_KEY`  | Factory Droid 認証用                             | Docs Refresh時 |
 
 #### Variables (設定値)
@@ -351,9 +348,11 @@ uses: actions/checkout@v4
 
 #### Dependabot による自動更新
 
-GitHub Actions の SHA 更新は Dependabot が自動で行います。設定は `.github/dependabot.yml` で管理されています。
+`.github/dependabot.yml` で、ルートの npm パッケージ定義・ロックファイル（`package.json`、`package-lock.json`）と GitHub Actions のバージョン更新を設定しています。どちらも毎週月曜日に確認し、各エコシステムのバージョン更新 PR は同時に最大 5 件までです。GitHub Actions の SHA pinning 更新設定は従来どおりです。
 
-**注意**: npm 依存関係は Snyk が管理するため、Dependabot は GitHub Actions のみを対象としています。
+npm は `package.json` に定義された production / development 依存関係を対象とし、選別・グループ化・SemVer 更新種別のフィルターは設定していません。そのため、patch / minor / major のバージョン更新がデフォルトで対象となります。ロックファイルは更新に応じて変更されますが、すべての推移的依存関係に個別の PR が作られることを保証するものではありません。
+
+この YAML はスケジュールされたバージョン更新を設定するもので、GitHub の Dependabot alerts や security update PR を有効化するものではありません。これらはリポジトリまたは組織のセキュリティ設定で別途管理されます。設定ファイルがリポジトリのデフォルトブランチに反映されると、Dependabot がこのスケジュールを使用します。
 
 ### 4.7 アーティファクト
 
@@ -394,16 +393,16 @@ npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
 
 ### 5.1 実行内容の比較
 
-| チェック項目 | Lefthook (ローカル)              | GitHub Actions (リモート) |
-| ------------ | -------------------------------- | ------------------------- |
-| Type Check   | pre-commit                       | CI (check)                |
-| Lint         | pre-commit                       | CI (check)                |
-| Format Check | pre-commit                       | CI (check)                |
-| Unit Tests   | pre-push                         | CI (test)                 |
-| Snyk Scan    | 手動・任意 (`just security-all`) | 実行しない                |
-| SonarCloud   | -                                | CI (sonar)                |
-| E2E Tests    | -                                | CI (e2e)                  |
-| Build        | -                                | CI (build)                |
+| チェック項目 | Lefthook (ローカル)                                | GitHub Actions (リモート) |
+| ------------ | -------------------------------------------------- | ------------------------- |
+| Type Check   | pre-commit                                         | CI (check)                |
+| Lint         | pre-commit                                         | CI (check)                |
+| Format Check | pre-commit                                         | CI (check)                |
+| Unit Tests   | pre-push                                           | CI (test)                 |
+| Snyk Scan    | 手動・任意 (`npx snyk test && npx snyk code test`) | 実行しない                |
+| SonarCloud   | -                                                  | CI (sonar)                |
+| E2E Tests    | -                                                  | CI (e2e)                  |
+| Build        | -                                                  | CI (build)                |
 
 ### 5.2 設計思想
 
@@ -423,22 +422,22 @@ npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
 
 ## 6. npm scripts との関係
 
-Just コマンドは内部で npm scripts を呼び出しています:
+mise タスクは `mise.toml` で定義し、主に npm scripts を呼び出します:
 
-| Just コマンド | npm script             |
-| ------------- | ---------------------- |
-| `just dev`    | `npm run dev`          |
-| `just test`   | `npm run test`         |
-| `just lint`   | `npm run lint`         |
-| `just build`  | `npm run build`        |
-| `just e2e`    | `npm run test:e2e:dev` |
+| mise コマンド          | npm script             |
+| ---------------------- | ---------------------- |
+| `mise run dev`         | `npm run dev`          |
+| `mise run test`        | `npm run test`         |
+| `mise run biome-check` | `npm run check`        |
+| `mise run build`       | `npm run build`        |
+| `mise run e2e`         | `npm run test:e2e:dev` |
 
-**なぜ Just を使うのか?**
+**なぜ mise を使うのか?**
 
-1. **統一されたインターフェース**: `just ci` で全チェック実行
-2. **依存関係の管理**: `just build` = `clean` + `npm run build`
+1. **統一されたインターフェース**: `mise run ci` で全チェックから終了後の clean まで順番に実行
+2. **依存関係の管理**: `mise run build` = `clean` + `npm run build`
 3. **クロスプラットフォーム**: Windows/macOS/Linux で同じコマンド
-4. **ドキュメント性**: `just --list` でタスク一覧表示
+4. **ドキュメント性**: `mise tasks ls` でタスク一覧表示
 
 ---
 
@@ -448,14 +447,14 @@ Just コマンドは内部で npm scripts を呼び出しています:
 
 ```bash
 # 1. 開発開始
-just dev
+mise run dev
 
 # 2. コード変更
 
 # 3. コミット (Lefthook が自動チェック)
 git add .
 git commit -m "feat: add new feature"
-# → pre-commit: lint, format-check, type-check
+# → pre-commit: type-check, biome-check
 
 # 4. プッシュ (Lefthook が自動テスト)
 git push
@@ -467,16 +466,18 @@ git push
 
 ```bash
 # ローカルで CI 相当のチェックを実行
-just ci
+mise run ci
 
 # すべてパスしたら PR 作成
 ```
 
 ### 7.3 リリース
 
+リリース用の mise タスクは未定義です。既存の npm script を使用します。
+
 ```bash
-# バージョン更新 + タグ作成 + プッシュ
-just release
+# package.json のバージョンを手動更新後、ビルド + タグ作成 + プッシュ
+npm run release
 # → GitHub Actions が Release ワークフローを実行
 # → GitHub Releases に成果物がアップロードされる
 ```
@@ -485,14 +486,14 @@ just release
 
 ## 8. トラブルシューティング
 
-### 8.1 Just が見つからない
+### 8.1 mise が見つからない
 
 ```bash
 # インストール確認
-which just
+which mise
 
 # インストールされていない場合
-brew install just  # macOS
+brew install mise  # macOS
 ```
 
 ### 8.2 Lefthook が動作しない
@@ -507,14 +508,14 @@ ls -la .git/hooks/
 
 ### 8.3 CI が失敗する
 
-1. ローカルで `just ci` を実行して再現
+1. ローカルで `mise run ci` を実行して再現
 2. エラーメッセージを確認
 3. 該当のチェックを個別に実行:
 
    ```bash
-   just type-check
-   just lint
-   just test
+   mise run type-check
+   mise run biome-check
+   mise run test
    ```
 
 ### 8.4 任意の手動セキュリティスキャンが失敗する

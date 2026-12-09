@@ -6,25 +6,31 @@
 
 | カテゴリ           | 技術             | バージョン | 理由                                      |
 | ------------------ | ---------------- | ---------- | ----------------------------------------- |
-| **デスクトップFW** | Electron         | ^28.0.0    | 学習コスト低、React対応、Claude Code相性◎ |
+| **デスクトップFW** | Electron         | ^45.4.1    | 学習コスト低、React対応、Claude Code相性◎ |
 | **UI Framework**   | React            | ^18.2.0    | Figma Make連携、コンポーネント指向        |
 | **スタイリング**   | Tailwind CSS     | ^3.4.0     | ユーティリティファースト、高速開発        |
-| **言語**           | TypeScript       | ^5.3.0     | 型安全、保守性、レビュー可能              |
+| **言語**           | TypeScript       | ^7.0.2     | 型安全、保守性、レビュー可能              |
 | **ビルドツール**   | Vite             | ^5.0.0     | 高速、モダン、HMR                         |
 | **パッケージング** | electron-builder | ^24.0.0    | 標準的、クロスプラットフォーム            |
+
+Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-version-decisions.md)を参照。TypeScriptの`target` / `lib`はES2025を基準とする。`lib`は型定義の指定であり、polyfillは追加しない。
+
+冒頭の表と後述のパッケージ一覧サンプルでは、今回更新したElectron・TypeScript・`@types/node`以外のライブラリ版は初期計画時の値を残している。現行の依存関係は`package.json`を参照する。
 
 ---
 
 ## 開発環境
 
-| 項目                     | 内容                |
-| ------------------------ | ------------------- |
-| **OS**                   | macOS (arm64 / x64) |
-| **Node.js**              | v18+                |
-| **パッケージマネージャ** | npm                 |
-| **エディタ**             | VS Code (推奨)      |
-| **AI開発ツール**         | Claude Code         |
-| **デザインツール**       | Figma + Figma Make  |
+| 項目                     | 内容                      |
+| ------------------------ | ------------------------- |
+| **OS**                   | macOS (arm64 / x64)       |
+| **Node.js（開発用）**    | 26系（mise管理、AKK-181） |
+| **パッケージマネージャ** | npm                       |
+| **エディタ**             | VS Code (推奨)            |
+| **AI開発ツール**         | Claude Code               |
+| **デザインツール**       | Figma + Figma Make        |
+
+配布アプリは開発用Node.jsではなく、Electron 45系に内蔵されたNode.js 24系で動作する（AKK-176）。`@types/node`も実行環境に合わせて24系を使用し、開発用Node.js 26系のAPIを誤って許可しない。型定義と実行環境のパッチ番号の一致は不要。
 
 ---
 
@@ -269,12 +275,12 @@ npm install -D snyk
 - ライセンス監視
 - 自動修正PR
 
-**運用:** 手動・任意。GitHub Actions、`just ci`、Git hooks では実行しません。CLI・設定・依存関係は維持します。
+**運用:** 手動・任意。GitHub Actions、`mise run ci`、Git hooks では実行しません。CLI・設定・依存関係は維持します。
 
 ```bash
-just security      # SCA
-just security-code # SAST
-just security-all  # 両方
+npx snyk test      # SCA
+npx snyk code test # SAST
+npx snyk test && npx snyk code test  # 両方
 ```
 
 **無料枠:** 200スキャン/月
@@ -478,11 +484,11 @@ CI/CD パイプラインは GitHub Actions で実装されています。詳細�
 
 #### 概要
 
-| ワークフロー | トリガー           | ジョブ                                                     |
-| ------------ | ------------------ | ---------------------------------------------------------- |
-| CI           | Push, Pull Request | setup, check, test, security, sonar, build, e2e            |
-| Release      | `v*.*.*` タグ Push | check-enabled, validate, build-and-release, create-release |
-| Docs Refresh | 全ブランチへの Push, `workflow_dispatch` | run |
+| ワークフロー | トリガー                                 | ジョブ                                                     |
+| ------------ | ---------------------------------------- | ---------------------------------------------------------- |
+| CI           | Push, Pull Request                       | setup, check, test, security, sonar, build, e2e            |
+| Release      | `v*.*.*` タグ Push                       | check-enabled, validate, build-and-release, create-release |
+| Docs Refresh | 全ブランチへの Push, `workflow_dispatch` | run                                                        |
 
 Docs Refresh のエージェントは、デフォルトブランチへの Push かつ実行者が `factory-droid[bot]` 以外の場合のみ、影響を受けたドキュメントを更新します。詳細は [CI/CD ガイド](../development/cicd_guide.md#42-ワークフロー一覧) を参照してください。
 
@@ -601,13 +607,13 @@ agirity/
 
 ```json
 {
-  "electron": "^28.0.0",
+  "electron": "^45.4.1",
   "electron-builder": "^24.0.0",
   "vite": "^5.0.0",
   "@vitejs/plugin-react": "^4.2.0",
 
-  "typescript": "^5.3.0",
-  "@types/node": "^20.0.0",
+  "typescript": "^7.0.2",
+  "@types/node": "^24.19.2",
   "@types/react": "^18.2.0",
   "@types/react-dom": "^18.2.0",
 
@@ -764,4 +770,4 @@ agirity/
 ---
 
 _このドキュメントは技術の進化に伴って更新されます。_
-_最終更新: 2026-12-03_
+_最終更新: 2026-12-07_

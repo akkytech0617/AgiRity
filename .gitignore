@@ -14,3 +14,13 @@ playwright-report
 .idea
 .scannerwork
 .task
+.env.local
+.env.development
+.env.production
+out/
+.vite
+*.p12
+*.p8
+*.key
+*.pem
+*.pfx

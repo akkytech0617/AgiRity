@@ -8,36 +8,49 @@ Accepted
 
 2025-12-26
 
+## Last updated
+
+2026-12-07
+
 ## Context
 
 プロジェクトの依存ライブラリにはバージョンが比較的新しいものと古いものが混在していた。実装初期段階のうちに依存関係を最新化し、技術的負債を解消することを目的として、全ライブラリのバージョンアップを検討した。
 
 調査の結果、一部のライブラリについては最新バージョンへのアップグレードが適切でないと判断した。本ADRではその判断理由を記録する。
 
+2026-12-07の更新では、AKK-176・AKK-179・AKK-181に基づき、Node.js・Electron・TypeScriptの現行方針を反映した。その他のライブラリの判断は原決定日（2025-12-26）の記録として残し、今回の更新では再選定しない。
+
 ## Decision
 
-### 1. @types/node - 現状維持（22.x）
+### 1. Node.js・Electron・TypeScriptの現行方針
 
-| 項目           | 内容                     |
-| -------------- | ------------------------ |
-| 現在バージョン | 22.19.3                  |
-| 最新バージョン | 25.0.3                   |
-| 決定           | **アップグレードしない** |
+| 用途                 | 採用方針                                         | 設定                                    |
+| -------------------- | ------------------------------------------------ | --------------------------------------- |
+| 開発用Node.js        | Node.js 26系（AKK-181）                          | `mise.toml`: `node = "26"`              |
+| 配布アプリの実行環境 | Electron 45系に内蔵されたNode.js 24系（AKK-176） | `package.json`: `electron: ^45.4.1`     |
+| Node.jsの型定義      | 実行環境に合わせて`@types/node` 24系             | `package.json`: `@types/node: ^24.19.2` |
+| TypeScript           | 7系                                              | `package.json`: `typescript: ^7.0.2`    |
+| ECMAScriptの設定     | `target` / `lib`はES2025（AKK-179）              | `tsconfig.json`、`tsconfig.node.json`   |
 
 **理由:**
 
-Electron 39はNode.js 22.20.0をバンドルしている。`@types/node`はNode.jsの型定義であり、実際に使用しているNode.jsバージョンと一致させる必要がある。
+開発ツールを動かすmiseのNode.jsと、配布アプリを動かすElectron内蔵Node.jsは別の実行環境である。開発用のNode.js 26系を根拠に、配布アプリでNode.js 26固有のAPIを使用してはいけない。
 
-- Electron 39 = Chromium 142 + Node.js 22.20.0 + V8 14.2
-- `@types/node` 25.xはNode.js 25の型定義
-- Node.js 25固有のAPIを誤って使用するリスクを回避
+`@types/node`はElectron内蔵Node.jsのメジャーバージョンに合わせる。26系の型定義を採用すると、Node.js 24系では利用できないAPIが型チェックを通るおそれがあるため、24系を使用する。型定義と実行環境のパッチ番号を一致させる必要はない。ただし、個々のAPIが内蔵Node.jsで利用できるかは別途確認する。
+
+TypeScript 7系では`target`をES2025とし、`lib`もES2025を基準とする。`tsconfig.json`の`lib`は`["ES2025", "DOM", "DOM.Iterable"]`、これを継承する`tsconfig.node.json`は`["ES2025"]`で上書きする。`lib`は型定義を提供する設定であり、実行環境にAPIやpolyfillを追加するものではない。使用するAPIの対応状況はElectron内蔵Node.jsやChromiumで確認する。
 
 **参考:**
 
+- `mise.toml`、`package.json`、`tsconfig.json`、`tsconfig.node.json`
 - [Electron Releases](https://www.electronjs.org/docs/latest/tutorial/electron-timelines)
-- [Moving our Ecosystem to Node 22 | Electron](https://www.electronjs.org/blog/ecosystem-node-22)
+- [TypeScript: lib](https://www.typescriptlang.org/tsconfig/lib.html)
 
 ---
+
+**原決定時点の記録（2025-12-26）**
+
+以下の第2〜7節のバージョン、「現在」「最新」、移行予定は原決定時点の記録であり、現行の依存関係や推奨バージョンを示さない。実際の依存関係は`package.json`と`package-lock.json`を参照する。
 
 ### 2. electron-builder - 25.1.8へアップグレード済み
 
@@ -179,10 +192,20 @@ npmの"Latest"タグが6.6.2を指しているが、実際には6.7.3の方が�
 
 ## Consequences
 
+### 現行方針の影響（2026-12-07）
+
+- 開発用Node.js 26系と配布アプリのNode.js 24系を区別し、型定義は実行環境のメジャーに合わせる。
+- 開発環境で動作するAPIでも、配布アプリで使う前に内蔵ランタイムでの対応確認が必要になる。
+- ES2025の型定義が利用できても、未対応APIが実行可能になるわけではない。
+
+### 原決定時点の影響（2025-12-26）
+
+以下は第2〜7節に対する当時の評価であり、現在も同じ制約があることを意味しない。
+
 ### Positive
 
 - **安定性の確保**: 既知の問題があるバージョン（electron-builder v26等）を回避
-- **互換性の維持**: Electron/Node.jsとの整合性を保持
+- **互換性の維持**: 当時のElectron/Node.jsとの整合性を保持
 - **計画的な移行**: Tailwind v4、Zod v4への移行戦略を文書化
 
 ### Negative
@@ -194,6 +217,15 @@ npmの"Latest"タグが6.6.2を指しているが、実際には6.7.3の方が�
 - **定期的な再評価が必要**: 各ライブラリの安定性を継続的に監視
 
 ## 今後の対応
+
+### 現行方針
+
+- Electron更新時は内蔵Node.jsのメジャーを確認し、`@types/node`のメジャーと整合させる。開発用miseのNode.jsとは独立して判断する。
+- TypeScriptや`target` / `lib`の更新時は、配布ランタイムで使用APIを確認し、`mise run check`で型・静的チェックを行う。
+
+### 原決定時点の対応予定（2025-12-26）
+
+以下は当時の予定を保存したものであり、現在の未完了タスク一覧ではない。
 
 | ライブラリ       | 対応方針                     | 参照ドキュメント                                      |
 | ---------------- | ---------------------------- | ----------------------------------------------------- |

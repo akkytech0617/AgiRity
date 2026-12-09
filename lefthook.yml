@@ -7,19 +7,14 @@ no_tty: true
 pre-commit:
   parallel: true
   commands:
-    lint:
-      glob: "*.{ts,tsx}"
-      run: just --color never lint
-    format-check:
-      glob: "*.{ts,tsx,json,md,yml,yaml}"
-      run: just --color never format-check
     typecheck:
-      run: just --color never type-check
+      run: mise run type-check
+    biome-check:
+      glob: "*.{ts,tsx,json,md,yml,yaml}"
+      run: mise run biome-check
 
 pre-push:
   parallel: true
   commands:
     test:
-      run: just --color never test
-
-# Optional Snyk scans remain available via just security/security-code/security-all.
+      run: mise run test

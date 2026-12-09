@@ -23,8 +23,8 @@ export default defineConfig({
           },
           build: {
             outDir: 'dist-electron/main',
-            target: 'es2022',
-            rollupOptions: {
+            target: 'es2025',
+            rolldownOptions: {
               output: {
                 format: 'es',
               },
@@ -42,7 +42,8 @@ export default defineConfig({
           },
           build: {
             outDir: 'dist-electron/preload',
-            rollupOptions: {
+            target: 'es2025',
+            rolldownOptions: {
               output: {
                 format: 'cjs',
                 entryFileNames: 'preload.js',

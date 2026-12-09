@@ -44,7 +44,7 @@ graph TD
 
 ### 2.2 Main Process (Backend)
 
-- **Tech Stack**: Node.js 18+, TypeScript, Electron API
+- **Tech Stack**: Node.js 24.x (bundled with Electron 45), TypeScript, Electron API
 - **Role**: Business logic, system operations, data persistence.
 
 #### Architecture Pattern: Dependency Injection with Adapters
