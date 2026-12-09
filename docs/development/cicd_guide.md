@@ -338,9 +338,11 @@ uses: actions/checkout@v4
 
 #### Dependabot による自動更新
 
-GitHub Actions の SHA 更新は Dependabot が自動で行います。設定は `.github/dependabot.yml` で管理されています。
+`.github/dependabot.yml` で、ルートの npm パッケージ定義・ロックファイル（`package.json`、`package-lock.json`）と GitHub Actions のバージョン更新を設定しています。どちらも毎週月曜日に確認し、各エコシステムのバージョン更新 PR は同時に最大 5 件までです。GitHub Actions の SHA pinning 更新設定は従来どおりです。
 
-**注意**: npm 依存関係は Snyk が管理するため、Dependabot は GitHub Actions のみを対象としています。
+npm は `package.json` に定義された production / development 依存関係を対象とし、選別・グループ化・SemVer 更新種別のフィルターは設定していません。そのため、patch / minor / major のバージョン更新がデフォルトで対象となります。ロックファイルは更新に応じて変更されますが、すべての推移的依存関係に個別の PR が作られることを保証するものではありません。
+
+この YAML はスケジュールされたバージョン更新を設定するもので、GitHub の Dependabot alerts や security update PR を有効化するものではありません。これらはリポジトリまたは組織のセキュリティ設定で別途管理されます。設定ファイルがリポジトリのデフォルトブランチに反映されると、Dependabot がこのスケジュールを使用します。
 
 ### 4.7 アーティファクト
 

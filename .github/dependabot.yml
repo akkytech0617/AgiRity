@@ -1,7 +1,20 @@
 version: 2
 updates:
-  # GitHub Actions のみを対象（SHA pinning の自動更新）
-  # npm 依存関係は Snyk が管理するため除外
+  # npm と GitHub Actions のバージョン更新を対象とする
+  # npm は production / development 依存関係を対象とし、選別・グループ化の
+  # フィルターは設定せず Dependabot のデフォルト動作を使用する
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+    labels:
+      - "dependencies"
+
+  # GitHub Actions の SHA pinning の自動更新
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
