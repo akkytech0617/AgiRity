@@ -32,7 +32,6 @@ jobs:
           echo "Feature flags configured:"
           echo "  enable_multi_os_build: false"
           echo "  enable_e2e: false"
-          echo "  enable_sonar: true"
 
   # Job 1: Checks (format, type, lint)
   check:
