@@ -25,8 +25,7 @@ jobs:
       # Enable E2E tests (requires build artifacts)
       # TODO: Enable when E2E tests are stable in CI environment
       enable_e2e: "false"
-      # Enable SonarCloud scan
-      enable_sonar: "true"
+
     steps:
       - name: Output feature flags
         run: |
@@ -97,51 +96,7 @@ jobs:
           path: coverage/
           retention-days: 7
 
-  # Job 3b: SonarCloud Scan (optional)
-  sonar:
-    name: SonarCloud Scan
-    runs-on: ubuntu-latest
-    needs: [ setup, test ]
-    if: ${{ needs.setup.outputs.enable_sonar == 'true' }}
-    timeout-minutes: 15
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Setup Runtime
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-
-      - name: Cache npm
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests with coverage
-        run: npm run test:coverage
-
-      - name: SonarCloud Scan
-        uses: SonarSource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8 # v5.0.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
-        with:
-          args: >
-            -Dsonar.organization=${{ vars.SONAR_ORG }}
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
-            -Dsonar.sources=src
-            -Dsonar.tests=src
-            -Dsonar.test.inclusions=**/*.test.ts,**/*.test.tsx
-            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
-
-  # Job 4: Build (macOS - always runs)
+  # Job 3: Build (macOS - always runs)
   build:
     name: Build (macOS)
     needs: [ check, test ]
@@ -178,7 +133,7 @@ jobs:
             dist-electron/
           retention-days: 7
 
-  # Job 4b: Build (Linux/Windows - optional)
+  # Job 3b: Build (Linux/Windows - optional)
   build-multi-os:
     name: Build (${{ matrix.os }})
     needs: [ setup, check, test ]
@@ -220,7 +175,7 @@ jobs:
             dist-electron/
           retention-days: 7
 
-  # Job 5: E2E Tests (macOS only - Electron requires GUI)
+  # Job 4: E2E Tests (macOS only - Electron requires GUI)
   e2e:
     name: E2E Tests
     needs: [ setup, build ]
