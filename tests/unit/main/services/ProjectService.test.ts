@@ -1,5 +1,5 @@
 import * as yaml from 'js-yaml';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ProjectService } from '@/main/services/ProjectService';
 import type { Workspace } from '@/shared/types';
 import { createMockConfigService, createMockFileSystemAdapter } from '../../mocks/adapters';

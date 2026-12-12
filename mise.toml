@@ -9,7 +9,7 @@ dev = "npm run dev"
 perf = "AGIRITY_PERF=true VITE_PERF=true npm run dev"
 # Check
 type-check = "npm run --silent type-check --no-color"
-biome-check = "npm run check"
+vp-check = "npm run check"
 check-fix = "npm run check:fix"
 # Test
 test = "npm run test --no-color"
@@ -18,14 +18,14 @@ coverage = "npm run test:coverage --no-color"
 # Build & Release
 clean = "rm -rf dist dist-electron release"
 build = { run = "npm run build --no-color", depends = ["clean"] }
-build-ci = { run = "npx tsc && npx vite build", depends = ["clean"] }
+build-ci = { run = "npm run type-check && npx vp build", depends = ["clean"] }
 package = { run = "npm run package", depends = ["build"] }
 # Security
 # TBD: add security check tasks after considering what to use (e.g., npm audit, snyk, etc.)
 
 [tasks.check]
 description = "run all static check"
-depends = ["type-check", "biome-check"]
+depends = ["vp-check"]
 
 [tasks.ci]
 description = "run all CI checks"

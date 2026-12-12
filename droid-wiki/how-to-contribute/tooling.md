@@ -20,20 +20,18 @@
 | `just package`  | インストーラー作成                         |
 | `just release`  | タグ付け + プッシュでリリース              |
 
-## Biome（リント・フォーマット）
+## Oxlint / Oxfmt（Vite+）
 
-Biome でリントとフォーマットを統合管理。
+リントとフォーマットは Vite+ の Oxlint と Oxfmt。
 
-| コマンド            | 内容                              |
-| ------------------- | --------------------------------- |
-| `just lint`         | リントチェック                    |
-| `just fix`          | リント自動修正                    |
-| `just format`       | コードフォーマット                |
-| `just format-check` | フォーマットチェック              |
-| `just check`        | リント + フォーマット統合チェック |
-| `just check:fix`    | 統合チェック自動修正              |
+| コマンド            | 内容                                      |
+| ------------------- | ----------------------------------------- |
+| `mise run check`    | lint + format + 型チェック                |
+| `mise run check-fix`| 自動修正                                  |
+| `npm run lint`      | Oxlint                                    |
+| `npm run format`    | Oxfmt                                     |
 
-**設定ファイル:** `biome.json`
+**設定ファイル:** `vite.config.ts` の `lint` と `fmt`
 
 ## Just タスクランナー
 
@@ -53,14 +51,14 @@ Biome でリントとフォーマットを統合管理。
 
 **設定ファイル:** `Justfile`
 
-## Lefthook Git フック
+## Vite+ Git フック
 
-| フック     | タイミング      | 実行内容                               |
-| ---------- | --------------- | -------------------------------------- |
-| pre-commit | `git commit` 前 | lint, format-check, type-check（並列） |
-| pre-push   | `git push` 前   | test                                   |
+| フック     | タイミング      | 実行内容                                 |
+| ---------- | --------------- | ---------------------------------------- |
+| pre-commit | `git commit` 前 | `vp check`                               |
+| pre-push   | `git push` 前   | `vp test run` と `npm run test:e2e`      |
 
-**設定ファイル:** `lefthook.yml`
+**設定ファイル:** `.vite-hooks/pre-commit`、`.vite-hooks/pre-push`
 
 ## GitHub Actions ワークフロー
 

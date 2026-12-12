@@ -21,23 +21,22 @@
 6. マージ         → Squash merge で main に統合
 ```
 
-## Lefthook Git フック
+## Vite+ Git フック
 
-[Lefthook](https://github.com/evilmartians/lefthook) により、Git 操作時に自動チェックが実行されます。
+`.vite-hooks/` のスクリプトが Git 操作時に実行されます。
 
-### pre-commit（並列実行）
+### pre-commit
 
-| コマンド            | 対象ファイル                  | 内容                  |
-| ------------------- | ----------------------------- | --------------------- |
-| `just lint`         | `*.{ts,tsx}`                  | Biome によるリント    |
-| `just format-check` | `*.{ts,tsx,json,md,yml,yaml}` | フォーマットチェック  |
-| `just type-check`   | 全ファイル                    | TypeScript 型チェック |
+| コマンド   | 内容                                 |
+| ---------- | ------------------------------------ |
+| `vp check` | Oxlint、Oxfmt、型チェック            |
 
-### pre-push（並列実行）
+### pre-push
 
-| コマンド    | 内容                  |
-| ----------- | --------------------- |
-| `just test` | Vitest 単体テスト実行 |
+| コマンド            | 内容                  |
+| ------------------- | --------------------- |
+| `vp test run`       | 単体テスト            |
+| `npm run test:e2e`  | Electron E2E          |
 
 Snyk SCA/SAST は手動・任意の `just security-all` で実行できます。Git hooks、`just ci`、GitHub Actions からは実行しません。
 
@@ -48,12 +47,12 @@ GitHub Actions（`.github/workflows/ci.yml`）で以下のステップが実行�
 | ステップ             | 内容                       |
 | -------------------- | -------------------------- |
 | 依存関係インストール | `npm ci`                   |
-| リント               | Biome チェック             |
-| 型チェック           | TypeScript コンパイル検証  |
-| フォーマット         | Biome フォーマットチェック |
+| リント               | Oxlint（`vp check`）       |
+| 型チェック           | `vp check` と `tsc`        |
+| フォーマット         | Oxfmt（`vp check`）        |
 | 単体テスト           | Vitest 実行                |
 | カバレッジ           | v8 カバレッジレポート      |
-| ビルド               | `tsc && vite build`        |
+| ビルド               | `npm run type-check && vp build` |
 
 ## Linear 連携
 

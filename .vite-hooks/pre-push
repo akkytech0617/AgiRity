@@ -1,0 +1,5 @@
+#!/bin/sh
+# Replaces Lefthook pre-push (unit tests) and also runs Electron E2E.
+set -eu
+vp test run
+npm run test:e2e

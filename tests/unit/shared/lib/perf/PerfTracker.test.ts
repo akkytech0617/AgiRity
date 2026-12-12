@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { createPerfTracker, type IPerfTracker, NOOP_TRACKER } from '@/shared/lib/perf/PerfTracker';
 
 describe('PerfTracker', () => {

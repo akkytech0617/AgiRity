@@ -1,0 +1,32 @@
+# ADR-006: Vite+ toolchain
+
+## Status
+
+Accepted
+
+## Date
+
+2026-12-12
+
+## Context
+
+lint、format、型チェック、テスト、ビルド、Git hooks が Biome、tsc、Vitest、Vite、Lefthook に分かれていた。ツールを減らし、Vite+（パッケージ `vite-plus`、CLI `vp`）にまとめる。
+
+[ADR-002](./002-lefthook-git-hooks.md) の Lefthook はこの決定で置き換える。Snyk の手動スキャンは対象外とする。
+
+## Decision
+
+Vite+ 1.10.0 を採用する。
+
+1. `vite` は `@voidzero-dev/vite-plus-core` の alias、テストは `vp test`、lint は Oxlint、format は Oxfmt。
+2. 静的チェックの入口は `vp check`。mise の `check` はこれだけに依存する。
+3. 明示的な `tsc` は `tsconfig.app.json` と `tsconfig.node.json` を別々に見る。ルート `tsconfig.json` は project references のみとし、`@/` の型解決に使う。
+4. Git hooks は `.vite-hooks/pre-commit`（`vp check`）と `.vite-hooks/pre-push`（`vp test run` と `npm run test:e2e`）。`prepare` は `vp config --no-agent`。エージェント向け文書は手で維持する。
+5. `@biomejs/biome`、`biome.json`、`lefthook`、`lefthook.yml` は削除する。
+
+## Consequences
+
+- CI の `mise run check` と `mise run build-ci` は新しいコマンドを使う。
+- pre-push はユニットテストに加えて E2E を実行する。macOS での確認が必要。
+- `useWhile` と `noDuplicateParameters` には Oxlint の対応ルールがない。`noExcessiveCognitiveComplexity` は循環的複雑度の `eslint/complexity` で近似する。
+- Electron は Vite+ の公式サポート外のまま、`vite-plugin-electron` を使い続ける。

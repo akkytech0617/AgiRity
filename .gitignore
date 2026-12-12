@@ -24,3 +24,5 @@ out/
 *.key
 *.pem
 *.pfx
+.vitest/
+.vite-hooks/_

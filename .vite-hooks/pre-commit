@@ -1,0 +1,4 @@
+#!/bin/sh
+# Replaces Lefthook pre-commit (type-check + Biome). Format, lint, and type-check.
+set -eu
+vp check

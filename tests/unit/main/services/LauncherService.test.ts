@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { IAppAdapter } from '@/main/adapters/interfaces';
 import type { IConfigService } from '@/main/services/interfaces';
 import { LauncherService } from '@/main/services/LauncherService';

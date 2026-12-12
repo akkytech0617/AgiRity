@@ -23,7 +23,7 @@
 
 | パッケージ                      | バージョン | 用途                                     |
 | ------------------------------- | ---------- | ---------------------------------------- |
-| `@biomejs/biome`                | 2.3.10     | リント・フォーマット統合ツール           |
+| `vite-plus`                     | 1.10.0     | Vite+ CLI（Oxlint、Oxfmt、`vp`）         |
 | `@playwright/test`              | ^1.57.0    | E2E テストフレームワーク                 |
 | `@tailwindcss/postcss`          | ^4.1.18    | Tailwind CSS PostCSS プラグイン          |
 | `@testing-library/react`        | ^16.3.1    | React コンポーネントテストユーティリティ |
@@ -35,11 +35,10 @@
 | `electron-builder`              | ^25.1.8    | Electron パッケージングツール            |
 | `electron-playwright-helpers`   | ^2.0.1     | Electron 向け Playwright テストヘルパー  |
 | `jsdom`                         | ^27.4.0    | ブラウザ環境シミュレーター（テスト用）   |
-| `lefthook`                      | ^2.0.13    | Git フック管理ツール                     |
+| `vite`                          | vite-plus-core | `@voidzero-dev/vite-plus-core` の alias  |
 | `snyk`                          | ^1.1301.2  | セキュリティ脆弱性スキャナー             |
 | `tailwindcss`                   | ^4.1.18    | CSS ユーティリティフレームワーク         |
 | `typescript`                    | ^5.9.3     | TypeScript コンパイラ                    |
-| `vite`                          | ^7.3.0     | フロントエンドビルドツール               |
 | `vite-plugin-electron`          | ^0.29.0    | Vite Electron 統合プラグイン             |
 | `vite-plugin-electron-renderer` | ^0.14.5    | Vite レンダラープロセス向けプラグイン    |
 | `vitest`                        | ^4.0.16    | 単体テストフレームワーク                 |
