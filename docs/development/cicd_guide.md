@@ -9,7 +9,7 @@ AgiRity の CI/CD は以下の3層で構成されています:
 │                    GitHub Actions                            │
 │   (CI/CD パイプライン - リモート実行)                         │
 ├─────────────────────────────────────────────────────────────┤
-│                      Lefthook                                │
+│                      Vite+ hooks                             │
 │   (Git Hooks - コミット/プッシュ時の自動チェック)             │
 ├─────────────────────────────────────────────────────────────┤
 │                      mise.toml                               │
@@ -20,7 +20,7 @@ AgiRity の CI/CD は以下の3層で構成されています:
 | レイヤー     | ツール         | 役割               | 実行タイミング      |
 | ------------ | -------------- | ------------------ | ------------------- |
 | ローカル開発 | mise           | タスクランナー     | 手動実行            |
-| Git Hooks    | Lefthook       | 品質ゲート         | コミット/プッシュ時 |
+| Git Hooks    | Vite+ hooks    | 品質ゲート         | コミット/プッシュ時 |
 | リモート CI  | GitHub Actions | 自動テスト・ビルド | Push/PR 時          |
 
 ---
@@ -64,19 +64,20 @@ mise run default  # 同上
 
 | コマンド               | 説明                                |
 | ---------------------- | ----------------------------------- |
-| `mise run check`       | 型チェック + Biome チェック         |
-| `mise run type-check`  | TypeScript 型チェック               |
-| `mise run biome-check` | Biome の Lint・フォーマットチェック |
-| `mise run check-fix`   | Biome の自動修正                    |
+| `mise run check`       | lint + format + 型チェック（`npx vp check`） |
+| `mise run type-check`  | TypeScript 型チェック（app と node）         |
+| `mise run vp-check`    | `check` と同じコマンド                       |
+| `mise run check-fix`   | Oxlint / Oxfmt の自動修正                    |
 
 #### テスト
 
 | コマンド             | 説明                         |
 | -------------------- | ---------------------------- |
-| `mise run test`      | Unit テスト実行              |
-| `npm run test:watch` | Unit テスト (ウォッチモード) |
-| `mise run coverage`  | Unit テスト + カバレッジ     |
-| `mise run e2e`       | E2E テスト実行               |
+| `mise run test`      | Unit テスト実行                          |
+| `npm run test:watch` | Unit テスト (ウォッチモード)             |
+| `mise run coverage`  | Unit テスト + カバレッジ                 |
+| `mise run e2e`       | 開発モード E2E（`test:e2e:dev`、CI と同じ） |
+| `mise run test-e2e`  | Electron E2E 全件（pre-push と同じ）     |
 
 #### ビルド・リリース
 
@@ -130,60 +131,56 @@ mise run coverage
 
 ---
 
-## 3. Lefthook (Git Hooks)
+## 3. Vite+ Git Hooks
 
 ### 3.1 概要
 
-[Lefthook](https://github.com/evilmartians/lefthook) は高速な Git hooks マネージャーです。
-コミットやプッシュ時に自動的にチェックを実行し、品質を担保します。
+Git hooks は Vite+ の dispatcher が実行します。プロジェクト所有のスクリプトは `.vite-hooks/` に置き、`npm install` 時の `prepare`（`vp config --no-agent`）が dispatcher を入れます。
 
 ### 3.2 設定ファイル
 
-`lefthook.yml`:
+`.vite-hooks/pre-commit`:
 
-```yaml
-pre-commit:
-  parallel: true
-  commands:
-    typecheck:
-      run: mise run type-check
-    biome-check:
-      glob: "*.{ts,tsx,json,md,yml,yaml}"
-      run: mise run biome-check
-
-pre-push:
-  parallel: true
-  commands:
-    test:
-      run: mise run test
+```sh
+mise run check
 ```
+
+`.vite-hooks/pre-push`:
+
+```sh
+mise run test
+mise run test-e2e
+```
+
+フックは `vp` や `npm run` を直接呼びません。実行するコマンドは `mise.toml` にだけ書きます。`mise` が PATH にないときは、インストールとシェルでの有効化を案内して終了します。
+
+生成物の `.vite-hooks/_` は gitignore です。コミットするのは `pre-commit` と `pre-push` だけです。
 
 ### 3.3 実行タイミング
 
-| フック       | 実行タイミング      | 実行内容                |
-| ------------ | ------------------- | ----------------------- |
-| `pre-commit` | `git commit` 実行時 | type-check, biome-check |
-| `pre-push`   | `git push` 実行時   | test                    |
+| フック       | 実行タイミング      | 実行内容                                      |
+| ------------ | ------------------- | --------------------------------------------- |
+| `pre-commit` | `git commit` 実行時 | `mise run check`（lint + format + 型チェック） |
+| `pre-push`   | `git push` 実行時   | `mise run test` と `mise run test-e2e`         |
+
+pre-push の E2E は Electron の GUI が必要です。macOS での確認を前提にしています。
 
 ### 3.4 インストール・セットアップ
 
 ```bash
 # 依存関係インストール時に自動セットアップ
 npm install
-# → lefthook install が自動実行される (package.json の "prepare" スクリプト)
+# → vp config --no-agent が実行される (package.json の "prepare" スクリプト)
 ```
 
-### 3.5 手動インストール
+別の `core.hooksPath` が既にあるクローンでは、`vp config` は既存の設定を上書きしません。その場合は状態を確認してから有効化します。
 
 ```bash
-# Lefthook のインストール
-npm install -D lefthook
-
-# Git hooks のセットアップ
-npx lefthook install
+vp hooks status
+vp hooks enable
 ```
 
-### 3.6 スキップ方法
+### 3.5 スキップ方法
 
 緊急時にフックをスキップしたい場合:
 
@@ -193,25 +190,28 @@ git commit --no-verify -m "emergency fix"
 
 # pre-push をスキップ
 git push --no-verify
+
+# この環境で Vite+ hooks を止める
+VP_GIT_HOOKS=0 git commit -m "message"
 ```
 
 **注意**: スキップは緊急時のみ使用してください。CI でチェックされるため、問題があれば検出されます。
 
-### 3.7 トラブルシューティング
+### 3.6 トラブルシューティング
 
 #### フックが動作しない
 
 ```bash
-# 再インストール
-npx lefthook install
+vp hooks status
+vp hooks enable
 ```
 
 #### 特定のコマンドが失敗する
 
 ```bash
 # 手動で実行して詳細を確認
-mise run biome-check
-mise run type-check
+mise run check
+mise run test
 ```
 
 ---
@@ -263,7 +263,7 @@ setup ─┬─► check ─┬─► test ─┬─► build (macOS)
 | ジョブ           | 説明                     | 実行条件           |
 | ---------------- | ------------------------ | ------------------ |
 | `setup`          | Feature flags 設定       | 常に実行           |
-| `check`          | type-check, biome-check  | 常に実行           |
+| `check`          | `mise run check`         | 常に実行           |
 | `test`           | Unit テスト + カバレッジ | check 成功後       |
 | `sonar`          | SonarCloud スキャン      | flag 有効時        |
 | `build`          | macOS ビルド             | check, test 成功後 |
@@ -393,22 +393,22 @@ npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
 
 ### 5.1 実行内容の比較
 
-| チェック項目 | Lefthook (ローカル)                                | GitHub Actions (リモート) |
+| チェック項目 | Vite+ hooks (ローカル)                             | GitHub Actions (リモート) |
 | ------------ | -------------------------------------------------- | ------------------------- |
-| Type Check   | pre-commit                                         | CI (check)                |
-| Lint         | pre-commit                                         | CI (check)                |
-| Format Check | pre-commit                                         | CI (check)                |
-| Unit Tests   | pre-push                                           | CI (test)                 |
+| Type Check   | pre-commit (`mise run check`)                      | CI (`mise run check`)     |
+| Lint         | pre-commit (`mise run check`)                      | CI (`mise run check`)     |
+| Format Check | pre-commit (`mise run check`)                      | CI (`mise run check`)     |
+| Unit Tests   | pre-push (`mise run test`)                         | CI (`mise run coverage`)  |
 | Snyk Scan    | 手動・任意 (`npx snyk test && npx snyk code test`) | 実行しない                |
 | SonarCloud   | -                                                  | CI (sonar)                |
-| E2E Tests    | -                                                  | CI (e2e)                  |
+| E2E Tests    | pre-push (`mise run test-e2e`)                     | CI (`mise run e2e`、開発モードのみ) |
 | Build        | -                                                  | CI (build)                |
 
 ### 5.2 設計思想
 
-1. **Lefthook (ローカル)**: 素早いフィードバック
-   - コミット前に軽量なチェック
-   - プッシュ前にユニットテスト
+1. **Vite+ hooks (ローカル)**: 素早いフィードバック
+   - コミット前に `mise run check`
+   - プッシュ前にユニットテストと E2E
    - 問題を早期発見
 
 2. **GitHub Actions (リモート)**: 確実な品質ゲート
@@ -422,15 +422,16 @@ npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
 
 ## 6. npm scripts との関係
 
-mise タスクは `mise.toml` で定義し、主に npm scripts を呼び出します:
+コマンドの定義は `mise.toml` です。Git hooks と CI は `mise run` を呼びます。`npm test`、`npm run check`、`npm run test:e2e` も同じタスクを呼ぶので、コマンドを二重に書きません。
 
-| mise コマンド          | npm script             |
-| ---------------------- | ---------------------- |
-| `mise run dev`         | `npm run dev`          |
-| `mise run test`        | `npm run test`         |
-| `mise run biome-check` | `npm run check`        |
-| `mise run build`       | `npm run build`        |
-| `mise run e2e`         | `npm run test:e2e:dev` |
+| mise コマンド       | 定義しているコマンド                                      |
+| ------------------- | --------------------------------------------------------- |
+| `mise run dev`      | `npm run dev`                                             |
+| `mise run test`     | `npx vp test run --no-color`                              |
+| `mise run check`    | `npx vp check`（`vp-check` と同じ）                       |
+| `mise run build`    | `clean` のあと `npm run build`                            |
+| `mise run e2e`      | `npm run test:e2e:dev`（CI の E2E）                       |
+| `mise run test-e2e` | `npm run prebuild:e2e` のあと Playwright 全件（pre-push） |
 
 **なぜ mise を使うのか?**
 
@@ -451,14 +452,14 @@ mise run dev
 
 # 2. コード変更
 
-# 3. コミット (Lefthook が自動チェック)
+# 3. コミット (Vite+ hooks が自動チェック)
 git add .
 git commit -m "feat: add new feature"
-# → pre-commit: type-check, biome-check
+# → pre-commit: mise run check
 
-# 4. プッシュ (Lefthook が自動テスト)
+# 4. プッシュ (Vite+ hooks が自動テスト)
 git push
-# → pre-push: test
+# → pre-push: mise run test && mise run test-e2e
 # → GitHub Actions: CI ワークフロー実行
 ```
 
@@ -496,14 +497,11 @@ which mise
 brew install mise  # macOS
 ```
 
-### 8.2 Lefthook が動作しない
+### 8.2 Vite+ hooks が動作しない
 
 ```bash
-# 再インストール
-npx lefthook install
-
-# .git/hooks を確認
-ls -la .git/hooks/
+vp hooks status
+vp hooks enable
 ```
 
 ### 8.3 CI が失敗する
@@ -513,8 +511,7 @@ ls -la .git/hooks/
 3. 該当のチェックを個別に実行:
 
    ```bash
-   mise run type-check
-   mise run biome-check
+   mise run check
    mise run test
    ```
 

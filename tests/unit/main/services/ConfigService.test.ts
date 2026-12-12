@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { ConfigService } from '@/main/services/ConfigService';
 import { createMockFileSystemAdapter, createMockOSAdapter } from '../../mocks/adapters';
 

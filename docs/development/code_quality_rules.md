@@ -4,46 +4,69 @@
 
 AgiRity では以下のツールでコード品質を担保しています:
 
-| ツール         | 役割                                                 | 実行タイミング         |
-| -------------- | ---------------------------------------------------- | ---------------------- |
-| **Biome**      | コード品質・セキュリティチェック・コードフォーマット | 開発時、pre-commit、CI |
-| **TypeScript** | 型チェック                                           | 開発時、pre-commit、CI |
-| **SonarCloud** | 継続的コード品質分析                                 | CI                     |
+| ツール             | 役割                                                 | 実行タイミング         |
+| ------------------ | ---------------------------------------------------- | ---------------------- |
+| **Oxlint / Oxfmt** | コード品質・セキュリティチェック・コードフォーマット | 開発時、pre-commit、CI |
+| **TypeScript**     | 型チェック（`vp check` と `npm run type-check`）     | 開発時、pre-commit、CI |
+| **SonarCloud**     | 継続的コード品質分析                                 | CI                     |
 
-**注**: Biome は ESLint/Prettier に代わる正規のツールとして採用されています。過去のドキュメントや設定ファイルで ESLint/Prettier への言及がある場合、Biome を優先してください。
+Oxlint と Oxfmt は Vite+（`vp`）に同梱されています。正規の入口は `mise run check`（中身は `npx vp check`）です。過去のドキュメントで ESLint、Prettier、Biome への言及がある場合は、mise タスクを優先してください。
 
 ---
 
-## 2. Biome
+## 2. Oxlint / Oxfmt（Vite+）
 
-Biome は AgiRity で使用する正規のリンティング・フォーマットツールです。ESLint と Prettier の機能を統合した高速で一貫性のあるツールです。
+リンターは Oxlint、フォーマッターは Oxfmt です。どちらも `vite.config.ts` の `lint` と `fmt` に設定し、`vp` から実行します。
 
 ### 2.1 設定ファイル
 
-`biome.json`
+`vite.config.ts` の `lint` と `fmt`。
+
+Markdown、YAML、`package-lock.json` は Oxfmt の対象外です。以前の Biome 設定でもこれらは整形結果が揃わなかったため、除外しています。
 
 ### 2.2 主な機能
 
 | 機能            | 説明                             |
 | --------------- | -------------------------------- |
-| **Linting**     | コード品質・セキュリティチェック |
-| **Formatting**  | 一貫性のあるコードフォーマット   |
-| **Import Sort** | import 文の自動ソート            |
+| **Linting**     | Oxlint によるコード品質チェック  |
+| **Formatting**  | Oxfmt によるコードフォーマット   |
+| **Typecheck**   | `vp check` 内の型チェック        |
+| **Import Sort** | Oxfmt の `sortImports`           |
 
 ### 2.3 実行方法
 
 ```bash
-# Lint・フォーマットチェック
-mise run biome-check
+# Lint + format + 型チェック
+mise run check
 
-# Lint・フォーマット自動修正
+# Lint・フォーマットチェックのみ
+mise run vp-check
+
+# 自動修正
 mise run check-fix
 
-# 型チェック + Biome チェック
-mise run check
+# 個別
+npm run lint
+npm run format
+npm run type-check
 ```
 
-### 2.2 採用プラグイン
+有効な Oxlint ルールは、以前の `biome.json`（preset `none` と TypeScript 向け override）を移したものです。テストは lint 対象外で、型チェックの対象です。`src/main/preload.ts` は `typescript/no-explicit-any` を無効にしています。
+
+Oxlint に対応ルールがない、または同値でないものは次のとおりです。
+
+| 以前の Biome ルール              | 扱い                                                                 |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `useWhile`                       | 対応ルールなし。無効のまま                                           |
+| `noDuplicateParameters`          | 専用ルールなし。ESM の重複引数はパーサーが拒否する                   |
+| `noExcessiveCognitiveComplexity` | `eslint/complexity`（循環的複雑度）で近似。認知的複雑度とは指標が違う |
+| `noCommonJs`                     | `import/no-commonjs` を使用                                          |
+
+### 2.4 以前の ESLint カタログ
+
+以下のプラグイン表とルール表は ADR-001 / ADR-003 の ESLint 時代のカタログです。現行ゲートの中身は `vite.config.ts` の Oxlint 設定です。
+
+#### 採用プラグイン（ESLint 時代）
 
 | プラグイン                     | 目的                       | 設定                                        |
 | ------------------------------ | -------------------------- | ------------------------------------------- |
@@ -168,7 +191,7 @@ const value = obj[key];
 
 ## 4. ESLint (レガシーツール)
 
-> **重要**: ESLint はレガシーツールです。新規コードでは Biome の使用を推奨します。
+> **重要**: ESLint はレガシーツールです。新規コードでは Oxlint（`vp lint`）を使います。
 
 ### 4.1 設定ファイル
 
@@ -255,7 +278,7 @@ import { ConfigService } from '@/main/services/ConfigService';
 
 ## 5. Prettier (レガシーツール)
 
-> **重要**: Prettier はレガシーツールです。新規コードでは Biome のフォーマット機能を使用してください。
+> **重要**: Prettier はレガシーツールです。新規コードでは Oxfmt（`vp fmt`）を使います。
 
 ### 5.1 設定ファイル
 
@@ -418,7 +441,7 @@ snyk auth
 
 ### 5.6 必須チェックとの分離
 
-`pre-push` は `mise run test` のみ実行します。Snyk は自動実行しません。
+`pre-push` は `mise run test` と `mise run test-e2e` を実行します。Snyk は自動実行しません。
 `npx snyk test`、`npx snyk code test`、`npx snyk test && npx snyk code test` は必要に応じて手動で利用できます。
 
 ### 5.7 脆弱性の無視 (例外設定)
@@ -481,40 +504,25 @@ SonarCloud は継続的なコード品質分析ツールです。
 
 ## 7. コマンド
 
-### 7.1 Biome (推奨)
+### 7.1 Vite+（推奨）
 
 ```bash
-# Lint・フォーマットチェック
-mise run biome-check
+# Lint + format + 型チェック
+mise run check
 
-# Lint・フォーマット自動修正
+# 自動修正
 mise run check-fix
 
-# 型チェック + Biome チェック
-mise run check
-```
-
-### 7.2 ESLint (レガシー)
-
-```bash
-# ESLint 実行
+# Lint
 npm run lint
-
-# ESLint 自動修正
 npm run lint:fix
-```
 
-### 7.3 Prettier (レガシー)
-
-```bash
-# フォーマットチェック
+# Format
 npm run format:check
-
-# フォーマット実行
 npm run format
 ```
 
-### 7.4 型チェック
+### 7.2 型チェック
 
 ```bash
 # TypeScript 型チェック
@@ -535,24 +543,21 @@ npm run type-check
 ```json
 {
   "editor.formatOnSave": true,
-  "editor.defaultFormatter": "biomejs.biome",
-  "editor.codeActionsOnSave": {
-    "quickfix.biome": "explicit"
-  },
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "typescript.tsdk": "node_modules/typescript/lib"
 }
 ```
 
 ### 8.2 推奨拡張機能
 
-- [Biome](https://marketplace.visualstudio.com/items?itemName=biomejs.biome) (推奨)
+- [Oxc](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) (推奨)
 - [Error Lens](https://marketplace.visualstudio.com/items?itemName=usernamehw.errorlens) (エラー表示強化)
 
 ---
 
 ## 9. トラブルシューティング
 
-### 9.1 Biome エラーが解決できない
+### 9.1 Oxlint / Oxfmt のエラーが解決できない
 
 ```bash
 # キャッシュクリア
@@ -581,23 +586,20 @@ Cmd/Ctrl + Shift + P → "TypeScript: Restart TS Server"
 | [CI/CD ガイド](./cicd_guide.md)                                                         | CI/CD パイプラインでのチェック実行 |
 | [テスト戦略](../implementation/testing_strategy.md)                                     | テスト品質基準                     |
 
-### 注: ESLint/Prettier から Biome への移行について
+### 注: ESLint / Prettier / Biome から Vite+ への移行
 
-Biome は ESLint と Prettier の機能を統合し、より高速で一貫性のある開発体験を提供します。
-既存の ESLint/Prettier 設定は維持されていますが、新規開発では Biome を優先してください。
+正規の lint・format・型チェックは Vite+ です。ESLint、Prettier、Biome、Lefthook は使いません。
 
-主な変更点:
-
-- **Linting**: ESLint → Biome
-- **Formatting**: Prettier → Biome
-- **コマンド**: `eslint` → `mise run biome-check`, `prettier` → `mise run check-fix`
-- **設定ファイル**: `eslint.config.mjs`/`.prettierrc` → `biome.json`
+- **Linting**: Oxlint（`vp lint`）
+- **Formatting**: Oxfmt（`vp fmt`）
+- **まとめて**: `mise run check`（`vp check`）
+- **設定ファイル**: `vite.config.ts` の `lint` と `fmt`
 
 ---
 
 ## 11. ルール変更時の手順
 
-1. `biome.json` を変更
+1. `vite.config.ts` の `lint` または `fmt` を変更
 2. `mise run check` で全ファイルをチェック
 3. 必要に応じて既存コードを修正
 4. ADR を作成（大きな変更の場合）
@@ -605,4 +607,4 @@ Biome は ESLint と Prettier の機能を統合し、より高速で一貫性�
 
 ---
 
-_最終更新: 2026-01-12_
+_最終更新: 2026-12-12_

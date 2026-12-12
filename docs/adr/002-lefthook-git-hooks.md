@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR-006: Vite+ toolchain](./006-vite-plus-toolchain.md)
+
+Lefthook は廃止し、Git hooks は Vite+（`.vite-hooks/`）に移しました。この文書は当時の決定の記録です。
 
 ## Date
 

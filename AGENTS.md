@@ -80,7 +80,8 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 | ドキュメント                                                                                       | 内容                       |
 | -------------------------------------------------------------------------------------------------- | -------------------------- |
 | [docs/adr/001-strict-eslint-typescript-rules.md](docs/adr/001-strict-eslint-typescript-rules.md)   | TypeScript 厳格ルール採用  |
-| [docs/adr/002-lefthook-git-hooks.md](docs/adr/002-lefthook-git-hooks.md)                           | Lefthook Git Hooks 採用    |
+| [docs/adr/002-lefthook-git-hooks.md](docs/adr/002-lefthook-git-hooks.md)                           | Lefthook Git Hooks（ADR-006 で置換） |
+| [docs/adr/006-vite-plus-toolchain.md](docs/adr/006-vite-plus-toolchain.md)                         | Vite+（Oxlint、Oxfmt、Git hooks） |
 | [docs/adr/003-security-linter-configuration.md](docs/adr/003-security-linter-configuration.md)     | セキュリティ Linter 設定   |
 | [docs/adr/003-react-testing-library.md](docs/adr/003-react-testing-library.md)                     | React Testing Library 採用 |
 | [docs/adr/004-main-process-initialization-esm.md](docs/adr/004-main-process-initialization-esm.md) | ESM 環境での初期化方式     |
@@ -92,8 +93,8 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 | [docs/development/codebase_guide.md](docs/development/codebase_guide.md)         | コードベース構造ガイド（編集箇所の早見表）     |
 | [docs/development/agent_workflow.md](docs/development/agent_workflow.md)         | AIエージェント作業ワークフロー標準             |
 | [docs/development/git_release_guide.md](docs/development/git_release_guide.md)   | Git操作・リリース管理ガイド                    |
-| [docs/development/cicd_guide.md](docs/development/cicd_guide.md)                 | CI/CD ガイド（mise、Lefthook、GitHub Actions） |
-| [docs/development/code_quality_rules.md](docs/development/code_quality_rules.md) | コード品質ルール（ESLint、Prettier、Snyk）     |
+| [docs/development/cicd_guide.md](docs/development/cicd_guide.md)                 | CI/CD ガイド（mise、Vite+ hooks、GitHub Actions） |
+| [docs/development/code_quality_rules.md](docs/development/code_quality_rules.md) | コード品質ルール（Oxlint、Oxfmt、Snyk）     |
 
 ### 実装計画・戦略
 

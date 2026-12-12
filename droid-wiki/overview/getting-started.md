@@ -36,10 +36,10 @@ just e2e            # E2Eテスト（Playwright、ビルドが必要）
 ## リント・フォーマット
 
 ```bash
-just check          # 型チェック + フォーマットチェック + リント（一括）
-just lint           # Biomeリントのみ
-just format         # Biomeフォーマット（自動修正）
-just fix            # Biomeリント（自動修正）
+mise run check      # lint + format + 型チェック
+npm run lint        # Oxlint
+npm run format      # Oxfmt（自動修正）
+mise run check-fix  # lint と format の自動修正
 ```
 
 ## 主要npmスクリプト
@@ -47,18 +47,18 @@ just fix            # Biomeリント（自動修正）
 | スクリプト              | 内容                                      |
 | ----------------------- | ----------------------------------------- |
 | `npm run dev`           | Vite開発サーバー＋Electron起動            |
-| `npm run build`         | `tsc` + `vite build` + `electron-builder` |
-| `npm run test`          | Vitest単発実行                            |
-| `npm run test:watch`    | Vitestウォッチモード                      |
-| `npm run test:coverage` | v8カバレッジ付きVitest                    |
-| `npm run test:e2e`      | ビルド + Playwright E2Eテスト             |
-| `npm run type-check`    | TypeScript `--noEmit`（両tsconfig対象）   |
-| `npm run lint`          | Biomeリント                               |
+| `npm run build`         | 型チェック + `vp build` + `electron-builder` |
+| `npm run test`          | `mise run test`（単体テスト）                |
+| `npm run test:watch`    | `vp test` ウォッチモード                     |
+| `npm run test:coverage` | v8カバレッジ付き `vp test`                   |
+| `npm run test:e2e`      | `mise run test-e2e`（ビルド + Playwright）   |
+| `npm run type-check`    | `tsconfig.app.json` と `tsconfig.node.json`  |
+| `npm run lint`          | Oxlint                                       |
 | `npm run package`       | electron-builderパッケージング            |
 
 ## Gitフック
 
-Lefthookが `pre-commit`（リント、フォーマットチェック、型チェック）と `pre-push`（ユニットテスト）を実行します。クローン後に `npm run prepare` でフックをインストールしてください。
+Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise run test` と `mise run test-e2e`）を実行します。mise が PATH に必要です。クローン後に `npm install`（`prepare` の `vp config --no-agent`）でフックをインストールしてください。
 
 ## CI
 

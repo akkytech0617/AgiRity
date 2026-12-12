@@ -21,7 +21,7 @@ MVPフェーズ（v0.1.0）で、開発者・エンジニアを対象として�
 | ビルド                 | Vite 7 + vite-plugin-electron         |
 | パッケージング         | electron-builder                      |
 | テスト                 | Vitest（ユニット）、Playwright（E2E） |
-| リント/フォーマット    | Biome                                 |
+| リント/フォーマット    | Oxlint + Oxfmt（Vite+）               |
 | CI                     | GitHub Actions + Just                 |
 | ロギング               | electron-log + Sentry                 |
 | バリデーション         | Zod                                   |

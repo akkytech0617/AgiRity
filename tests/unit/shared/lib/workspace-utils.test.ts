@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { getPresetItemNames, selectItemsToLaunch } from '@/shared/lib/workspace-utils';
 import type { Workspace } from '@/shared/types';
 

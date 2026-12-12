@@ -261,7 +261,7 @@ mise run ci
 
 これにより以下が実行される：
 
-1. `check` - type-check, biome-check
+1. `check` - `mise run check`（lint + format + 型チェック）
 2. `test` - ユニットテスト
 3. `e2e` - E2Eテスト
 4. `build` - プロダクションビルド（依存タスクの `clean` を先に実行）
@@ -303,9 +303,9 @@ mise run ci
    - 不要なコメント・デバッグコードがないこと
    - 機密情報が含まれていないこと
 
-2. **Lefthookによる自動チェック**
-   - pre-commit: type-check, biome-check
-   - pre-push: test
+2. **Vite+ hooks による自動チェック**
+   - pre-commit: `mise run check`
+   - pre-push: `mise run test` と `mise run test-e2e`
 
 3. **Linearチケット更新（該当する場合）**
    - PRリンクをコメントに追加
@@ -388,12 +388,12 @@ mise run ci
 
 ### 品質ゲート
 
-#### Lefthookによる自動チェック
+#### Vite+ hooks による自動チェック
 
-| フック     | タイミング      | 実行内容                |
-| ---------- | --------------- | ----------------------- |
-| pre-commit | `git commit` 時 | type-check, biome-check |
-| pre-push   | `git push` 時   | test                    |
+| フック     | タイミング      | 実行内容                                 |
+| ---------- | --------------- | ---------------------------------------- |
+| pre-commit | `git commit` 時 | `mise run check`                         |
+| pre-push   | `git push` 時   | `mise run test` と `mise run test-e2e`   |
 
 #### フックをスキップする場合（緊急時のみ）
 
@@ -476,7 +476,7 @@ mise run ci 失敗
     │
     ├─ type-check 失敗 → 型エラーを修正
     │
-    ├─ biome-check 失敗 → mise run check-fix で自動修正、または手動修正
+    ├─ vp check 失敗 → mise run check-fix で自動修正、または手動修正
     │
     ├─ test 失敗 → テストまたは実装を修正
     │
@@ -511,9 +511,9 @@ mise run ci 失敗
 mise run dev          # 開発サーバー起動
 
 # チェック
-mise run check        # 全チェック（type-check + biome-check）
-mise run biome-check  # Lint・フォーマットチェック
-mise run check-fix    # Biome自動修正
+mise run check        # lint + format + 型チェック
+mise run vp-check     # 同上
+mise run check-fix    # Oxlint / Oxfmt の自動修正
 
 # テスト
 mise run test         # ユニットテスト
@@ -545,8 +545,8 @@ mise run build        # プロダクションビルド
 | ドキュメント                                                                     | 内容                                          |
 | -------------------------------------------------------------------------------- | --------------------------------------------- |
 | [AGENTS.md](../../AGENTS.md)                                                     | エージェント行動指針（絶対原則）              |
-| [docs/development/cicd_guide.md](cicd_guide.md)                                  | CI/CDガイド（mise, Lefthook, GitHub Actions） |
-| [docs/development/code_quality_rules.md](code_quality_rules.md)                  | コード品質ルール（ESLint, Prettier, Snyk）    |
+| [docs/development/cicd_guide.md](cicd_guide.md)                                  | CI/CDガイド（mise、Vite+ hooks、GitHub Actions） |
+| [docs/development/code_quality_rules.md](code_quality_rules.md)                  | コード品質ルール（Oxlint、Oxfmt、Snyk）          |
 | [git_release_guide.md](git_release_guide.md)                                     | Git操作・リリース管理ガイド                   |
 | [docs/implementation/testing_strategy.md](../implementation/testing_strategy.md) | テスト戦略                                    |
 

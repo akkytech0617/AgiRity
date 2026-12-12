@@ -24,12 +24,13 @@
 
 | ファイル                             | 役割                                          |
 | ------------------------------------ | --------------------------------------------- |
-| `vite.config.ts`                     | Vite 開発サーバー・バンドル設定               |
-| `tsconfig.json`                      | TypeScript 設定（レンダラー用）               |
+| `vite.config.ts`                     | Vite、Oxlint、Oxfmt の設定                    |
+| `tsconfig.json`                      | TypeScript project references                 |
+| `tsconfig.app.json`                  | TypeScript 設定（レンダラー・共有・テスト）   |
 | `tsconfig.node.json`                 | TypeScript 設定（メインプロセス・Node.js 用） |
-| `biome.json`                         | Biome リント・フォーマット設定                |
 | `postcss.config.js`                  | PostCSS 設定（Tailwind CSS 用）               |
-| `lefthook.yml`                       | Lefthook Git フック設定                       |
+| `.vite-hooks/pre-commit`             | コミット時の `mise run check`                 |
+| `.vite-hooks/pre-push`               | プッシュ時の `mise run test` と `mise run test-e2e` |
 | `Justfile`                           | Just タスクランナーレシピ定義                 |
 | `.github/workflows/ci.yml`           | CI パイプライン                               |
 | `.github/workflows/release.yml`      | リリース自動化                                |

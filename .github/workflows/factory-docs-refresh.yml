@@ -44,7 +44,7 @@ jobs:
 
             Rules: never edit code, tests, or CI configuration; never merge; never force-push.
 
-            Before committing or pushing, run `npx biome format --write <changed docs files>` on only the documentation files you edited, then run `mise run check`. If the check fails due to your edits, fix formatting only and rerun it. If it still fails, do not commit, push, or open/update a pull request; explain the failure in the run output. Commit only documentation changes; never include formatter changes to non-documentation files.
+            Before committing or pushing, run `npx vp fmt` on only the files you edited. Markdown and YAML are excluded from Oxfmt, so those files are expected to be unchanged. Then run `mise run check`. If the check fails due to your edits, fix formatting only and rerun it. If it still fails, do not commit, push, or open/update a pull request; explain the failure in the run output. Commit only documentation changes; never include formatter changes to non-documentation files.
         run: |
           printf '%s' "$FACTORY_AUTOMATION_PROMPT" > "$RUNNER_TEMP/factory-automation-prompt.txt"
       - name: Get Factory GitHub App token

@@ -166,7 +166,7 @@ src/
 
 ### コーディング規約
 
-- **ESLint**: v9 flat config形式
+- **Oxlint / Oxfmt**: `vite.config.ts` の `lint` と `fmt`（`vp check`）
 - **TypeScript**: strict mode、`any`禁止
 - **コミット**: Conventional Commits (`feat:`, `fix:`, `docs:`)
 
@@ -201,7 +201,7 @@ npm run dev
 npm run lint
 
 # TypeScript型チェック
-npm run typecheck
+npm run type-check
 
 # ビルド
 npm run build

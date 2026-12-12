@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { WorkspaceSwitcher } from '@/renderer/components/workspace/WorkspaceSwitcher';
 import type { Workspace } from '@/shared/types';
 
