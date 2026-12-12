@@ -49,6 +49,6 @@ AgiRityコードベースとドキュメントで使用される用語。
 | 用語         | 定義                                                                                                      |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
 | **Just**     | コマンドランナー（リポジトリルートの `Justfile`）。全ビルド/テスト/リントコマンドはJustレシピ経由。       |
-| **Vite+**    | ビルド、テスト、Oxlint、Oxfmt、Git hooks をまとめた CLI（`vp`）。`pre-commit` は `vp check`、`pre-push` は単体テストと E2E。 |
+| **Vite+**    | ビルド、テスト、Oxlint、Oxfmt をまとめた CLI（`vp`）。Git hooks は `mise run check` / `mise run test` / `mise run test-e2e` を呼ぶ。 |
 | **Snyk**     | 手動・任意の依存関係スキャン（SCA）と静的コード解析（SAST）。必須 CI/Git hooks からは実行しない。         |
 | **Sentry**   | エラー監視と構造化ロギング。`SENTRY_DSN` が未設定なら自動的に無効化。                                     |

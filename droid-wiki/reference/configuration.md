@@ -29,8 +29,8 @@
 | `tsconfig.app.json`                  | TypeScript 設定（レンダラー・共有・テスト）   |
 | `tsconfig.node.json`                 | TypeScript 設定（メインプロセス・Node.js 用） |
 | `postcss.config.js`                  | PostCSS 設定（Tailwind CSS 用）               |
-| `.vite-hooks/pre-commit`             | コミット時の `vp check`                       |
-| `.vite-hooks/pre-push`               | プッシュ時の単体テストと E2E                  |
+| `.vite-hooks/pre-commit`             | コミット時の `mise run check`                 |
+| `.vite-hooks/pre-push`               | プッシュ時の `mise run test` と `mise run test-e2e` |
 | `Justfile`                           | Just タスクランナーレシピ定義                 |
 | `.github/workflows/ci.yml`           | CI パイプライン                               |
 | `.github/workflows/release.yml`      | リリース自動化                                |

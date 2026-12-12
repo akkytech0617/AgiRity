@@ -10,7 +10,7 @@ AgiRity では以下のツールでコード品質を担保しています:
 | **TypeScript**     | 型チェック（`vp check` と `npm run type-check`）     | 開発時、pre-commit、CI |
 | **SonarCloud**     | 継続的コード品質分析                                 | CI                     |
 
-Oxlint と Oxfmt は Vite+（`vp`）に同梱されています。正規の入口は `vp check`（lint、format、型チェック）です。過去のドキュメントで ESLint、Prettier、Biome への言及がある場合は、Vite+ のコマンドを優先してください。
+Oxlint と Oxfmt は Vite+（`vp`）に同梱されています。正規の入口は `mise run check`（中身は `npx vp check`）です。過去のドキュメントで ESLint、Prettier、Biome への言及がある場合は、mise タスクを優先してください。
 
 ---
 
@@ -441,7 +441,7 @@ snyk auth
 
 ### 5.6 必須チェックとの分離
 
-`pre-push` は `mise run test` のみ実行します。Snyk は自動実行しません。
+`pre-push` は `mise run test` と `mise run test-e2e` を実行します。Snyk は自動実行しません。
 `npx snyk test`、`npx snyk code test`、`npx snyk test && npx snyk code test` は必要に応じて手動で利用できます。
 
 ### 5.7 脆弱性の無視 (例外設定)

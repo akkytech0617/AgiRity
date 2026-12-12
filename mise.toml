@@ -9,12 +9,15 @@ dev = "npm run dev"
 perf = "AGIRITY_PERF=true VITE_PERF=true npm run dev"
 # Check
 type-check = "npm run --silent type-check --no-color"
-vp-check = "npm run check"
-check-fix = "npm run check:fix"
+vp-check = "npx vp check"
+check-fix = "npx vp check --fix"
 # Test
-test = "npm run test --no-color"
+test = "npx vp test run --no-color"
+# Dev-mode E2E subset. CI's `mise run e2e` and `mise run ci` use this.
 e2e = "npm run test:e2e:dev --no-color"
-coverage = "npm run test:coverage --no-color"
+# Full Electron E2E. pre-push uses this. prebuild stays in package.json.
+test-e2e = "npm run prebuild:e2e && npx playwright test --config=tests/e2e/playwright.config.ts"
+coverage = "npx vp test run --coverage"
 # Build & Release
 clean = "rm -rf dist dist-electron release"
 build = { run = "npm run build --no-color", depends = ["clean"] }

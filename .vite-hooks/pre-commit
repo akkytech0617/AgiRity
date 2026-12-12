@@ -1,4 +1,13 @@
 #!/bin/sh
-# Replaces Lefthook pre-commit (type-check + Biome). Format, lint, and type-check.
+# Static check. The command itself lives in mise.toml (task: check).
 set -eu
-vp check
+if ! command -v mise >/dev/null 2>&1; then
+  echo "error: mise is not on PATH, so this hook cannot run." >&2
+  echo "Install mise and activate it in the shell you use for git:" >&2
+  echo "  https://mise.jdx.dev/getting-started.html" >&2
+  echo "  macOS: brew install mise" >&2
+  echo "  Then add 'eval \"\$(mise activate zsh)\"' to your shell rc (use bash if that is your shell) and open a new terminal." >&2
+  echo "  GUI Git apps need mise on the PATH they inherit, such as /opt/homebrew/bin or ~/.local/bin." >&2
+  exit 1
+fi
+mise run check

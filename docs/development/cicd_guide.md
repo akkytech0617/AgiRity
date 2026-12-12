@@ -64,19 +64,20 @@ mise run default  # 同上
 
 | コマンド               | 説明                                |
 | ---------------------- | ----------------------------------- |
-| `mise run check`       | `vp check`（lint + format + 型チェック） |
-| `mise run type-check`  | TypeScript 型チェック（app と node）     |
-| `mise run vp-check`    | `npm run check`（`vp check`）            |
-| `mise run check-fix`   | Oxlint / Oxfmt の自動修正                |
+| `mise run check`       | lint + format + 型チェック（`npx vp check`） |
+| `mise run type-check`  | TypeScript 型チェック（app と node）         |
+| `mise run vp-check`    | `check` と同じコマンド                       |
+| `mise run check-fix`   | Oxlint / Oxfmt の自動修正                    |
 
 #### テスト
 
 | コマンド             | 説明                         |
 | -------------------- | ---------------------------- |
-| `mise run test`      | Unit テスト実行              |
-| `npm run test:watch` | Unit テスト (ウォッチモード) |
-| `mise run coverage`  | Unit テスト + カバレッジ     |
-| `mise run e2e`       | E2E テスト実行               |
+| `mise run test`      | Unit テスト実行                          |
+| `npm run test:watch` | Unit テスト (ウォッチモード)             |
+| `mise run coverage`  | Unit テスト + カバレッジ                 |
+| `mise run e2e`       | 開発モード E2E（`test:e2e:dev`、CI と同じ） |
+| `mise run test-e2e`  | Electron E2E 全件（pre-push と同じ）     |
 
 #### ビルド・リリース
 
@@ -141,15 +142,17 @@ Git hooks は Vite+ の dispatcher が実行します。プロジェクト所有
 `.vite-hooks/pre-commit`:
 
 ```sh
-vp check
+mise run check
 ```
 
 `.vite-hooks/pre-push`:
 
 ```sh
-vp test run
-npm run test:e2e
+mise run test
+mise run test-e2e
 ```
+
+フックは `vp` や `npm run` を直接呼びません。実行するコマンドは `mise.toml` にだけ書きます。`mise` が PATH にないときは、インストールとシェルでの有効化を案内して終了します。
 
 生成物の `.vite-hooks/_` は gitignore です。コミットするのは `pre-commit` と `pre-push` だけです。
 
@@ -157,8 +160,8 @@ npm run test:e2e
 
 | フック       | 実行タイミング      | 実行内容                                      |
 | ------------ | ------------------- | --------------------------------------------- |
-| `pre-commit` | `git commit` 実行時 | `vp check`（lint + format + 型チェック）      |
-| `pre-push`   | `git push` 実行時   | `vp test run` と `npm run test:e2e`           |
+| `pre-commit` | `git commit` 実行時 | `mise run check`（lint + format + 型チェック） |
+| `pre-push`   | `git push` 実行時   | `mise run test` と `mise run test-e2e`         |
 
 pre-push の E2E は Electron の GUI が必要です。macOS での確認を前提にしています。
 
@@ -208,7 +211,7 @@ vp hooks enable
 ```bash
 # 手動で実行して詳細を確認
 mise run check
-npm test
+mise run test
 ```
 
 ---
@@ -260,7 +263,7 @@ setup ─┬─► check ─┬─► test ─┬─► build (macOS)
 | ジョブ           | 説明                     | 実行条件           |
 | ---------------- | ------------------------ | ------------------ |
 | `setup`          | Feature flags 設定       | 常に実行           |
-| `check`          | `vp check`               | 常に実行           |
+| `check`          | `mise run check`         | 常に実行           |
 | `test`           | Unit テスト + カバレッジ | check 成功後       |
 | `sonar`          | SonarCloud スキャン      | flag 有効時        |
 | `build`          | macOS ビルド             | check, test 成功後 |
@@ -392,19 +395,19 @@ npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
 
 | チェック項目 | Vite+ hooks (ローカル)                             | GitHub Actions (リモート) |
 | ------------ | -------------------------------------------------- | ------------------------- |
-| Type Check   | pre-commit (`vp check`)                            | CI (check)                |
-| Lint         | pre-commit (`vp check`)                            | CI (check)                |
-| Format Check | pre-commit (`vp check`)                            | CI (check)                |
-| Unit Tests   | pre-push (`vp test run`)                           | CI (test)                 |
+| Type Check   | pre-commit (`mise run check`)                      | CI (`mise run check`)     |
+| Lint         | pre-commit (`mise run check`)                      | CI (`mise run check`)     |
+| Format Check | pre-commit (`mise run check`)                      | CI (`mise run check`)     |
+| Unit Tests   | pre-push (`mise run test`)                         | CI (`mise run coverage`)  |
 | Snyk Scan    | 手動・任意 (`npx snyk test && npx snyk code test`) | 実行しない                |
 | SonarCloud   | -                                                  | CI (sonar)                |
-| E2E Tests    | pre-push (`npm run test:e2e`)                      | CI (e2e)                  |
+| E2E Tests    | pre-push (`mise run test-e2e`)                     | CI (`mise run e2e`、開発モードのみ) |
 | Build        | -                                                  | CI (build)                |
 
 ### 5.2 設計思想
 
 1. **Vite+ hooks (ローカル)**: 素早いフィードバック
-   - コミット前に `vp check`
+   - コミット前に `mise run check`
    - プッシュ前にユニットテストと E2E
    - 問題を早期発見
 
@@ -419,15 +422,16 @@ npm のキャッシュは `actions/cache` で `~/.npm` を対象にします:
 
 ## 6. npm scripts との関係
 
-mise タスクは `mise.toml` で定義し、主に npm scripts を呼び出します:
+コマンドの定義は `mise.toml` です。Git hooks と CI は `mise run` を呼びます。`npm test`、`npm run check`、`npm run test:e2e` も同じタスクを呼ぶので、コマンドを二重に書きません。
 
-| mise コマンド          | npm script             |
-| ---------------------- | ---------------------- |
-| `mise run dev`         | `npm run dev`          |
-| `mise run test`        | `npm run test`         |
-| `mise run vp-check`    | `npm run check`        |
-| `mise run build`       | `npm run build`        |
-| `mise run e2e`         | `npm run test:e2e:dev` |
+| mise コマンド       | 定義しているコマンド                                      |
+| ------------------- | --------------------------------------------------------- |
+| `mise run dev`      | `npm run dev`                                             |
+| `mise run test`     | `npx vp test run --no-color`                              |
+| `mise run check`    | `npx vp check`（`vp-check` と同じ）                       |
+| `mise run build`    | `clean` のあと `npm run build`                            |
+| `mise run e2e`      | `npm run test:e2e:dev`（CI の E2E）                       |
+| `mise run test-e2e` | `npm run prebuild:e2e` のあと Playwright 全件（pre-push） |
 
 **なぜ mise を使うのか?**
 
@@ -451,11 +455,11 @@ mise run dev
 # 3. コミット (Vite+ hooks が自動チェック)
 git add .
 git commit -m "feat: add new feature"
-# → pre-commit: vp check
+# → pre-commit: mise run check
 
 # 4. プッシュ (Vite+ hooks が自動テスト)
 git push
-# → pre-push: vp test run && npm run test:e2e
+# → pre-push: mise run test && mise run test-e2e
 # → GitHub Actions: CI ワークフロー実行
 ```
 

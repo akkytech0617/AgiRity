@@ -19,9 +19,9 @@ lint、format、型チェック、テスト、ビルド、Git hooks が Biome、
 Vite+ 1.10.0 を採用する。
 
 1. `vite` は `@voidzero-dev/vite-plus-core` の alias、テストは `vp test`、lint は Oxlint、format は Oxfmt。
-2. 静的チェックの入口は `vp check`。mise の `check` はこれだけに依存する。
+2. 静的チェックの入口は mise の `check`（中身は `npx vp check`）です。hooks と CI はどちらも `mise run check` を呼びます。
 3. 明示的な `tsc` は `tsconfig.app.json` と `tsconfig.node.json` を別々に見る。ルート `tsconfig.json` は project references のみとし、`@/` の型解決に使う。
-4. Git hooks は `.vite-hooks/pre-commit`（`vp check`）と `.vite-hooks/pre-push`（`vp test run` と `npm run test:e2e`）。`prepare` は `vp config --no-agent`。エージェント向け文書は手で維持する。
+4. Git hooks は `.vite-hooks/pre-commit`（`mise run check`）と `.vite-hooks/pre-push`（`mise run test` と `mise run test-e2e`）。実行コマンドは `mise.toml` に置く。`prepare` は `vp config --no-agent`。エージェント向け文書は手で維持する。
 5. `@biomejs/biome`、`biome.json`、`lefthook`、`lefthook.yml` は削除する。
 
 ## Consequences

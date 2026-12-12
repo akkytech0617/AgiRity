@@ -261,7 +261,7 @@ mise run ci
 
 これにより以下が実行される：
 
-1. `check` - `vp check`（lint + format + 型チェック）
+1. `check` - `mise run check`（lint + format + 型チェック）
 2. `test` - ユニットテスト
 3. `e2e` - E2Eテスト
 4. `build` - プロダクションビルド（依存タスクの `clean` を先に実行）
@@ -304,8 +304,8 @@ mise run ci
    - 機密情報が含まれていないこと
 
 2. **Vite+ hooks による自動チェック**
-   - pre-commit: `vp check`
-   - pre-push: `vp test run` と `npm run test:e2e`
+   - pre-commit: `mise run check`
+   - pre-push: `mise run test` と `mise run test-e2e`
 
 3. **Linearチケット更新（該当する場合）**
    - PRリンクをコメントに追加
@@ -392,8 +392,8 @@ mise run ci
 
 | フック     | タイミング      | 実行内容                                 |
 | ---------- | --------------- | ---------------------------------------- |
-| pre-commit | `git commit` 時 | `vp check`                               |
-| pre-push   | `git push` 時   | `vp test run` と `npm run test:e2e`      |
+| pre-commit | `git commit` 時 | `mise run check`                         |
+| pre-push   | `git push` 時   | `mise run test` と `mise run test-e2e`   |
 
 #### フックをスキップする場合（緊急時のみ）
 
@@ -511,7 +511,7 @@ mise run ci 失敗
 mise run dev          # 開発サーバー起動
 
 # チェック
-mise run check        # vp check（lint + format + 型チェック）
+mise run check        # lint + format + 型チェック
 mise run vp-check     # 同上
 mise run check-fix    # Oxlint / Oxfmt の自動修正
 

@@ -27,16 +27,16 @@
 
 ### pre-commit
 
-| コマンド   | 内容                                 |
-| ---------- | ------------------------------------ |
-| `vp check` | Oxlint、Oxfmt、型チェック            |
+| コマンド         | 内容                                 |
+| ---------------- | ------------------------------------ |
+| `mise run check` | Oxlint、Oxfmt、型チェック            |
 
 ### pre-push
 
 | コマンド            | 内容                  |
 | ------------------- | --------------------- |
-| `vp test run`       | 単体テスト            |
-| `npm run test:e2e`  | Electron E2E          |
+| `mise run test`     | 単体テスト            |
+| `mise run test-e2e` | Electron E2E 全件     |
 
 Snyk SCA/SAST は手動・任意の `just security-all` で実行できます。Git hooks、`just ci`、GitHub Actions からは実行しません。
 
