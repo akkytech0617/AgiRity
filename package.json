@@ -33,7 +33,7 @@
     "prepare": "vp config --no-agent"
   },
   "dependencies": {
-    "@heroui/react": "^3.2.7",
+    "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.7",
     "@sentry/electron": "^8.4.0",
     "clsx": "^2.1.1",
