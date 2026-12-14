@@ -1,3 +1,16 @@
+# Phase 1 ADR集（歴史的記録）
+
+この文書は2025-11の設計判断と当時の更新を保存したもの。本文のAcceptedは原決定の状態であり、全てが現行実装の仕様であることを意味しない。番号は本書内のもので、`docs/adr/` の同番号とは別の記録。
+
+2026-12-14時点の参照先:
+
+- IPC、起動処理、UI構成: [アーキテクチャ](architecture.md)と `src/main/ipc/`、`src/main/services/`、`src/renderer/App.tsx`。
+- UIのサイドバー案と後述のタブUIへの変更注記は、それぞれ当時の経緯。現行実装の構成は `src/renderer/components/layout/` を参照する。
+- ランタイム・依存関係: `package.json`、`mise.toml`、[ADR-005](../adr/005-library-version-decisions.md)。
+- Vite+ / Oxlint / Oxfmt / Git hooks: [ADR-006](../adr/006-vite-plus-toolchain.md)。日常の操作は[開発ワークフロー](../development/workflow.md)。
+
+---
+
 # ADR-001: IPC Communication Pattern
 
 ## Status
@@ -104,7 +117,7 @@ We need a task runner that improves developer experience while maintaining cross
 ## Decision
 
 The primary task runner is now **mise** (https://mise.jdx.dev/), configured in `mise.toml`.
-This section reflects the current runtime/task configuration rather than the original task runner selection.
+This section reflects the later mise migration rather than the original task runner selection. See the [development workflow](../development/workflow.md) for current commands and [ADR-006](../adr/006-vite-plus-toolchain.md) for the Vite+ toolchain.
 
 ## Rationale
 

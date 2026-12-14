@@ -8,8 +8,10 @@ AgiRity は `electron-log` を使用して構造化ログを出力します。
 
 | プロセス           | 出力先                                  | 設定ファイル                 |
 | ------------------ | --------------------------------------- | ---------------------------- |
-| メインプロセス     | `~/.agirity/logs/main.log` + コンソール | `src/main/lib/logger.ts`     |
-| レンダラープロセス | コンソールのみ                          | `src/renderer/lib/logger.ts` |
+| メインプロセス     | electron-log の既定ログディレクトリ内の `main.log` + コンソール | `src/main/lib/logger.ts` |
+| レンダラープロセス | `electron-log/renderer` 経由（メイン側の `logger.initialize()` と連携） | `src/renderer/lib/logger.ts` |
+
+ログ保存先は `AGIRITY_CONFIG_DIR` では変更されません。実際のパスはメインプロセスの `log.transports.file.getFile().path` で確認できます。
 
 ### ログレベル
 
@@ -42,7 +44,7 @@ VITE_PERF=true npm run dev
 ### 両方同時有効化
 
 ```bash
-just perf
+mise run perf
 # または
 AGIRITY_PERF=true VITE_PERF=true npm run dev
 ```
@@ -61,7 +63,7 @@ AGIRITY_PERF=true VITE_PERF=true npm run dev
 | `workspaces.yaml not found` | 初回起動でファイルが存在しない            | 正常動作。空配列として処理される                                  |
 | Zod バリデーションエラー    | YAML ファイルのスキーマが不正             | `workspaces.yaml` の構造を `WorkspaceSchema` に合わせて修正       |
 | アイコン取得失敗            | sips タイムアウトまたはパス間違い         | アプリパスが正しいか確認。フォールバックアイコンが使用される      |
-| ファビコン取得失敗          | SSRF 防御によるブロックまたはタイムアウト | `AGIRITY_ALLOW_EXTERNAL_FAVICONS=true` で外部プロバイダーを有効化 |
+| ファビコン取得失敗          | SSRF 防御によるブロックまたはタイムアウト | URL・接続状況を確認。Google への外部送信を許容する場合のみ `AGIRITY_ALLOW_EXTERNAL_FAVICONS=true` を検討（SSRF 防御の解除ではない） |
 | ポート競合                  | Vite 開発サーバーのポート使用中           | 他のプロセスを終了またはポート設定を変更                          |
 | モックデータ不一致          | `VITE_USE_MOCK_DATA=true` で古いモック    | `src/renderer/mocks/workspaces.ts` のデータを更新                 |
 | `ENOENT` エラー             | 設定ディレクトリ未作成                    | `ensureConfigDir()` が自動作成するはず。権限を確認                |
@@ -77,7 +79,7 @@ React Developer Tools はインストールされていませんが、標準の 
 
 ## UI のみテスト（モックモード）
 
-`VITE_USE_MOCK_DATA=true` を設定すると、IPC を使用せずインメモリのモックデータで UI 開発が可能です。
+`VITE_USE_MOCK_DATA=true` を設定すると、ワークスペースのデータ操作はインメモリのモックに切り替わります。
 
 ```bash
 VITE_USE_MOCK_DATA=true npm run dev
@@ -85,6 +87,8 @@ VITE_USE_MOCK_DATA=true npm run dev
 
 このモードでは:
 
-- Electron のメインプロセスとの通信が不要
+- ワークスペースの読込・保存等は IPC を使用しない
 - `workspaceDataSource` がインメモリ配列を使用
 - UI コンポーネントの開発・テストに最適
+
+起動ボタンはこの切替の対象外で、`launcherApi` の IPC を呼びます。モックモードでも実際のアプリ・URL 起動に注意してください。

@@ -4,7 +4,7 @@
 
 ## 概要
 
-ワークスペース管理は AgiRity の中核機能であり、プロジェクト作業に必要な複数アプリをグループ化して管理・起動します。YAML ファイルによる永続化、Zod スキーマによる検証、リアクティブな UI コンポーネントを組み合わせて CRUD ライフサイクルを実現しています。
+ワークスペース管理は AgiRity の中核機能であり、プロジェクト作業に必要な複数アプリをグループ化して管理・起動します。YAML ファイルによる永続化、Zod スキーマによる検証、React UI を使用します。作成・読込・編集は UI と接続されていますが、ワークスペース削除は API / サービス側にあり、現在の `App.tsx` から呼ぶ UI はありません。
 
 ## CRUD ライフサイクル
 
@@ -13,7 +13,7 @@
 | **Create** | UI → `WorkspaceEditor` → `workspaceDataSource.save()` → IPC → `ProjectService.saveWorkspace()` | 新規 YAML エントリ     |
 | **Read**   | アプリ起動 → `workspaceDataSource.load()` → IPC → `ProjectService.loadWorkspaces()`            | `Workspace[]`          |
 | **Update** | UI → `WorkspaceEditor` → `workspaceDataSource.save()` → IPC → `ProjectService.saveWorkspace()` | 更新済み YAML エントリ |
-| **Delete** | UI → IPC → `ProjectService.deleteWorkspace()`                                                  | YAML エントリ削除      |
+| **Delete** | `workspaceDataSource.delete()` → IPC → `ProjectService.deleteWorkspace()`（現在 UI 未接続）   | YAML エントリ削除      |
 
 ## 主要コンポーネント
 
@@ -37,11 +37,13 @@ YAML ファイルの永続化と Zod スキーマによるバリデーション�
 
 ### WorkspaceEditor（`src/renderer/components/WorkspaceEditor.tsx`）
 
-ワークスペース作成・編集用の React コンポーネント。アイテムの追加・削除、プリセット定義、タグ設定が可能。
+ワークスペース作成・編集用の React コンポーネント。アイテムの追加・編集・削除・並べ替え、タグ設定が可能です。既存のプリセットは保存時に保持しますが、プリセットを定義・編集する UI はありません。アイテム削除とワークスペース自体の削除は別操作です。
 
 ### workspaceDataSource（`src/renderer/data/workspaceDataSource.ts`）
 
 IPC とモックデータの透過的な切替レイヤー。`VITE_USE_MOCK_DATA=true` の場合はインメモリモックデータを使用。
+
+`ProjectService` の書き込みは YAML ファイルへの直接保存で、自動バックアップは作成しません。
 
 ## 保存フロー
 
@@ -133,6 +135,6 @@ workspaces:
 | `src/renderer/data/workspaceDataSource.ts`    | IPC / モック切替レイヤー         |
 | `src/renderer/components/WorkspaceEditor.tsx` | ワークスペース編集 UI            |
 | `src/renderer/components/WorkspaceList.tsx`   | ワークスペース一覧 UI            |
-| `src/renderer/components/WorkspaceDetail.tsx` | ワークスペース詳細表示           |
+| `src/renderer/components/layout/MainPanel.tsx` | 現行のワークスペース詳細画面     |
 | `src/main/adapters/FileSystemAdapter.ts`      | ファイルシステム抽象化           |
 | `src/main/ipc/`                               | IPC ハンドラー設定               |

@@ -2,7 +2,7 @@
 
 ## スキーマ定義
 
-全てのスキーマは `src/shared/types.ts` で Zod を用いて定義されています。
+IPC 用の共有スキーマは `src/shared/types.ts` で Zod を用いて定義されています。永続化用には `src/main/services/ProjectService.ts` に別のスキーマがあり、検証条件は完全には同一ではありません。
 
 ## Workspace
 
@@ -27,8 +27,10 @@
 | `path`      | `string`                         | -    | アプリまたはフォルダのパス  |
 | `urls`      | `string[]` (URL)                 | -    | ブラウザアイテムの URL 配列 |
 | `folder`    | `string`                         | -    | アプリ起動時の作業フォルダ  |
-| `waitTime`  | `number`                         | -    | 起動後の待機時間（ミリ秒）  |
-| `dependsOn` | `string`                         | -    | 依存先アイテム名            |
+| `waitTime`  | `number`（0以上）                | -    | UI では秒として表示・保存。起動時の待機は未実装 |
+| `dependsOn` | `string`                         | -    | 依存先アイテム名。起動時の依存解決は未実装 |
+
+現在の `App.handleLaunch()` は `items` の配列順に各 IPC を await します。`waitTime` / `dependsOn` は保存できますが、`LauncherService` を含む起動処理では参照されません。アプリの準備完了まで待つ保証もありません。
 
 ## WorkspacePreset
 

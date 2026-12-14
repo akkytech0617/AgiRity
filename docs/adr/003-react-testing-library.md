@@ -4,6 +4,8 @@
 
 Accepted
 
+2026-12-14確認: React Testing Libraryの採用は継続する。以下の導入例・初期カバレッジ・テスト結果は2025-12-17の記録。現行はReact 19、Vitest 5（Vite+経由）、jsdomを使用し、設定は [`vite.config.ts`](../../vite.config.ts) の `test`、セットアップは `tests/unit/setup.ts` にある。`vitest.config.ts` を新設しない。標準手順は[開発ワークフロー](../development/workflow.md)を参照する。
+
 ## Date
 
 2025-12-17
@@ -38,13 +40,13 @@ Accepted
 4. **軽量**: jsdom環境で高速実行
 5. **実績**: React界隈のデファクトスタンダード
 
-### セットアップ
+### 原決定時点のセットアップ
 
 ```bash
 npm install --save-dev @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom
 ```
 
-### vitest設定
+### 原決定時点のVitest設定
 
 ```typescript
 // vitest.config.ts
@@ -116,7 +118,7 @@ npm run test
 ### 特定のコンポーネントテストのみ実行
 
 ```bash
-npm run test -- tests/unit/renderer/components/Header.test.tsx tests/unit/renderer/components/Layout.test.tsx
+npx vp test run tests/unit/renderer/components/AppHeader.test.tsx tests/unit/renderer/components/MainPanel.test.tsx
 ```
 
 ### ウォッチモード
@@ -131,7 +133,7 @@ npm run test:watch
 npm run test:coverage
 ```
 
-## テスト結果
+## 原決定時点のテスト結果
 
 ```
 Test Files  9 passed (9)
@@ -142,4 +144,4 @@ Tests  65 passed (37 main + 28 renderer)
 
 - [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
 - [Common mistakes with React Testing Library](https://kentcdodds.com/blog/common-mistakes-with-react-testing-library)
-- [vitest.config.ts](../../vitest.config.ts)
+- [vite.config.ts](../../vite.config.ts)

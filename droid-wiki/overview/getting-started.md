@@ -1,19 +1,23 @@
 # はじめ方
 
+開発手順の正本は [開発ワークフロー](../../docs/development/workflow.md) です。このページは2026-12-14時点の入口をまとめています。
+
 ## 前提条件
 
-- **Node.js** 20以上
+- **mise**（シェルで有効化し、Git フックからも PATH が通ること）
+- **Node.js** 26（`mise.toml` で指定）
 - **npm**（Node.jsに同梱）
 - **macOS**（主要プラットフォーム。Linux/Windows対応を予定）
-- **Just** — タスクランナー（macOSでは `brew install just`）
 
 ## インストールと実行
 
 ```bash
 git clone https://github.com/akkytech0617/AgiRity.git
 cd AgiRity
-npm install
-npm run dev
+mise install
+npm ci
+npx vp hooks status
+mise run dev
 ```
 
 開発サーバーはViteを起動し、レンダラーのホットリロードとメインプロセスの変更時再コンパイルを行います。
@@ -21,16 +25,17 @@ npm run dev
 ## ビルド
 
 ```bash
-just build          # クリーン + 本番ビルド + electron-builderパッケージング
-just build-ci       # TypeScript コンパイル + Viteビルド（パッケージングなし、CI用）
+mise run build      # クリーン + 型チェック + Vite+ビルド + electron-builder
+mise run build-ci   # クリーン + 型チェック + Vite+ビルド（パッケージングなし）
 ```
 
 ## テスト
 
 ```bash
-just test           # ユニットテスト（Vitest）
-just coverage       # カバレッジ付きユニットテスト
-just e2e            # E2Eテスト（Playwright、ビルドが必要）
+mise run test       # ユニットテスト（Vitest）
+mise run coverage   # カバレッジ付きユニットテスト
+mise run e2e        # ビルド + dev-mode E2E のみ
+mise run test-e2e   # ビルド + Electron E2E 全体
 ```
 
 ## リント・フォーマット
@@ -58,18 +63,19 @@ mise run check-fix  # lint と format の自動修正
 
 ## Gitフック
 
-Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise run test` と `mise run test-e2e`）を実行します。mise が PATH に必要です。クローン後に `npm install`（`prepare` の `vp config --no-agent`）でフックをインストールしてください。
+Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise run test` と `mise run test-e2e`）を実行します。mise が PATH に必要です。`npm ci` / `npm install` の prepare は `vp config --no-agent` です。既存の `core.hooksPath` は上書きしないため、`npx vp hooks status` で有効状態を確認し、切替が必要な場合は正本の初回準備を参照してください。
 
 ## CI
 
-GitHub Actionsは `main`、`develop`、`feat/**`、`fix/**` へのプッシュおよび `main`/`develop` へのPRで実行されます。パイプライン：
+GitHub Actions の CI は `main`、`develop`、`feat/**`、`fix/**` へのプッシュおよび `main`/`develop` へのPRで実行されます。現在の構成：
 
 1. **チェック** — 型チェック、フォーマット、リント
 2. **ユニットテスト** — カバレッジアップロード付き
-3. **SonarCloud** — コード品質スキャン
-4. **ビルド** — macOSビルド（Linux/Windowsはフィーチャーフラグ背後）
-5. **E2E** — Playwrightテスト（フィーチャーフラグ背後）
+3. **ビルド** — macOSの `mise run build-ci`（パッケージングなし）
+4. Linux/WindowsビルドとE2Eジョブはフィーチャーフラグで無効
 
-Snyk は手動・任意です。`just security`、`just security-code`、`just security-all` は利用できますが、GitHub Actions、`just ci`、Git hooks では実行しません。
+ローカルの `mise run ci` は check → test → e2e（dev-mode のみ）→ build を実行し、終了後にビルド成果物を削除します。GitHub Actions と同一の範囲ではなく、pre-push の E2E 全体実行とも異なります。
 
-詳細は `.github/workflows/ci.yml` を参照してください。
+SonarCloud は撤去済みです。Snyk は開発依存に残っていますが、削除を様子見している状態で、現行の実行手順には含めません。GitHub のセキュリティ設定と必要時の `@droid` レビューについては [ツール](../how-to-contribute/tooling.md) を参照してください。
+
+詳細は [CI定義](../../.github/workflows/ci.yml) と [開発ワークフロー](../../docs/development/workflow.md) を参照してください。

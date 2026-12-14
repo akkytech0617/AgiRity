@@ -5,6 +5,8 @@
 このドキュメントは、AIエージェントがAgiRityプロジェクトで作業する際の標準ワークフローを定義します。
 AGENTS.mdの簡潔なワークフローを詳細化したものです。
 
+環境構築、検証コマンド、GitHub上の運用は [開発標準](workflow.md) を参照してください。本書はエージェントの進め方を扱います。ツール名・引数はセッションで公開されたスキーマを優先し、利用できないツールを呼び出したことにしないでください。
+
 ```
 準備 → 理解 → 計画 → 実装 → 検証 → コミット・PR → 報告
 ```
@@ -122,15 +124,15 @@ Linearチケットが与えられた場合：
 
 ### 2.2 TodoWriteで記録
 
-```javascript
-TodoWrite([
-  { content: '現状把握: 既存コードの調査', status: 'completed' },
-  { content: '実装: [機能1]', status: 'in_progress' },
-  { content: '実装: [機能2]', status: 'pending' },
-  { content: 'テスト: ユニットテスト追加', status: 'pending' },
-  { content: '検証: mise run ci 実行', status: 'pending' },
-]);
+```text
+1. [completed] 現状把握: 既存コードの調査
+2. [in_progress] 実装: [機能1]
+3. [pending] 実装: [機能2]
+4. [pending] テスト: ユニットテスト追加
+5. [pending] 検証: mise run ci 実行
 ```
+
+記録内容の例です。TodoWriteの引数形式は、実行環境のツールスキーマで確認してください。
 
 ### 2.3 ユーザーに計画を提示
 
@@ -261,13 +263,13 @@ mise run ci
 
 これにより以下が実行される：
 
-1. `check` - `mise run check`（lint + format + 型チェック）
+1. `check` - `mise run check`（Vite+によるlint + format + 型チェック）
 2. `test` - ユニットテスト
-3. `e2e` - E2Eテスト
+3. `e2e` - `dev-mode-test.spec.ts` のみ（全E2Eではない）
 4. `build` - プロダクションビルド（依存タスクの `clean` を先に実行）
 5. `clean` - CI 終了後のビルド成果物削除
 
-セキュリティ用の mise タスクは未定義です。Snyk SCA/SAST は手動・任意の `npx snyk test && npx snyk code test` で実行できます。`mise run ci`、Git hooks、GitHub Actions の必須チェックには含めません。
+全E2Eは `mise run test-e2e` で別途確認します。pre-pushもこの全体を実行します。GitHub CIとは内容が異なり、GitHub側のE2Eジョブは現在無効です。セキュリティ確認と各ゲートの詳細は [開発標準](workflow.md) を参照してください。
 
 ### 4.3 エラー修正
 
@@ -279,7 +281,6 @@ mise run ci
 | Lint Error     | `mise run check-fix` で自動修正、または手動修正 |
 | Format Error   | `mise run check-fix` で自動修正                 |
 | Test Failure   | テストまたは実装を修正                          |
-| Security Issue | 依存関係更新または脆弱なコード修正              |
 | Build Error    | ビルド設定または実装を修正                      |
 
 **修正後、再度 `mise run ci` を実行して確認**
@@ -395,24 +396,13 @@ mise run ci
 | pre-commit | `git commit` 時 | `mise run check`                         |
 | pre-push   | `git push` 時   | `mise run test` と `mise run test-e2e`   |
 
-#### フックをスキップする場合（緊急時のみ）
-
-```bash
-git commit --no-verify -m "emergency fix"
-git push --no-verify
-```
-
-**注意：** スキップは緊急時のみ。CIでチェックされるため、問題があれば検出される。
+フック失敗時は原因を修正して再実行してください。GitHub CIは全E2Eを代替しません。
 
 ### セキュリティスキャン
 
-#### Snyk（手動・任意）
+GitHub設定では、2026-12-12時点の運用記録で Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updates が有効です。実行状況・検出結果は未確定のため、PRごとに確認します。SonarCloudは撤去済み、Aikidoは不採用です。Snykは開発依存に残っていますが削除は様子見中で、現行の実行手順には含めません。
 
-| スキャン | コマンド                              | 内容                     |
-| -------- | ------------------------------------- | ------------------------ |
-| SCA      | `npx snyk test`                       | 依存関係の脆弱性スキャン |
-| SAST     | `npx snyk code test`                  | コードの脆弱性スキャン   |
-| 両方     | `npx snyk test && npx snyk code test` | 上記両方                 |
+背景: [AKK-160](https://linear.app/akkytech0617/issue/AKK-160)、[AKK-169](https://linear.app/akkytech0617/issue/AKK-169)。
 
 #### 脆弱性が検出された場合
 
@@ -432,10 +422,7 @@ git push --no-verify
 
 2. **セキュリティ確認**
 
-   ```bash
-   npm install [package]
-   npx snyk test  # 脆弱性チェック
-   ```
+   更新差分、既知の脆弱性、Dependabot alerts、追加パッケージの保守状況を確認します。具体的な検証は [ライブラリバージョンアップ手順](library_upgrade_guide.md) に従ってください。
 
 3. **ライセンス確認**
    - MIT, Apache 2.0, BSD は OK
@@ -495,9 +482,9 @@ mise run ci 失敗
 | エラー                             | 原因             | 対処                   |
 | ---------------------------------- | ---------------- | ---------------------- |
 | `TS2345: Argument of type...`      | 型不一致         | 型定義を確認・修正     |
-| `ESLint: no-explicit-any`          | any型使用        | 適切な型を定義         |
+| `typescript/no-explicit-any`       | any型使用        | 適切な型を定義         |
 | `Test failed: Expected...`         | テスト失敗       | 期待値または実装を修正 |
-| `SNYK-JS-...`                      | 脆弱な依存関係   | バージョンアップ       |
+| Dependabot alert                  | 脆弱な依存関係   | 影響を確認して修正     |
 | `Build failed: Cannot find module` | インポートエラー | パスを確認・修正       |
 
 ---
@@ -517,14 +504,12 @@ mise run check-fix    # Oxlint / Oxfmt の自動修正
 
 # テスト
 mise run test         # ユニットテスト
-mise run e2e          # E2Eテスト
+mise run e2e          # dev-modeのみ
+mise run test-e2e     # 全Electron E2E（pre-pushと同じ）
 mise run coverage     # カバレッジレポート
 
-# セキュリティ
-npx snyk test && npx snyk code test # 任意の手動セキュリティスキャン
-
 # CI
-mise run ci           # ローカルCI（全チェック + テスト + ビルド + clean）
+mise run ci           # ローカルCI（静的チェック + Unit + dev-mode E2E + ビルド + clean）
 
 # ビルド
 mise run build        # プロダクションビルド
@@ -545,11 +530,12 @@ mise run build        # プロダクションビルド
 | ドキュメント                                                                     | 内容                                          |
 | -------------------------------------------------------------------------------- | --------------------------------------------- |
 | [AGENTS.md](../../AGENTS.md)                                                     | エージェント行動指針（絶対原則）              |
+| [workflow.md](workflow.md)                                                       | 開発標準・検証範囲・GitHub運用                 |
 | [docs/development/cicd_guide.md](cicd_guide.md)                                  | CI/CDガイド（mise、Vite+ hooks、GitHub Actions） |
-| [docs/development/code_quality_rules.md](code_quality_rules.md)                  | コード品質ルール（Oxlint、Oxfmt、Snyk）          |
+| [docs/development/code_quality_rules.md](code_quality_rules.md)                  | コード品質ルール（Oxlint、Oxfmt、型チェック）   |
 | [git_release_guide.md](git_release_guide.md)                                     | Git操作・リリース管理ガイド                   |
 | [docs/implementation/testing_strategy.md](../implementation/testing_strategy.md) | テスト戦略                                    |
 
 ---
 
-_最終更新: 2025-12-25_
+_最終更新: 2026-12-14_

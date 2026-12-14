@@ -4,7 +4,11 @@ Date: 2025-12-17
 
 ## Status
 
-Accepted
+Superseded in tooling by [ADR-006: Vite+ toolchain](./006-vite-plus-toolchain.md)
+
+The decision below records the ESLint setup adopted on 2025-12-17. The current toolchain uses Oxlint configured in `vite.config.ts`; `eslint-plugin-security` is no longer a dependency, and its recommended rules are not automatically provided by the migration. Old `eslint-disable security/*` comments in source files do not mean this plugin still runs.
+
+For current checks and security operations, see the [development workflow](../development/workflow.md). SonarCloud has been removed; Snyk remains a development dependency pending a removal decision, not a current scan procedure. Request Droid review through `@droid` only when needed; GitHub-side Auto Review and QA are disabled even though their YAML files remain.
 
 ## Context
 
@@ -38,6 +42,9 @@ We have decided to integrate **`eslint-plugin-security`** into our ESLint config
 - **Limited Electron Specifics**: Does not specifically target Electron APIs like `openExternal`. This gap will be covered by AI review tools (Coderabbit CLI) and careful code review practices.
 
 ## References
+
+- [Current lint configuration](../../vite.config.ts)
+- [Current toolchain: ADR-006](./006-vite-plus-toolchain.md)
 
 - [eslint-plugin-security](https://github.com/eslint-community/eslint-plugin-security)
 - Pull Request Review by Coderabbit

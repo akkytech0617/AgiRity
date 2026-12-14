@@ -79,29 +79,32 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 
 | ドキュメント                                                                                       | 内容                       |
 | -------------------------------------------------------------------------------------------------- | -------------------------- |
-| [docs/adr/001-strict-eslint-typescript-rules.md](docs/adr/001-strict-eslint-typescript-rules.md)   | TypeScript 厳格ルール採用  |
+| [docs/adr/001-strict-eslint-typescript-rules.md](docs/adr/001-strict-eslint-typescript-rules.md)   | TypeScript 厳格ルール採用の履歴（ツールはADR-006で置換） |
 | [docs/adr/002-lefthook-git-hooks.md](docs/adr/002-lefthook-git-hooks.md)                           | Lefthook Git Hooks（ADR-006 で置換） |
-| [docs/adr/006-vite-plus-toolchain.md](docs/adr/006-vite-plus-toolchain.md)                         | Vite+（Oxlint、Oxfmt、Git hooks） |
-| [docs/adr/003-security-linter-configuration.md](docs/adr/003-security-linter-configuration.md)     | セキュリティ Linter 設定   |
+| [docs/adr/003-security-linter-configuration.md](docs/adr/003-security-linter-configuration.md)     | セキュリティ Linter 設定の履歴（ツールはADR-006で置換） |
 | [docs/adr/003-react-testing-library.md](docs/adr/003-react-testing-library.md)                     | React Testing Library 採用 |
 | [docs/adr/004-main-process-initialization-esm.md](docs/adr/004-main-process-initialization-esm.md) | ESM 環境での初期化方式     |
+| [docs/adr/005-library-version-decisions.md](docs/adr/005-library-version-decisions.md)           | ライブラリバージョンアップグレード方針 |
+| [docs/adr/006-vite-plus-toolchain.md](docs/adr/006-vite-plus-toolchain.md)                         | Vite+（Oxlint、Oxfmt、Git hooks） |
 
 ### 開発ガイド
 
 | ドキュメント                                                                     | 内容                                           |
 | -------------------------------------------------------------------------------- | ---------------------------------------------- |
 | [docs/development/codebase_guide.md](docs/development/codebase_guide.md)         | コードベース構造ガイド（編集箇所の早見表）     |
+| [docs/development/workflow.md](docs/development/workflow.md)                   | 開発標準（セットアップ、検証、GitHub運用）      |
 | [docs/development/agent_workflow.md](docs/development/agent_workflow.md)         | AIエージェント作業ワークフロー標準             |
 | [docs/development/git_release_guide.md](docs/development/git_release_guide.md)   | Git操作・リリース管理ガイド                    |
 | [docs/development/cicd_guide.md](docs/development/cicd_guide.md)                 | CI/CD ガイド（mise、Vite+ hooks、GitHub Actions） |
-| [docs/development/code_quality_rules.md](docs/development/code_quality_rules.md) | コード品質ルール（Oxlint、Oxfmt、Snyk）     |
+| [docs/development/code_quality_rules.md](docs/development/code_quality_rules.md) | コード品質ルール（Oxlint、Oxfmt、型チェック） |
+| [docs/development/library_upgrade_guide.md](docs/development/library_upgrade_guide.md) | npm依存更新の検証手順 |
+| [docs/development/github_actions_upgrade_guide.md](docs/development/github_actions_upgrade_guide.md) | GitHub Actions更新の検証手順 |
 
 ### 実装計画・戦略
 
 | ドキュメント                                                                                       | 内容                                    |
 | -------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | [docs/implementation/testing_strategy.md](docs/implementation/testing_strategy.md)                 | テスト戦略（Unit、E2E、カバレッジ目標） |
-| [docs/implementation/cicd_implementation_plan.md](docs/implementation/cicd_implementation_plan.md) | CI/CD 導入計画（詳細設計）              |
 | [docs/implementation/ai_code_review_checklist.md](docs/implementation/ai_code_review_checklist.md) | AI コードレビューチェックリスト         |
 | [docs/implementation/supported_apps.md](docs/implementation/supported_apps.md)                     | 対応アプリ一覧                          |
 
@@ -116,6 +119,8 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 ## 標準ワークフロー
 
 作業開始時に**docs/development/agent_workflow.mdを必ず参照し**、それに従い以下の手順で進行してください。
+
+環境構築・検証コマンド・GitHub運用の現行標準は [docs/development/workflow.md](docs/development/workflow.md) を参照してください。ツール名・引数はセッションで公開されたスキーマを確認し、スキル内の例と異なる場合は公開スキーマに従ってください。
 
 ```
 1. 理解    → 要求分析、不明点は質問、codebase-explorer で現状把握
@@ -168,4 +173,4 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 | リファクタ | explorer → 計画（小分割） → 段階実装 → 各段階レビュー |
 
 _このドキュメントはAgiRityプロジェクトで作業するAIエージェントのガイドです。_
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-14_

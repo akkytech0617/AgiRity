@@ -14,17 +14,19 @@ MVPフェーズ（v0.1.0）で、開発者・エンジニアを対象として�
 
 | レイヤー               | 技術                                  |
 | ---------------------- | ------------------------------------- |
-| デスクトップランタイム | Electron 39                           |
-| UIフレームワーク       | React 19 + HeroUI (v2.8+)             |
+| デスクトップランタイム | Electron 45                           |
+| UIフレームワーク       | React 19 + HeroUI 3                    |
 | スタイリング           | Tailwind CSS v4、ダークモードのみ     |
 | 言語                   | TypeScript（strict mode）             |
-| ビルド                 | Vite 7 + vite-plugin-electron         |
+| ビルド                 | Vite+ 1.10.0 + vite-plugin-electron（Vite core alias） |
 | パッケージング         | electron-builder                      |
 | テスト                 | Vitest（ユニット）、Playwright（E2E） |
 | リント/フォーマット    | Oxlint + Oxfmt（Vite+）               |
-| CI                     | GitHub Actions + Just                 |
+| CI / タスク管理        | GitHub Actions + mise（Node.js 26）   |
 | ロギング               | electron-log + Sentry                 |
 | バリデーション         | Zod                                   |
+
+2026-12-14の宣言に基づきます。詳細なバージョン範囲は [依存関係](../reference/dependencies.md)、開発手順の正本は [開発ワークフロー](../../docs/development/workflow.md) を参照してください。
 
 ## リポジトリ構成
 
@@ -42,7 +44,6 @@ src/
 │   │   └── workspace/  WorkspaceSwitcher、LaunchButton、PresetChips、LaunchItemCard
 │   ├── api/        型付きIPCラッパー（workspaceApi、launcherApi）
 │   ├── data/       workspaceDataSource（モックまたはリアルIPC）
-│   ├── hooks/      useWorkspaces
 │   └── lib/        Logger、Sentry、PerfTracker
 └── shared/         共有型、Zodスキーマ、PerfTracker、ワークスペースユーティリティ
 ```

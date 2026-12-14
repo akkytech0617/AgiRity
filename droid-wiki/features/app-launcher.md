@@ -18,12 +18,14 @@
 
 ### パス展開
 
-全タイプで `ConfigService.expandTilde()` を使用し、`~/` を実際のホームディレクトリに展開してから起動します。
+アプリの `path` / `folder` とフォルダーの `path` は `ConfigService.expandTilde()` で `~/` をホームディレクトリに展開します。ブラウザの URL は展開せず `openExternal()` に渡します。
 
 ```typescript
 const appPath = this.configService.expandTilde(item.path);
 const folderPath = this.configService.expandTilde(folder);
 ```
+
+一括起動は `App.tsx` がアイテム配列順に IPC を await します。`waitTime` / `dependsOn` は保存用フィールドとして存在しますが、待機や依存解決は未実装です。
 
 ## アイコン取得
 

@@ -5,6 +5,8 @@
 AgiRity is an Electron-based desktop application built with React and TypeScript.
 It follows a standard Electron multi-process architecture with strict separation of concerns.
 
+This document describes the implementation checked on 2026-12-14. Setup, validation, Git hooks, and repository security/review policy are maintained in the [development workflow](../development/workflow.md). Product requirements may include features not implemented yet.
+
 ```mermaid
 graph TD
     User[User] --> UI[Renderer Process (React)]
@@ -19,12 +21,12 @@ graph TD
 
         Handler --> Service_Proj
         Service_Proj --> Service_Config
-        Service_Proj --> Service_Launcher
+        Handler --> Service_Launcher
     end
 
     subgraph "External System"
         FS[File System (~/.agirity)]
-        OS[OS Shell (open/exec)]
+        OS[Electron shell APIs / child_process.spawn]
     end
 
     Service_Config -- Read/Write --> FS
@@ -37,14 +39,15 @@ graph TD
 
 ### 2.1 Renderer Process (Frontend)
 
-- **Tech Stack**: React 18, TypeScript, Tailwind CSS, Vite
+- **Tech Stack**: React 19, TypeScript 7, Tailwind CSS 4, HeroUI 3, Vite+
 - **Role**: Presentation layer only. No direct file system access or shell execution.
-- **State Management**: React Context + Hooks (local state).
+- **State Management**: React Hooks in `App.tsx` and components.
+- **Data Access**: `workspaceDataSource` uses IPC-backed YAML persistence by default. `VITE_USE_MOCK_DATA=true` explicitly enables in-memory mock workspaces.
 - **Communication**: Calls `window.workspaceApi` / `window.launcherApi` via Context Bridge.
 
 ### 2.2 Main Process (Backend)
 
-- **Tech Stack**: Node.js 24.x (bundled with Electron 45), TypeScript, Electron API
+- **Tech Stack**: Electron 45's bundled Node.js runtime, TypeScript, Electron API. The development/CI Node.js version is separately pinned to 26 in `mise.toml`.
 - **Role**: Business logic, system operations, data persistence.
 
 #### Architecture Pattern: Dependency Injection with Adapters
@@ -61,6 +64,7 @@ graph TD
         IFS[IFileSystemAdapter]
         IOS[IOSAdapter]
         ISH[IShellAdapter]
+        IAPP[IAppAdapter]
     end
 
     subgraph "Services (ビジネスロジック)"
@@ -72,6 +76,7 @@ graph TD
     Container --> IFS
     Container --> IOS
     Container --> ISH
+    Container --> IAPP
     Container --> Config
     Container --> Project
     Container --> Launcher
@@ -82,6 +87,7 @@ graph TD
     Project --> IFS
     Launcher --> ISH
     Launcher --> Config
+    Launcher --> IAPP
 ```
 
 #### Adapters (`src/main/adapters/`)
@@ -93,11 +99,12 @@ graph TD
 | `FileSystemAdapter` | `IFileSystemAdapter` | `fs.promises` のラッパー (mkdir, readFile, writeFile)                     |
 | `OSAdapter`         | `IOSAdapter`         | `os` モジュールのラッパー (homedir)                                       |
 | `ShellAdapter`      | `IShellAdapter`      | Electron shell API + spawn のラッパー (openExternal, openPath, launchApp) |
+| `AppAdapter`        | `IAppAdapter`        | macOSのPlistBuddy / sipsによるアイコン取得、HTTPS favicon取得 |
 
 #### Services (`src/main/services/`)
 
 1.  **ConfigService**
-    - **Responsibility**: 設定ディレクトリ (`~/.agirity/`) の管理
+    - **Responsibility**: 設定ディレクトリ（既定 `~/.agirity/`、`AGIRITY_CONFIG_DIR` で変更可能）の管理
     - **Methods**: `getConfigDir()`, `getWorkspacesFilePath()`, `ensureConfigDir()`, `expandTilde()`
     - **Dependencies**: `IOSAdapter`, `IFileSystemAdapter`
 
@@ -108,10 +115,14 @@ graph TD
     - **Dependencies**: `IConfigService`, `IFileSystemAdapter`
 
 3.  **LauncherService**
-    - **Responsibility**: アプリ、ブラウザ、フォルダの起動
-    - **Methods**: `launchItem()`, `launchApp()`, `launchBrowser()`, `launchFolder()`
+    - **Responsibility**: アプリ、ブラウザ、フォルダの起動とアイコン取得
+    - **Methods**: `launchItem()`, `getItemIcon()`（公開）、`launchApp()`, `launchBrowser()`, `launchFolder()`（内部）
     - **Security**: パス検証、プロトコルホワイトリスト
-    - **Dependencies**: `IShellAdapter`, `IConfigService`
+    - **Dependencies**: `IShellAdapter`, `IConfigService`, `IAppAdapter`
+
+Batch launching is orchestrated in `App.tsx`, not `ProjectService`: it selects preset items and awaits each launch request in workspace array order. `waitTime` and `dependsOn` are persisted but not interpreted. Awaiting a request does not detect application readiness. Singleton detection and forced new windows are not implemented.
+
+Apps without a folder and folder items use `shell.openPath`; browser URLs use `shell.openExternal` (the default browser). Apps with a folder use direct `spawn(appPath, [folder])`, not `open -a`; macOS `.app` bundle folder launching is not verified. See [supported apps](../implementation/supported_apps.md) for historical checks and limitations.
 
 #### DI Container (`src/main/container.ts`)
 
@@ -135,12 +146,13 @@ We use **Two-way IPC (invoke/handle)** for all operations.
 ### IPC Channels (`src/shared/types.ts`)
 
 | Channel | Type | Args | Return | Description |
-| --------------------- | ------ | --------------- | ------------------------------ | ------------------ | --------- |
+| ------- | ---- | ---- | ------ | ----------- |
 | `launcher:launchItem` | Invoke | `WorkspaceItem` | `LaunchResult` | Launch single item |
-| `workspace:load` | Invoke | - | `WorkspaceResult<Workspace[]>` | Get all workspaces |
-| `workspace:get` | Invoke | `id: string` | `WorkspaceResult<Workspace     | null>` | Get by ID |
-| `workspace:save` | Invoke | `Workspace` | `WorkspaceResult<void>` | Create or update |
-| `workspace:delete` | Invoke | `id: string` | `WorkspaceResult<boolean>` | Delete |
+| `launcher:getItemIcon` | Invoke | `WorkspaceItem` | `IconResult` | Get icon or fallback name |
+| `workspace:load` | Invoke | - | `WorkspaceResult` | `data`: workspace array |
+| `workspace:get` | Invoke | `id: string` | `WorkspaceResult` | `data`: workspace or null |
+| `workspace:save` | Invoke | `Workspace` | `WorkspaceResult` | Create or update; no data |
+| `workspace:delete` | Invoke | `id: string` | `WorkspaceResult` | `data`: deletion boolean (no current UI) |
 
 ### Result Types
 
@@ -150,9 +162,15 @@ interface LaunchResult {
   error?: string;
 }
 
-interface WorkspaceResult<T> {
+interface IconResult {
   success: boolean;
-  data?: T;
+  data?: string;
+  error?: string;
+}
+
+interface WorkspaceResult {
+  success: boolean;
+  data?: Workspace | Workspace[] | null | boolean;
   error?: string;
 }
 ```
@@ -163,25 +181,28 @@ Preload script で以下の API を `window` に公開:
 
 ```typescript
 window.launcherApi.launchItem(item); // → LaunchResult
-window.workspaceApi.load(); // → WorkspaceResult<Workspace[]>
-window.workspaceApi.get(id); // → WorkspaceResult<Workspace|null>
-window.workspaceApi.save(workspace); // → WorkspaceResult<void>
-window.workspaceApi.delete(id); // → WorkspaceResult<boolean>
+window.launcherApi.getItemIcon(item); // → IconResult
+window.workspaceApi.load(); // → WorkspaceResult (data: Workspace[])
+window.workspaceApi.get(id); // → WorkspaceResult (data: Workspace | null)
+window.workspaceApi.save(workspace); // → WorkspaceResult (no data)
+window.workspaceApi.delete(id); // → WorkspaceResult (data: boolean)
 ```
 
 **Security Rules (Context Isolation):**
 
 - Preload script exposes **only** specific API methods, not the entire `ipcRenderer`.
-- Validation happens on **both** sides (Zod in Renderer for UX, Zod in Main for Security).
-- All IPC handlers in `src/main/ipc/index.ts` validate inputs with Zod before processing.
+- IPC handlers validate item/workspace payloads and IDs with the shared Zod schemas before processing.
+- The Renderer API validates response envelopes; `WorkspaceResultSchema.data` is permissive, not a fully validated workspace payload. Form validation is separate.
 
 ---
 
 ## 4. Data Storage
 
-- **Format**: YAML (See `ADR-001`)
+- **Format**: YAML (`schemaVersion: 1`; see the Phase 1 [design decisions](adrs_phase1.md))
 - **Location**: `~/.agirity/workspaces.yaml`
-- **Backup**: `~/.agirity/workspaces.yaml.bak` (Created before every write)
+- **Override**: `AGIRITY_CONFIG_DIR` changes the directory containing `workspaces.yaml`.
+- **Writes**: `ProjectService` writes directly to the file. Automatic `.bak` backups, atomic writes, and recovery are not implemented.
+- **Validation**: File loading uses local schemas in `ProjectService.ts`; IPC uses the stricter shared schemas in `src/shared/types.ts`.
 
 ---
 
@@ -204,7 +225,7 @@ graph LR
     end
 
     subgraph "Output"
-        File[~/.agirity/logs/main.log]
+        File[electron-log default log directory / main.log]
         Console[Console]
         SentryLogs[Sentry Logs]
         SentryIssues[Sentry Issues]
@@ -223,6 +244,8 @@ graph LR
 ```
 
 ### electron-log Configuration (`src/main/lib/logger.ts`, `src/renderer/lib/logger.ts`)
+
+The file name and rotation are configured, but the log directory is not overridden to `~/.agirity/logs`; electron-log chooses its platform/application default.
 
 | 設定項目      | Development | Production |
 | ------------- | ----------- | ---------- |
@@ -254,9 +277,12 @@ graph LR
 
 ## 6. Security Considerations
 
-1.  **No Remote Content**: We do not load remote URLs in the main window.
-2.  **Path Validation**: All paths from Renderer must be validated (absolute path check, traversal check) before execution.
-3.  **Safe Execution**: Use `child_process.spawn` instead of `exec` where possible to avoid shell injection.
+1. **Window isolation**: `nodeIntegration: false`, `contextIsolation: true`. Packaged UI loads a local file; development loads `VITE_DEV_SERVER_URL`.
+2. **Paths**: `ConfigService` expands `~/`; `ShellAdapter` rejects selected shell metacharacters and resolves paths. It does not enforce a home-directory allowlist or reject every relative/traversal path. Stronger path restrictions remain a design concern, not an existing guarantee.
+3. **Execution**: `ShellAdapter` uses `spawn` without a shell. `AppAdapter` uses `execFile` for fixed macOS icon tools.
+4. **External URLs**: Opening is restricted to `http:`, `https:`, and `mailto:`. Favicon fetching uses HTTPS with DNS/private-address checks, redirect and size limits. Third-party fallback requires `AGIRITY_ALLOW_EXTERNAL_FAVICONS=true`.
+
+Repository scanning and review controls are documented separately in the [development workflow](../development/workflow.md); they are not application runtime controls.
 
 ---
 
@@ -272,7 +298,8 @@ src/
 │   │   ├── interfaces.ts           # Adapter インターフェース
 │   │   ├── FileSystemAdapter.ts    # fs.promises ラッパー
 │   │   ├── OSAdapter.ts            # os モジュールラッパー
-│   │   └── ShellAdapter.ts         # Electron shell + spawn ラッパー
+│   │   ├── ShellAdapter.ts         # Electron shell + spawn ラッパー
+│   │   └── AppAdapter.ts           # アプリアイコン・favicon取得
 │   ├── services/                   # ビジネスロジック
 │   │   ├── interfaces.ts           # Service インターフェース
 │   │   ├── ConfigService.ts        # 設定ディレクトリ管理
@@ -288,11 +315,10 @@ src/
 │   ├── App.tsx                     # ルートコンポーネント
 │   ├── index.css                   # グローバルスタイル
 │   ├── components/                 # UI コンポーネント
-│   │   ├── Layout.tsx              # メインレイアウト（Header + Content）
-│   │   ├── Header.tsx              # タブバー（ロゴ + タブ + メニュー）
-│   │   ├── WorkspaceDetail.tsx     # ワークスペース詳細
-│   │   ├── WorkspaceSettings.tsx   # ワークスペース編集
-│   │   ├── CreateWorkspace.tsx     # ワークスペース作成
+│   │   ├── layout/                 # AppShell、AppHeader、MainPanel、EmptyWorkspacePanel
+│   │   ├── workspace/              # WorkspaceSwitcher、PresetChips、LaunchItemCard、LaunchButton
+│   │   ├── WorkspaceEditor.tsx     # ワークスペース作成・編集
+│   │   ├── WorkspaceList.tsx       # 一覧・エラー表示
 │   │   ├── ItemEditor.tsx          # アイテム編集
 │   │   ├── AddItemModal.tsx        # アイテム追加モーダル
 │   │   ├── ToolsRegistry.tsx       # ツールレジストリ (Phase 2)
@@ -300,6 +326,10 @@ src/
 │   │   └── Settings.tsx            # アプリ設定
 │   ├── api/                        # IPC 抽象化レイヤー
 │   │   └── index.ts                # launcherApi / workspaceApi
+│   ├── data/
+│   │   └── workspaceDataSource.ts  # IPC永続化 / 明示的なモック切替
+│   ├── mocks/
+│   │   └── workspaces.ts           # モックデータ
 │   └── lib/                        # ユーティリティ
 │       ├── logger.ts               # electron-log 初期化
 │       └── sentry.ts               # Sentry 統合
@@ -314,71 +344,49 @@ src/
 
 ## 8. UI Architecture
 
-### 7.1 View Structure
+### 8.1 View Structure
 
-The application follows a browser-like tab UI pattern.
+The active UI uses `AppShell`, a compact header, and `MainPanel`:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ [A]  [Tab1] [Tab2] [Tab3] [+]                         [≡]  │  ← Header (タブバー + ハンバーガーメニュー)
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  Workspace Header (Name / Description / Tags / Edit)       │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │ Left: Presets    │     Right: Tools                 │   │  ← 2カラムレイアウト
-│  │ (Cards)          │     (List)                       │   │
-│  │                  │                                  │   │
-│  │ (Scrollable)     │     (Scrollable)                 │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+```text
+AppHeader: [A] [WorkspaceSwitcher] ... [Launch] [More options]
+MainPanel:
+  Workspace name / item count / description / edit
+  PresetChips
+  LaunchItemCard grid (2 columns)
 ```
 
-**Header構成:**
+`WorkspaceSwitcher` selects workspaces and starts creation. The More menu currently contains Settings only. Tools Registry and MCP components/routes remain for future work but have no menu entries.
 
-- **左**: ロゴ (A)
-- **中央**: ワークスペースタブ（全ワークスペースを表示）+ 新規追加ボタン (+)
-- **右**: ハンバーガーメニュー (≡)（Settings, Tools Registry, MCP Servers）
+The old `WorkspaceDetail` / `PresetCard` / `ToolCard` components remain in the tree; they are not the current detail view mounted by `App.tsx`.
 
-**WorkspaceDetail - ヘッダー行:**
-
-- ワークスペース名、説明
-- タグ表示
-- 編集ボタン（workspace-settings ビューへ遷移）
-
-**WorkspaceDetail - 2カラムレイアウト:**
-
-- **左カラム**: Launch Presetsをカード形式で縦並び
-- **右カラム**: Workspace Toolsをリスト形式で縦並び
-- 各カラムの見出しはカード/リスト内に統合（独立したヘッダー行なし）
-
-### 7.2 View Types
+### 8.2 View Types
 
 Navigation is handled via a discriminated union `View` type:
 
 | View Type            | Description                                     |
 | -------------------- | ----------------------------------------------- |
+| `home`               | Workspace list, empty state, or load error/retry |
 | `workspace`          | Workspace detail view with presets and items    |
-| `workspace-settings` | Edit form for workspace configuration           |
-| `create-workspace`   | New workspace creation wizard                   |
+| `workspace-editor`   | Shared create/edit form; optional workspace ID  |
 | `tools`              | Tools Registry (Phase 2 placeholder)            |
 | `mcp`                | MCP Servers configuration (Phase 2 placeholder) |
-| `settings`           | Global application settings                     |
+| `settings`           | Static Startup/Theme display and a future-updates notice; no setting changes or persistence |
 
-> **Note:** `quick-launch` ビューは削除されました。アプリ起動時はデフォルトでワークスペースid='1'を表示します。
+On initial load, the first loaded workspace is selected (no fixed ID). An empty list shows a creation prompt. A load failure shows an error with retry. Workspace deletion has backend/data-source support only, not a current UI action.
 
-### 7.3 Component Responsibilities
+### 8.3 Component Responsibilities
 
 | Component                               | Responsibility                                             |
 | --------------------------------------- | ---------------------------------------------------------- |
 | `App.tsx`                               | View state管理、遷移ロジック、ワークスペース初期化         |
-| `Layout`                                | 全体レイアウト (Header + Content）、コンテンツ委譲         |
-| `Header`                                | ロゴ、ワークスペースタブ、新規ボタン、ハンバーガーメニュー |
-| `WorkspaceDetail`                       | ヘッダー表示、2カラムレイアウト（プリセット＋ツール）      |
-| `CreateWorkspace` / `WorkspaceSettings` | フォーム操作、アイテム CRUD、バリデーション                |
-| `ItemEditor`                            | 個別アイテムの設定、ドラッグ&ドロップ対応                  |
+| `AppShell`                              | ヘッダーとコンテンツ領域のレイアウト                       |
+| `AppHeader` / `WorkspaceSwitcher`        | ワークスペース選択、新規作成、Launch、Settingsメニュー      |
+| `MainPanel` / `PresetChips`              | 詳細、プリセット選択、起動アイテム一覧                     |
+| `WorkspaceEditor`                       | 作成・編集フォーム、アイテムCRUD、バリデーション           |
+| `ItemEditor`                            | 個別アイテム設定、上下ボタンによる並べ替え                 |
+| `workspaceDataSource`                   | IPC経由の永続化と明示的なモックモードの切替                 |
 
 ---
 
-_Last updated: 2025-12-30_
+_Last updated: 2026-12-14_
