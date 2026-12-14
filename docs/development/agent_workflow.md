@@ -269,7 +269,7 @@ mise run ci
 4. `build` - プロダクションビルド（依存タスクの `clean` を先に実行）
 5. `clean` - CI 終了後のビルド成果物削除
 
-全E2Eは `mise run test-e2e` で別途確認します。pre-pushもこの全体を実行します。GitHub CIとは内容が異なり、GitHub側のE2Eジョブは現在無効です。セキュリティ確認と各ゲートの詳細は [開発標準](workflow.md) を参照してください。
+全E2Eは `mise run test-e2e` で別途確認します。pre-pushのE2Eはdev-modeのみです。GitHub CIとは内容が異なり、GitHub側のE2Eジョブは現在無効です。セキュリティ確認と各ゲートの詳細は [開発標準](workflow.md) を参照してください。
 
 ### 4.3 エラー修正
 
@@ -306,7 +306,7 @@ mise run ci
 
 2. **Vite+ hooks による自動チェック**
    - pre-commit: `mise run check`
-   - pre-push: `mise run test` と `mise run test-e2e`
+   - pre-push: `mise run test` と `mise run e2e`（dev-modeのみ）
 
 3. **Linearチケット更新（該当する場合）**
    - PRリンクをコメントに追加
@@ -394,7 +394,7 @@ mise run ci
 | フック     | タイミング      | 実行内容                                 |
 | ---------- | --------------- | ---------------------------------------- |
 | pre-commit | `git commit` 時 | `mise run check`                         |
-| pre-push   | `git push` 時   | `mise run test` と `mise run test-e2e`   |
+| pre-push   | `git push` 時   | `mise run test` と `mise run e2e`        |
 
 フック失敗時は原因を修正して再実行してください。GitHub CIは全E2Eを代替しません。
 
@@ -505,7 +505,7 @@ mise run check-fix    # Oxlint / Oxfmt の自動修正
 # テスト
 mise run test         # ユニットテスト
 mise run e2e          # dev-modeのみ
-mise run test-e2e     # 全Electron E2E（pre-pushと同じ）
+mise run test-e2e     # 全Electron E2E
 mise run coverage     # カバレッジレポート
 
 # CI

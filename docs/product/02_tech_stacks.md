@@ -91,7 +91,7 @@ Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-ve
 
 Vitest設定は `vite.config.ts` の `test`、セットアップは `tests/unit/setup.ts`、対象は `tests/**/*.test.ts(x)`。E2E設定は `tests/e2e/playwright.config.ts` にあり、1 workerで実行する。
 
-`mise run e2e` とローカル `mise run ci` のE2Eは `dev-mode-test.spec.ts` のみ。pre-pushは `mise run test` の後に `mise run test-e2e` でElectron E2E全体を実行する。コマンドの使い分けは[開発ワークフロー](../development/workflow.md)を参照する。
+`mise run e2e` とローカル `mise run ci` のE2Eは `dev-mode-test.spec.ts` のみ。pre-pushも `mise run test` の後に `mise run e2e` を実行する（E2E全体の `mise run test-e2e` からの一時的な縮小）。コマンドの使い分けは[開発ワークフロー](../development/workflow.md)を参照する。
 
 ---
 
@@ -118,7 +118,7 @@ Vite+ にビルド・テスト・静的チェックを集約する。採用の�
 | Format | Oxfmt。`vite.config.ts` の `fmt` で指定。Markdown / YAML は対象外 |
 | 型チェック | `npm run type-check` は `tsconfig.app.json` / `tsconfig.node.json` を別々に検査 |
 | 統合チェック | `mise run check` → `vp check` |
-| Git hooks | Vite+ の `.vite-hooks/`。pre-commitは `check`、pre-pushは `test` と `test-e2e` |
+| Git hooks | Vite+ の `.vite-hooks/`。pre-commitは `check`、pre-pushは `test` と `e2e`（dev-modeのみ） |
 
 ESLint / Prettier、Husky / lint-staged、Lefthookの旧セットアップは使用しない。`eslint/*` のようなルール名はOxlint側の名前空間であり、ESLint本体を起動する意味ではない。
 

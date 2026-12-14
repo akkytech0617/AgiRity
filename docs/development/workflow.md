@@ -63,7 +63,7 @@ AI エージェントの委任・報告手順は [agent_workflow.md](agent_workf
 mise run check        # lint + format + 型チェック
 mise run test         # Unit テスト
 mise run e2e          # dev-mode-test.spec.ts のみ
-mise run test-e2e     # Electron E2E 全体（pre-push と同じ）
+mise run test-e2e     # Electron E2E 全体
 mise run ci          # check → test → e2e → build → clean
 git diff --check
 git status --short
@@ -80,7 +80,7 @@ git diff
 | 入口 | 実行内容 | 注意点 |
 | ---- | -------- | ------ |
 | pre-commit | `mise run check` | ステージ済みファイルだけに限定したチェックではない |
-| pre-push | `mise run test` → `mise run test-e2e` | E2E 全体。Electron の GUI が必要 |
+| pre-push | `mise run test` → `mise run e2e` | dev-mode E2E のみ（一時的に `test-e2e` から縮小）。Electron の GUI が必要 |
 | ローカル `mise run ci` | check → test → dev-mode E2E → build → clean | E2E 全体は含まない。ビルドはパッケージングを含む |
 | GitHub CI | check → coverage → macOS の build-ci | E2E と Linux/Windows ビルドはフラグで無効 |
 
