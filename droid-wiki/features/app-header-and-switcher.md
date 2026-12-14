@@ -19,7 +19,7 @@
 | **WorkspaceSwitcher** | ワークスペース選択ドロップダウン                  |
 | **スペーサー**        | `flex-1` で右側にプッシュ                         |
 | **LaunchButton**      | 起動状態付きボタン                                |
-| **More メニュー**     | 設定・ツール・MCP サーバーへのアクセス            |
+| **More メニュー**     | Settings へのアクセス                            |
 
 ## WorkspaceSwitcher
 
@@ -56,13 +56,11 @@
 
 ## More メニュー
 
-HeroUI `Dropdown` を使用した 3 項目のメニュー。
+HeroUI `Dropdown` を使用し、現在表示する項目は Settings のみです。Tools / MCP 用コールバックとビューは残っていますが、メニュー項目には含まれません。
 
 | 項目           | アイコン   | アクション         |
 | -------------- | ---------- | ------------------ |
 | Settings       | `Settings` | `onOpenSettings()` |
-| Tools Registry | `Box`      | `onOpenTools()`    |
-| MCP Servers    | `Database` | `onOpenMCP()`      |
 
 ## コンポーネント構造
 
@@ -81,8 +79,6 @@ graph TD
 
     H --> H1[DropdownMenu]
     H1 --> H2[Settings]
-    H1 --> H3[Tools Registry]
-    H1 --> H4[MCP Servers]
 
 
     G --> G1[idle: Play + Launch →]

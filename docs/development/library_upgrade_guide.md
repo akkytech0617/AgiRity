@@ -2,7 +2,9 @@
 
 このドキュメントはライブラリの依存関係をアップグレードする際の標準手順を定義します。
 
-Snyk等のセキュリティツールが自動作成したPRや、手動でのバージョンアップ作業に適用してください。
+Dependabotが作成したPRや、手動でのバージョンアップ作業に適用してください。環境構築・検証範囲の標準は [workflow.md](workflow.md) を参照してください。
+
+`.github/dependabot.yml` はnpm（本番・開発依存）とGitHub Actionsを毎週月曜に確認する設定です。依存更新の背景は [AKK-170](https://linear.app/akkytech0617/issue/AKK-170)、開発手順の整理は [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) / [AKK-169](https://linear.app/akkytech0617/issue/AKK-169) を参照してください。
 
 ---
 
@@ -148,11 +150,11 @@ npm ci
 #### 3.3 ビルド確認
 
 ```bash
-# TypeScript型チェック
-npm run type-check
+# TypeScript型チェック（app/node両設定）
+mise run type-check
 
-# 本番ビルド
-npm run build
+# パッケージングを含むビルド
+mise run build
 ```
 
 確認項目：
@@ -163,23 +165,25 @@ npm run build
 #### 3.4 Lint確認
 
 ```bash
-npm run lint
+mise run check
 ```
 
 確認項目：
 
 - [ ] エラー0件
-- [ ] 新規警告がないか（既存警告は許容）
+- [ ] 新規警告の影響を確認（既存警告も今回の変更との関係を記録）
 
 #### 3.5 テスト実行
 
 ```bash
 # ユニットテスト
-npm test
+mise run test
 
-# E2Eテスト
-npm run test:e2e:dev
+# 全Electron E2E（pre-pushと同じ）
+mise run test-e2e
 ```
+
+`mise run ci` は静的チェック、Unit、dev-mode E2E、パッケージングを含むビルド、終了後のcleanを実行します。`mise run e2e` / `npm run test:e2e:dev` はdev-modeのみで、全E2Eの代替にはなりません。GitHub CIのE2Eジョブは現在無効なので、ローカル結果をPRに記載してください。
 
 確認項目：
 
@@ -235,9 +239,9 @@ PRレビュー時に使用するチェックリスト：
 ### 検証結果
 
 - [ ] 依存関係インストール成功
-- [ ] TypeScriptビルド成功
-- [ ] Lint エラーなし
-- [ ] 全テストパス
+- [ ] 型チェック・ビルド成功
+- [ ] 静的チェック（Oxlint / Oxfmt / 型チェック）成功
+- [ ] Unit・全E2Eの結果を記録（未実施は理由を明記）
 - [ ] 開発サーバー起動確認
 - [ ] 動作確認完了
 
@@ -249,19 +253,22 @@ PRレビュー時に使用するチェックリスト：
 
 ---
 
-## Snyk PRの対応
+## Dependabot PRの対応
 
-Snykが自動作成するPRは以下の形式です：
+本リポジトリのnpm version updatesは、以下の設定です：
 
-- ブランチ名: `snyk-upgrade-XXXXXXXX`
-- タイトル: `[Snyk] Upgrade <package> from X.X.X to Y.Y.Y`
+- 対象: 本番依存・開発依存（選別・グループ化のフィルターなし）
+- スケジュール: 毎週月曜日、同時PR上限5件
+- コミットprefix: `chore`
 - 変更ファイル: `package.json`, `package-lock.json`
 
-### Snyk PR特有の注意点
+### 自動更新PRの注意点
 
 1. **複数バージョンスキップ**: 多くのバージョンを一度にスキップする場合、累積したBreaking Changesに注意
 2. **セキュリティ修正**: 脆弱性修正が目的の場合、優先度を上げて対応
-3. **自動マージ**: CIが全パスしても、手動での動作確認を推奨
+3. **マージ判断**: CIが全パスしても、変更箇所の動作確認と全E2Eの実施状況を確認
+
+GitHub設定のDependabot alerts / security updatesは2026-12-12時点の運用記録で有効です。version updatesのYAML設定とは分けて確認し、実際の実行状況・検出結果は未確定として扱います。Snykは開発依存に残っていますが削除は様子見中で、現在の更新元・実行コマンドとしては案内しません。
 
 ---
 
@@ -269,4 +276,7 @@ Snykが自動作成するPRは以下の形式です：
 
 - [npm公式ドキュメント](https://docs.npmjs.com/)
 - [Semantic Versioning](https://semver.org/lang/ja/)
-- [Snyk Documentation](https://docs.snyk.io/)
+- [Dependabot](https://docs.github.com/en/code-security/dependabot)
+- [開発標準](workflow.md)
+
+_最終更新: 2026-12-14_

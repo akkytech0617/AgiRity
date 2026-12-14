@@ -78,7 +78,7 @@ sequenceDiagram
 
 ### サービス群
 
-- **ConfigService**: `~/.config/agirity/`（macOS）などの設定ディレクトリを管理
+- **ConfigService**: `~/.agirity/` または `AGIRITY_CONFIG_DIR` で指定した設定ディレクトリを管理
 - **ProjectService**: YAMLファイルからワークスペースを読み込み・保存・削除
 - **LauncherService**: `WorkspaceItem`の`type`に応じて`ShellAdapter`経由でアプリ/URL/フォルダを起動
 

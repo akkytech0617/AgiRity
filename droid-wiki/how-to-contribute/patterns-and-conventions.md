@@ -2,9 +2,11 @@
 
 ## TypeScript
 
-- **strict モード** 有効（`tsconfig.json`）
+- **strict モード** 有効（`tsconfig.app.json`、Node 用設定も継承）
 - **パスエイリアス:** `@/` → `src/`
-- **設定ファイル:** `tsconfig.json`（レンダラー用）, `tsconfig.node.json`（メインプロセス用）
+- **設定ファイル:** `tsconfig.json`（project references）, `tsconfig.app.json`（レンダラー・共有・テスト）, `tsconfig.node.json`（メイン・Vite設定・共有・テスト）
+
+TypeScript の対象は ES2025 です。リント・型チェック・フォーマットは `mise run check`、自動修正は `mise run check-fix` を使用します。設定は `vite.config.ts` の `lint` / `fmt` にあります。テストAPIの import は `vite-plus/test` を使います。
 
 ## 依存性注入（DI）
 

@@ -1,26 +1,29 @@
 # テスト
 
+標準の検証手順は [開発ワークフロー](../../docs/development/workflow.md)、パッケージの宣言範囲は [依存関係](../reference/dependencies.md) を参照してください。
+
 ## フレームワーク
 
 | フレームワーク              | 用途                         | パッケージ                            |
 | --------------------------- | ---------------------------- | ------------------------------------- |
-| Vitest                      | 単体テスト                   | `vitest` ^4.0.16                      |
-| Playwright                  | E2E テスト                   | `@playwright/test` ^1.57.0            |
-| v8 Coverage                 | カバレッジ計測               | `@vitest/coverage-v8` ^4.0.16         |
-| React Testing Library       | React コンポーネントテスト   | `@testing-library/react` ^16.3.1      |
-| Testing Library Jest DOM    | DOM アサーション             | `@testing-library/jest-dom` ^6.9.1    |
-| Testing Library User Event  | ユーザー操作シミュレーション | `@testing-library/user-event` ^14.6.1 |
-| jsdom                       | ブラウザ環境シミュレーション | `jsdom` ^27.4.0                       |
-| electron-playwright-helpers | Electron E2E テスト補助      | `electron-playwright-helpers` ^2.0.1  |
+| Vitest                      | 単体テスト                   | `vitest`（テストAPIは `vite-plus/test` から import） |
+| Playwright                  | E2E テスト                   | `@playwright/test` |
+| v8 Coverage                 | カバレッジ計測               | `@vitest/coverage-v8` |
+| React Testing Library       | React コンポーネントテスト   | `@testing-library/react` |
+| Testing Library Jest DOM    | DOM アサーション             | `@testing-library/jest-dom` |
+| Testing Library User Event  | ユーザー操作シミュレーション | `@testing-library/user-event` |
+| jsdom                       | ブラウザ環境シミュレーション | `jsdom` |
+| electron-playwright-helpers | Electron E2E テスト補助（依存に保持） | `electron-playwright-helpers` |
 
 ## 実行コマンド
 
 | コマンド                 | 内容                         |
 | ------------------------ | ---------------------------- |
-| `just test`              | 単体テスト実行               |
-| `just test-watch`        | ウォッチモードでテスト実行   |
-| `just coverage`          | カバレッジレポート付きテスト |
-| `just e2e`               | E2E テスト実行               |
+| `mise run test`          | 単体テスト実行               |
+| `npm run test:watch`     | ウォッチモードでテスト実行   |
+| `mise run coverage`      | カバレッジレポート付きテスト |
+| `mise run e2e`           | ビルド + dev-mode E2E のみ   |
+| `mise run test-e2e`      | ビルド + Electron E2E 全体   |
 | `npm run test:unit`      | 単体テストのみ実行           |
 | `npm run test:e2e:ui`    | Playwright UI モードで E2E   |
 | `npm run test:e2e:debug` | デバッグモードで E2E         |
@@ -36,10 +39,8 @@ tests/
 │   │   │   ├── ProjectService.test.ts
 │   │   │   ├── LauncherService.test.ts
 │   │   │   └── ConfigService.test.ts
-│   │   └── adapters/
-│   │       ├── AppAdapter.test.ts
-│   │       ├── ShellAdapter.test.ts
-│   │       └── FileSystemAdapter.test.ts
+│   │   └── lib/
+│   │       └── sentry.test.ts
 │   ├── renderer/
 │   │   └── components/
 │   │       ├── WorkspaceEditor.test.tsx
@@ -50,6 +51,8 @@ tests/
 ├── e2e/
 │   ├── playwright.config.ts
 │   ├── dev-mode-test.spec.ts
+│   ├── fixtures/
+│   ├── functional/
 │   └── smoke/
 └── ...
 ```
@@ -62,6 +65,7 @@ DI コンテナの `createContainer(overrides)` を使用して、テスト時�
 
 ```typescript
 import { createContainer } from '@/main/container';
+import { vi } from 'vite-plus/test';
 
 const mockFs = { readFile: vi.fn(), writeFile: vi.fn(), mkdir: vi.fn() };
 const container = createContainer({ fileSystem: mockFs });
@@ -88,16 +92,20 @@ import { selectItemsToLaunch } from '@/shared/lib/workspace-utils';
 ## カバレッジ設定
 
 - プロバイダー: `v8`
-- 設定ファイル: `vitest.config.ts`（または `vite.config.ts`）
-- レポート形式: テキスト + HTML
-- カバレッジ目標は `docs/implementation/testing_strategy.md` を参照
+- 設定ファイル: `vite.config.ts` の `test`
+- レポート形式: テキスト + HTML + LCOV（`coverage/`）
+- カバレッジ目標は [テスト戦略](../../docs/implementation/testing_strategy.md) を参照。設定にカバレッジ閾値は未定義
 
 ## E2E テスト
 
-- **フレームワーク:** Playwright + `electron-playwright-helpers`
+- **フレームワーク:** Playwright の `_electron` と独自フィクスチャ
 - **設定:** `tests/e2e/playwright.config.ts`
-- **前提:** `VITE_USE_MOCK_DATA=false` でビルド済みであること
-- **コマンド:** `just e2e` または `npm run test:e2e`
+- **前提:** GUI で Electron を起動できるローカル環境。上記コマンドは `prebuild:e2e` で `VITE_USE_MOCK_DATA=false` のビルドを作成
+- **コマンド:** `mise run e2e` は dev-mode のみ、`mise run test-e2e` / `npm run test:e2e` は全体
+
+`mise run ci` に含まれるのは dev-mode のみです。pre-push は単体テストの後に E2E 全体を実行します。GitHub Actions の E2E ジョブは `enable_e2e: "false"` で無効です。
+
+フィクスチャは `dist-electron/main/index.js` を起動し、テストごとの一時ディレクトリを `AGIRITY_CONFIG_DIR` に指定します。Playwright のレポート・スクリーンショット等は `tests/results/e2e/` に出力します。
 
 ### E2E テストの種類
 
@@ -105,12 +113,13 @@ import { selectItemsToLaunch } from '@/shared/lib/workspace-utils';
 | ---------------- | ----------------------- | -------------------- |
 | 開発モードテスト | `dev-mode-test.spec.ts` | 基本的な動作確認     |
 | スモークテスト   | `smoke/`                | 主要機能の迅速な検証 |
+| 機能テスト       | `functional/`           | ワークスペース CRUD、ナビゲーション |
 
 ## 主要ファイル
 
 | ファイル                                  | 役割                       |
 | ----------------------------------------- | -------------------------- |
-| `vitest.config.ts` / `vite.config.ts`     | Vitest 設定                |
+| `vite.config.ts`                          | Vitest 設定                |
 | `tests/e2e/playwright.config.ts`          | Playwright 設定            |
 | `src/main/container.ts`                   | テスト用 DI コンテナ       |
 | `src/renderer/mocks/workspaces.ts`        | モックワークスペースデータ |

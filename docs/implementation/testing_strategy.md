@@ -1,5 +1,7 @@
 # AgiRity テスト戦略
 
+実行コマンドとGitHub運用の標準は [開発標準](../development/workflow.md) を参照してください。本書はテストの対象・設計方針を扱います。
+
 ## 1. 概要
 
 ### テストピラミッド
@@ -10,7 +12,7 @@
          /------\
         /  Unit  \        Services, Components, Schemas (Vitest)
        /----------\
-      /   Static   \      TypeScript, ESLint, Prettier
+      /   Static   \      TypeScript, Oxlint, Oxfmt
      /--------------\
 ```
 
@@ -18,7 +20,7 @@
 
 | レベル          | ツール                       | 対象                          |
 | --------------- | ---------------------------- | ----------------------------- |
-| Static Analysis | TypeScript, ESLint, Prettier | 型安全性、コード品質          |
+| Static Analysis | TypeScript, Oxlint, Oxfmt    | 型安全性、コード品質          |
 | Unit Tests      | Vitest + Testing Library     | Services, Components, Schemas |
 | E2E Tests       | Playwright for Electron      | アプリ起動、重要フロー        |
 
@@ -29,6 +31,8 @@
 | 全体                        | 70% 以上 |
 | ビジネスロジック (Services) | 80% 以上 |
 | IPC 通信                    | 90% 以上 |
+
+上記は設計目標です。現行の `vite.config.ts` にcoverageの数値閾値は設定されておらず、CI成功だけでは達成を保証しません。V8のtext / HTML / LCOVレポートを `coverage/` に出力します。
 
 ---
 
@@ -49,16 +53,16 @@ tests/
 │   │       └── sentry.test.ts
 │   ├── renderer/                   # Renderer プロセステスト
 │   │   └── components/             # React コンポーネントテスト
-│   │       ├── Layout.test.tsx
-│   │       ├── Header.test.tsx
+│   │       ├── MainPanel.test.tsx
+│   │       ├── AppHeader.test.tsx
 │   │       └── AddItemModal.test.tsx
 │   └── shared/                     # 共有コードテスト
 │       └── types.test.ts           # Zod スキーマテスト
 ├── e2e/                            # E2E テスト
 │   ├── playwright.config.ts        # Playwright 設定
 │   ├── fixtures/                   # テストフィクスチャ
-│   │   ├── electron.fixture.ts     # 本番ビルド用
-│   │   └── electron-dev.fixture.ts # 開発モード用
+│   │   └── electron.fixture.ts     # 未パッケージの開発ビルド用
+│   ├── functional/                 # CRUD・ナビゲーション
 │   ├── smoke/                      # Smoke テスト
 │   │   └── app-launch.spec.ts
 │   └── dev-mode-test.spec.ts       # 開発モードテスト
@@ -70,9 +74,10 @@ tests/
 
 ### Static Analysis
 
-- **ツール**: TypeScript, ESLint, Prettier
-- **タイミング**: コミット前 (Husky), CI
-- **ルール**: `no-unused-vars`, `react-hooks/exhaustive-deps` 必須
+- **ツール**: TypeScript, Vite+（Oxlint / Oxfmt）
+- **タイミング**: コミット前（`.vite-hooks/pre-commit` の `mise run check`）、CI
+- **設定**: `vite.config.ts`。`eslint/no-unused-vars` はerror、`react/exhaustive-deps` はwarn
+- **型チェック**: `npm run type-check` は `tsconfig.app.json` / `tsconfig.node.json` を検証。両方strict、ES2025
 
 ### Unit Tests
 
@@ -86,28 +91,31 @@ tests/
 
 ### Integration Tests
 
-- **対象**: IPC通信 (`ipcMain` handler), ConfigService (File I/O)
+- **状態**: 未実装（推奨）。`src/main/ipc/index.ts` のハンドラーと、実ファイルを使うConfigService / ProjectServiceのテストはまだない（現行のService テストはFile Systemをモック化）
+- **対象**: IPC通信 (`ipcMain` handler), ConfigService / ProjectService (File I/O)
 - **ツール**: Vitest
 - **要件**:
   - 実際の Electron API はモック化するが、ハンドラー登録ロジックはテスト
   - ファイル操作は一時ディレクトリを使用 (`os.tmpdir()`)
 
-### E2E Tests ✅ **実装済み**
+### E2E Tests
 
 - **対象**:
   - アプリ起動
   - コンソールエラー監視（process.env、無限再帰検出）
   - Rendererプロセス読み込み
   - 初期状態表示
-- **ツール**: Playwright for Electron + electron-playwright-helpers
+- **ツール**: PlaywrightのElectron API（現行フィクスチャはelectron-playwright-helpersを使用しない）
 - **タイミング**:
   - ローカル: `npm run test:smoke` (手動)
-  - CI: 別途実装予定
+  - pre-push: Unitと全E2E
+  - GitHub CI: ジョブは定義済みだが `enable_e2e: "false"` で無効
 - **実装状況**:
   - ✅ Smoke Test実装（6テストケース）
   - ✅ カスタムフィクスチャ（`takeScreenshot` ヘルパー含む）
-  - ✅ 開発モード対応（`dist-electron/main/index.js`）
-  - ⏳ CI統合は別途実装予定
+  - ✅ 開発ビルド対応（`dist-electron/main/index.js`）
+  - functionalにCRUD・ナビゲーションのテストを配置（範囲と現状は「4. E2E テスト」の機能テストを参照）
+  - `mise run e2e` / `mise run ci` は `dev-mode-test.spec.ts` のみ。全体は `mise run test-e2e`
 - **ディレクトリ**: `tests/e2e/`
 - **設定ファイル**: `tests/e2e/playwright.config.ts`
 
@@ -117,7 +125,7 @@ tests/
 
 ### 設定ファイル
 
-**vitest.config.ts**:
+**vite.config.ts** の `test` セクション（抜粋）:
 
 ```typescript
 export default defineConfig({
@@ -145,6 +153,8 @@ export default defineConfig({
 import '@testing-library/jest-dom/vitest';
 ```
 
+実際のsetupでは `VITE_USE_MOCK_DATA=true` を設定し、jsdomにない `ResizeObserver` も補っています。テストAPIは `vite-plus/test` からimportします。設定全体とcoverage除外対象は `vite.config.ts` を参照してください。
+
 ### モックファクトリ (`tests/unit/mocks/adapters.ts`)
 
 DI コンテナに対応したモックファクトリを提供:
@@ -166,7 +176,7 @@ createMockLauncherService(); // ILauncherService
 #### Service テスト例
 
 ```typescript
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vite-plus/test';
 import { ConfigService } from '@/main/services/ConfigService';
 import { createMockFileSystemAdapter, createMockOSAdapter } from '../../mocks/adapters';
 
@@ -195,36 +205,44 @@ describe('ConfigService', () => {
 
 ```typescript
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
-import { Header } from '@/renderer/components/Header';
+import { describe, it, expect } from 'vite-plus/test';
+import { LaunchButton } from '@/renderer/components/workspace/LaunchButton';
 
-describe('Header', () => {
-  it('should render title', () => {
-    render(<Header title="Test Title" />);
-    expect(screen.getByText('Test Title')).toBeInTheDocument();
+describe('LaunchButton', () => {
+  it('should render launch label', () => {
+    render(<LaunchButton onLaunch={() => {}} isLaunching={false} />);
+    expect(screen.getByRole('button')).toHaveTextContent('Launch');
   });
 });
 ```
 
 #### Zod スキーマテスト例
 
+`urls` はスキーマ上optionalです。`urls` のないbrowserアイテムはスキーマを通過し、起動時に `LauncherService` が拒否します。スキーマで拒否できるのは、空の `name`、URL形式でない `urls` 要素、許可外の `type` などです。
+
 ```typescript
-import { describe, it, expect } from 'vitest';
-import { WorkspaceSchema, WorkspaceItemSchema } from '@/shared/types';
+import { describe, it, expect } from 'vite-plus/test';
+import { WorkspaceItemSchema } from '@/shared/types';
 
 describe('WorkspaceItemSchema', () => {
   it('should validate app item with path', () => {
     const item = { type: 'app', name: 'VS Code', path: '/Applications/VS Code.app' };
-    expect(() => WorkspaceItemSchema.parse(item)).not.toThrow();
+    expect(WorkspaceItemSchema.safeParse(item).success).toBe(true);
   });
 
-  it('should reject browser item without urls', () => {
-    const item = { type: 'browser', name: 'Chrome' };
-    expect(() => WorkspaceItemSchema.parse(item)).toThrow();
+  it('should reject browser item with invalid url', () => {
+    const item = { type: 'browser', name: 'Docs', urls: ['not-a-url'] };
+    expect(WorkspaceItemSchema.safeParse(item).success).toBe(false);
+  });
+
+  it('should reject unknown item type', () => {
+    const item = { type: 'script', name: 'Evil' };
+    expect(WorkspaceItemSchema.safeParse(item).success).toBe(false);
   });
 });
 ```
 
+この例は推奨テストです。現行の `tests/unit/shared/types.test.ts` は型の `category` フィールドを確認するだけで、スキーマの拒否ケースはまだありません。
 ### npm scripts
 
 ```bash
@@ -235,27 +253,26 @@ npm run test:coverage  # カバレッジ付き実行
 
 ### テスト対象ファイルの指定
 
-Vitestで特定のテストファイルを実行する場合、ファイルパスをそのまま渡します（`--runTestsByPath` はサポートされていません）:
+特定のテストファイルは `npx vp test run` にパスを渡して実行します。`npm run test:unit -- <path>` は script 内の `tests/unit` フィルタも残るため、全Unitテストが実行されます（`--runTestsByPath` はサポートされていません）:
 
 ```bash
 # 複数コンポーネントのテストを実行
-npm run test -- tests/unit/renderer/components/Layout.test.tsx tests/unit/renderer/components/Header.test.tsx
+npx vp test run tests/unit/renderer/components/MainPanel.test.tsx tests/unit/renderer/components/AppHeader.test.tsx
 
 # 特定のサービステスト
-npm run test -- tests/unit/main/services/ConfigService.test.ts
+npx vp test run tests/unit/main/services/ConfigService.test.ts
 ```
 
 ### Lint実行時の注意
 
-全体lint（`npm run lint`）を実行すると、`tests/results/e2e/html/trace/assets/` に生成された大量のファイルが警告を出力します。  
-変更確認時は対象ファイルのlintを実行することを推奨します:
+`mise run check` が標準です。個別のlint確認にはVite+を使います。生成されたレポートを編集対象に含めないでください:
 
 ```bash
 # 変更したコンポーネントのみlint
-npx eslint src/renderer/components/WorkspaceDetail.tsx
+npx vp lint src/renderer/components/layout/AppHeader.tsx
 
 # 複数ファイル
-npx eslint src/renderer/components/*.tsx src/main/services/*.ts
+npx vp lint src/main/services/ConfigService.ts src/main/services/LauncherService.ts
 ```
 
 ---
@@ -283,34 +300,17 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
+  outputDir: '../results/e2e/ss',
 });
 ```
 
 ### フィクスチャ
 
-#### 本番ビルド用 (`electron.fixture.ts`)
+#### 開発ビルド用 (`electron.fixture.ts`)
 
-```typescript
-import { test as base, _electron as electron } from '@playwright/test';
-import { parseElectronApp } from 'electron-playwright-helpers';
+`npm run prebuild:e2e` はモックデータを無効にして型チェックとVite+ビルドを行います。フィクスチャは `dist-electron/main/index.js` をElectronで直接起動するため、開発サーバーやパッケージ済みアプリは使いません。`AGIRITY_CONFIG_DIR` を一時ディレクトリに切り替えてデータを隔離し、終了後に削除します。
 
-export const test = base.extend<{ app: ElectronApplication }>({
-  app: async ({}, use) => {
-    const buildPath = './dist/mac-arm64';
-    const appInfo = parseElectronApp(buildPath);
-    const app = await electron.launch({
-      args: [appInfo.main],
-      executablePath: appInfo.executable,
-    });
-    await use(app);
-    await app.close();
-  },
-});
-```
-
-#### 開発モード用 (`electron-dev.fixture.ts`)
-
-開発サーバー経由でテスト実行。ビルド不要で高速。
+パッケージ済みアプリの検証には別のフィクスチャが必要です。現行の全E2Eもパッケージ配布物の検証ではありません。
 
 ### テストカテゴリ
 
@@ -340,19 +340,26 @@ test('should launch app without console errors', async ({ app }) => {
 });
 ```
 
-#### 機能テスト
+#### 機能テスト (`tests/e2e/functional/`)
 
-ワークスペース管理などの重要フロー:
+実装済みの範囲:
 
-- ワークスペース作成 → 保存 → 一覧表示
+- `workspace-crud.spec.ts`: ワークスペースの作成、名前未入力時の保存ボタン無効化、作成・編集のキャンセル、編集の保存、名前の前後空白の除去
+- `navigation.spec.ts`: Home表示、Settings / Tools Registry / MCP Serversへの遷移とHomeへの復帰、New Workspaceエディタのキャンセル
+
+未実装の範囲（今後の候補）:
+
 - アイテム追加 → 起動
-- 設定変更
+- 設定変更（現行はSettings画面の表示確認のみ）
+- ワークスペース削除、再起動後の永続化確認
+
+注意: functionalテストが使うセレクタの一部（`button:has-text("Home")`、`svg.lucide-menu`、`button[title="New Workspace"]`、「Tools Registry」メニューなど）は現行の `src/renderer` に見当たりません。UI刷新後に未追随の可能性があるため、`mise run test-e2e` の結果で成否を確認してから信頼してください。
 
 ### npm scripts
 
 ```bash
-npm run test:e2e        # 全 E2E テスト (本番ビルド必要)
-npm run test:e2e:dev    # 開発モードテスト
+npm run test:e2e        # 全E2E（prebuild:e2eを含む）
+npm run test:e2e:dev    # dev-mode-test.spec.tsのみ（prebuildを含む）
 npm run test:e2e:ui     # Playwright UI モード
 npm run test:e2e:debug  # デバッグモード
 npm run test:smoke      # Smoke テストのみ
@@ -362,115 +369,60 @@ npm run test:smoke      # Smoke テストのみ
 
 ## 5. セキュリティテスト
 
-### 必須チェック項目
+### 現状のカバレッジと推奨テスト
 
-| 項目               | テスト内容                   | テストファイル            |
-| ------------------ | ---------------------------- | ------------------------- |
-| Path Injection     | `../` を含むパスが拒否される | `LauncherService.test.ts` |
-| Zod Validation     | 不正な入力が拒否される       | `types.test.ts`           |
-| Protocol Whitelist | 許可されたプロトコルのみ     | `LauncherService.test.ts` |
+| 項目 | 実装の現状 | 既存テスト | 推奨テスト |
+| ---- | ---------- | ---------- | ---------- |
+| Path Injection | `ShellAdapter.validatePath` はシェルメタ文字（`;`、`&`、`$`、バッククォートなど）を拒否し、`path.resolve` で正規化する。`../` を含むパスや許可ディレクトリ外の実行ファイルは拒否しない | なし（`LauncherService.test.ts` はShellAdapterをモック化） | `ShellAdapter` のメタ文字拒否テスト。traversalを拒否する仕様にする場合は実装と同時にテストを追加 |
+| Zod Validation | IPCハンドラーが `WorkspaceItemSchema` / `WorkspaceSchema` で入力を検証 | なし（`types.test.ts` は型の確認のみ） | 上記のスキーマ拒否例、IPCハンドラーが不正入力で `success: false` を返すテスト |
+| Protocol Whitelist | `ShellAdapter.openExternal` が `http:` / `https:` / `mailto:` 以外を拒否 | なし | `file:` や `javascript:` が拒否されるテスト |
+| 起動時の必須項目 | `LauncherService` がURLのないbrowser、pathのないapp / folder、未知のtypeを拒否 | `LauncherService.test.ts` | 維持 |
 
-### 例: パスインジェクションテスト
+### 例: プロトコル制限テスト（推奨）
 
 ```typescript
-it('should reject path traversal attempts', async () => {
-  const item = { type: 'folder', name: 'Evil', path: '../../../etc/passwd' };
-  await expect(service.launchItem(item)).rejects.toThrow();
+it('should reject disallowed protocols', async () => {
+  const adapter = new ShellAdapter(createMockOSAdapter());
+  await expect(adapter.openExternal('file:///etc/passwd')).rejects.toThrow('Disallowed protocol');
 });
 ```
+
+`ShellAdapter` は `electron` の `shell` をimportするため、テストでは `vi.mock('electron', ...)` で `shell.openExternal` などをモック化してください。
 
 ---
 
 ## 6. CI/CD 統合
 
-### GitHub Actions ワークフロー
+### 現行パイプライン
 
-### 閾値
+`.github/workflows/ci.yml` が実装済みです。以前のCI統合案は現行設定と重複するため、本節に整理しました。
+
+| 経路 | Unit | E2E | ビルド |
+| ---- | ---- | --- | ------ |
+| pre-commit | なし | なし | なし（`mise run check` のみ） |
+| pre-push | 全体 | 全体（`test-e2e`） | E2E用prebuild |
+| ローカル `mise run ci` | 全体 | dev-modeのみ | パッケージングあり、前後にclean |
+| GitHub CI | coverage付き | 無効 | macOSの `build-ci`（パッケージングなし） |
+| Release手動dispatch | 全体 | なし | パッケージングあり |
+
+CIのpush対象は `main` / `develop` / `feat/**` / `fix/**`、PR対象は `main` / `develop` です。ローカル `mise run ci` とGitHub CIは同一ではありません。Linux / Windowsビルドもfeature flagで無効です。
+
+Releaseはタグpushによる自動処理が無効ですが、手動 `workflow_dispatch` は例外です。既定の `dry_run: true` ではReleaseを作成せず、falseの場合は作成処理に進みます。
+
+Droid Auto Review・QAはGitHub上で無効です。YAMLの存在を実行済みの証拠にせず、必要時のみDroid Tagを `@droid` で呼び出します。
+
+### 性能目標
 
 - **起動時間**: < 1000ms
 - **レスポンス**: < 100ms (IPC)
 
----
+これらは目標であり、現在のCIで閾値を自動検証しているという意味ではありません。
 
-## 5. CI/CD パイプライン ⏳ **別途実装予定**
+### 検証結果の扱い
 
-**現状**: ローカルでの手動実行のみ
-**計画**: 別のCI/CD実装計画に従って統合予定
+実行コマンド、結果、未実施の理由をPRに記載します。GitHub CIの成功だけでは全E2E、パッケージ済みアプリ、カバレッジ目標の達成は確認できません。
 
-**参考: CI/CD統合案**
-
-```yaml
-name: Test
-
-on: [ push, pull_request ]
-
-jobs:
-  unit-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-npm-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-npm-
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run type-check
-      - run: npm run test:coverage
-      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-
-  e2e-test:
-    runs-on: macos-latest
-    needs: unit-test
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: e2e-results
-          path: tests/results/e2e/
-  e2e:
-    if: branch == 'main'
-    runs-on: macos-latest # Electron requires macOS
-    steps:
-      - run: npm ci
-      - run: npx playwright install --with-deps
-      - run: npm run test:smoke
-```
-
-上記は参考案です。実際に運用しているワークフローは `.github/workflows/` 配下 (`ci.yml` など) を参照してください。
-
-**ローカル実行コマンド**:
-
-```bash
-# Smoke Test実行
-npm run test:smoke
-
-# 全E2Eテスト実行
-npm run test:e2e
-
-# UIモードで実行
-npm run test:e2e:ui
-
-# デバッグモード
-npm run test:e2e:debug
-```
-
-### テスト実行タイミング
-
-| イベント          | Unit | E2E              |
-| ----------------- | ---- | ---------------- |
-| Push (feature/\*) | Yes  | No               |
-| Pull Request      | Yes  | Yes (Smoke のみ) |
-| Merge to main     | Yes  | Yes (全て)       |
-| Release           | Yes  | Yes (全て)       |
+ローカルの用途別コマンドは「4. E2E テスト」、環境構築と運用状態は [開発標準](../development/workflow.md) を参照してください。
 
 ---
 
@@ -504,10 +456,11 @@ npm run test:e2e:debug
 #### E2E テストが起動しない
 
 ```bash
-# ビルドが必要
-npm run build
-npm run test:e2e
+# 型チェック・開発ビルドから全E2Eまで実行
+mise run test-e2e
 ```
+
+`dist-electron/main/index.js` の有無とElectronの起動エラーを確認してください。`npm run build` によるパッケージングは前提ではありません。
 
 #### モックがリセットされない
 
@@ -520,14 +473,8 @@ beforeEach(() => {
 
 #### React コンポーネントテストで window API エラー
 
-```typescript
-// setup.ts でグローバルモックを設定
-vi.mock('@/renderer/api', () => ({
-  workspaceApi: { load: vi.fn() },
-  launcherApi: { launchItem: vi.fn() },
-}));
-```
+`tests/unit/setup.ts` の共有モックと既存のコンポーネントテストを参照し、実際に使用する `window` APIをモックしてください。存在しないモジュールへの `vi.mock` は追加しないでください。
 
 ---
 
-_最終更新: 2026-12-03_
+_最終更新: 2026-12-14_

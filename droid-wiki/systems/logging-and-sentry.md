@@ -23,7 +23,9 @@
 | プロセス   | ファイル名     |
 | ---------- | -------------- |
 | メイン     | `main.log`     |
-| レンダラー | `renderer.log` |
+| レンダラー | 独立したファイル出力設定はなく、`electron-log/renderer` を使用 |
+
+`renderer.log` は共有定数にはありますが、レンダラーのロガーでファイル出力先として設定していません。メインは electron-log の既定ディレクトリを使用し、`~/.agirity/logs/` には固定していません。実際のパスはメインの `log.transports.file.getFile().path` で確認できます。
 
 ## Sentry関数一覧
 
@@ -43,7 +45,7 @@
 | DSN取得元            | `process.env.SENTRY_DSN`          | `import.meta.env.VITE_SENTRY_DSN`  |
 | リリース             | `process.env.npm_package_version` | `import.meta.env.VITE_APP_VERSION` |
 | トレースサンプリング | 開発:1.0 / 本番:0.1               | 未設定                             |
-| ログ有効化           | `true`                            | `true`                             |
+| `enableLogs`          | 未指定                            | 未指定                             |
 
 ## 環境変数
 

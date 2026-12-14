@@ -7,6 +7,8 @@
 
 **技術スタック**: Electron + React + TypeScript + Tailwind CSS
 
+セットアップ・検証・Git hooks・レビュー運用は[開発ワークフロー](workflow.md)を参照してください。この文書はコードの配置と実装上の注意点を扱います。
+
 ---
 
 ## ディレクトリ構造
@@ -26,7 +28,8 @@ src/
 │   ├── adapters/      # 外部依存の抽象化
 │   │   ├── ShellAdapter.ts      # シェルコマンド実行
 │   │   ├── FileSystemAdapter.ts # ファイル操作
-│   │   └── OSAdapter.ts         # OS固有機能
+│   │   ├── OSAdapter.ts         # OS固有機能
+│   │   └── AppAdapter.ts        # アプリアイコン・favicon取得
 │   └── lib/           # ユーティリティ
 │       ├── logger.ts  # ロギング
 │       └── sentry.ts  # エラー監視
@@ -35,11 +38,10 @@ src/
 │   ├── index.tsx      # Rendererエントリーポイント
 │   ├── App.tsx        # メインアプリコンポーネント ⭐重要
 │   ├── components/    # UIコンポーネント
-│   │   ├── Layout.tsx           # メインレイアウト（Header + Content）
-│   │   ├── Header.tsx           # ブラウザライクなタブバー（ロゴ + ワークスペースタブ + メニュー）
-│   │   ├── WorkspaceDetail.tsx  # ワークスペース詳細（ヘッダー + 2カラムレイアウト）
-│   │   ├── WorkspaceSettings.tsx # ワークスペース設定
-│   │   ├── CreateWorkspace.tsx  # ワークスペース作成
+│   │   ├── layout/             # AppShell、AppHeader、MainPanel、EmptyWorkspacePanel
+│   │   ├── workspace/          # WorkspaceSwitcher、PresetChips、LaunchItemCard、LaunchButton
+│   │   ├── WorkspaceEditor.tsx # 作成・編集の共通フォーム
+│   │   ├── WorkspaceList.tsx   # 一覧・読み込みエラー表示
 │   │   ├── ItemEditor.tsx       # アイテム編集
 │   │   ├── AddItemModal.tsx     # アイテム追加モーダル
 │   │   ├── Settings.tsx         # 設定画面
@@ -47,12 +49,18 @@ src/
 │   │   └── MCPServers.tsx       # MCPサーバー画面
 │   ├── api/
 │   │   └── index.ts   # IPC抽象化レイヤー ⭐重要
+│   ├── data/
+│   │   └── workspaceDataSource.ts # 永続化APIとモックモードの切替
+│   ├── mocks/
+│   │   └── workspaces.ts       # モックデータ
 │   ├── utils.ts       # ユーティリティ（cn関数）
 │   └── lib/           # フロント側ユーティリティ
 │
 └── shared/            # 🔗 共通コード
     └── types.ts       # 型定義・スキーマ ⭐重要
 ```
+
+上記は主要ファイルの抜粋です。`WorkspaceDetail.tsx` など旧UIのコンポーネントも残っていますが、現在の `App.tsx` は `layout/MainPanel.tsx` を使用します。テストは `tests/unit/` と `tests/e2e/` にあります。
 
 ---
 
@@ -83,10 +91,11 @@ src/
 
 | やりたいこと                             | 編集ファイル                                  |
 | ---------------------------------------- | --------------------------------------------- |
-| 全体レイアウト変更（Header + Content）   | `src/renderer/components/Layout.tsx`          |
-| ブラウザライクなタブバー・メニュー       | `src/renderer/components/Header.tsx`          |
-| ワークスペース詳細（ヘッダー + 2カラム） | `src/renderer/components/WorkspaceDetail.tsx` |
-| 新規ワークスペース作成画面               | `src/renderer/components/CreateWorkspace.tsx` |
+| 全体レイアウト変更                       | `src/renderer/components/layout/AppShell.tsx` |
+| ヘッダー・メニュー                       | `src/renderer/components/layout/AppHeader.tsx` |
+| ワークスペース選択                       | `src/renderer/components/workspace/WorkspaceSwitcher.tsx` |
+| ワークスペース詳細・プリセット           | `src/renderer/components/layout/MainPanel.tsx` |
+| ワークスペース作成・編集                 | `src/renderer/components/WorkspaceEditor.tsx` |
 | アイテム編集UI                           | `src/renderer/components/ItemEditor.tsx`      |
 | ビュータイプ・状態管理・遷移             | `src/renderer/App.tsx`                        |
 
@@ -96,6 +105,8 @@ src/
 | ----------------------- | ----------------------------------------------- |
 | アプリ起動方法の変更    | `src/main/services/LauncherService.ts`          |
 | 設定の読み書き          | `src/main/services/ConfigService.ts`            |
+| ワークスペースのYAML読込・保存 | `src/main/services/ProjectService.ts` |
+| モックと永続化の切替    | `src/renderer/data/workspaceDataSource.ts` |
 | 新しいIPCチャンネル追加 | `src/main/ipc/index.ts` + `src/shared/types.ts` |
 | シェルコマンド実行方法  | `src/main/adapters/ShellAdapter.ts`             |
 | ファイル操作            | `src/main/adapters/FileSystemAdapter.ts`        |
@@ -137,6 +148,7 @@ src/
 
 - `launchItem()` - アイテム種別に応じて起動
 - `launchApp()`, `launchBrowser()`, `launchFolder()`
+- `getItemIcon()` - `AppAdapter` 経由のアイコン取得（失敗時はフォールバック）
 
 ### 3. `src/main/ipc/index.ts`
 
@@ -149,8 +161,8 @@ src/
 
 **理由**: Reactアプリのメイン。状態管理と画面遷移。
 
-- `View` enumで画面管理
-- `MOCK_WORKSPACES` - 現在はモックデータ（将来的に永続化）
+- `View` の判別可能なunion型で画面管理
+- `workspaceDataSource` でロード・保存（通常はIPC経由のYAML永続化）
 - 各種ハンドラー関数
 
 ### 5. `src/renderer/api/index.ts`
@@ -170,13 +182,14 @@ src/
 - **TypeScript**: strict mode、`any`禁止
 - **コミット**: Conventional Commits (`feat:`, `fix:`, `docs:`)
 
-### 現在の既知の問題
+### 実装上の注意点
 
-1. `getItemIcon` 関数が4コンポーネントで重複
-2. Item CRUD ロジックがWorkspaceSettings と CreateWorkspaceで重複
-3. spawn Promise パターンがLauncherServiceで3箇所重複
-4. テストカバレッジが0%（急務）
-5. `MOCK_WORKSPACES` がハードコード（永続化未実装）
+- `VITE_USE_MOCK_DATA=true` の場合のみモックデータを使用し、変更はメモリ内に保持します。通常は `~/.agirity/workspaces.yaml` に保存します。
+- `AGIRITY_CONFIG_DIR` で設定ディレクトリを変更できます。テスト時は個人の設定と分離してください。
+- `waitTime` / `dependsOn` は保存・編集できますが、起動処理は解釈しません。順次起動は `App.tsx` の配列順です。
+- ワークスペース削除APIはありますが、現行UIに削除操作はありません。
+- `ProjectService` はYAMLを直接書き込みます。自動バックアップ・原子的な書き込みは未実装です。
+- ユニットテストとE2Eは実装済みです。カバレッジ値は `mise run coverage` の測定結果で確認し、固定値として扱いません。
 
 ### 関連ドキュメント
 
@@ -188,57 +201,44 @@ src/
 
 ---
 
-## クイックスタート
+## 開発コマンド
 
-```text
-# 依存関係インストール
-npm ci
-
-# 開発サーバー起動
-npm run dev
-
-# Lint チェック
-npm run lint
-
-# TypeScript型チェック
-npm run type-check
-
-# ビルド
-npm run build
-```
+[開発ワークフロー](workflow.md)を正本とします。静的検証は `mise run check`、ユニットテストは `mise run test` です。`mise run e2e` / `mise run ci` はdev-mode E2Eのみ、pre-pushの `mise run test-e2e` はElectron E2E全体を実行します。
 
 ---
 
 ## UI構造の最新状況
 
-### ブラウザライクなタブUI
+### ワークスペース切替UI
 
-アプリはデフォルトで最初のワークスペース（id:'1'）を表示します。ヘッダーにはロゴ、全ワークスペースのタブ、ハンバーガーメニューが配置されています。
+読み込み後、最初のワークスペースを自動選択します（固定IDではありません）。空の場合は作成案内、読込失敗時はエラーと再試行を表示します。ヘッダーのワークスペース切替から選択・新規作成できます。
 
 ```
-Header: [Logo] [Tab1] [Tab2] [Tab3] [+] ... [≡ Menu]
-Content: WorkspaceDetail（またはその他ビュー）
+AppHeader: [Logo] [WorkspaceSwitcher] ... [Launch] [More options]
+Content: MainPanel（またはWorkspaceEditor等）
 ```
 
-### WorkspaceDetail の2カラムレイアウト
+### MainPanel の構成
 
-- **ヘッダー**（全幅）: ワークスペース名、説明、タグ、編集ボタン
-- **左カラム**: Launch Presetsをカード縦並び
-- **右カラム**: Workspace Toolsをリスト縦並び
-- 各カラムの見出し（タイトル）はカード/リスト内に統合
+- ワークスペース名・アイテム数・説明・編集ボタン
+- プリセット選択チップ
+- 起動アイテムの2列グリッド
+- ヘッダーのLaunchで選択中プリセット、または全アイテムを起動
 
 ### View型の構成
 
 ```typescript
 type View =
+  | { type: 'home' } // 一覧・空状態
   | { type: 'workspace'; id: string } // ワークスペース詳細
-  | { type: 'workspace-settings'; id: string } // ワークスペース編集
-  | { type: 'create-workspace' } // 新規作成
-  | { type: 'tools' } // ツール登録（Phase 2）
-  | { type: 'mcp' } // MCPサーバー設定（Phase 2）
+  | { type: 'workspace-editor'; id?: string } // IDなしで新規作成
+  | { type: 'tools' } // 将来用ビュー
+  | { type: 'mcp' } // 将来用ビュー
   | { type: 'settings' }; // アプリ設定
 ```
 
 ---
 
-_Last updated: 2025-12-30_
+`tools` / `mcp` のコンポーネントと遷移コードは残っていますが、現在のMoreメニューの項目はSettingsのみです。
+
+_Last updated: 2026-12-14_

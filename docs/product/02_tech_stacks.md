@@ -1,21 +1,23 @@
 # AgiRity 技術選定書
 
+技術選定の意図と現行構成を記録する。日常のセットアップ・検証手順は[開発ワークフロー](../development/workflow.md)を参照する。
+
 ## コア技術スタック
 
 ### 概要
 
 | カテゴリ           | 技術             | バージョン | 理由                                      |
 | ------------------ | ---------------- | ---------- | ----------------------------------------- |
-| **デスクトップFW** | Electron         | ^45.4.1    | 学習コスト低、React対応、Claude Code相性◎ |
-| **UI Framework**   | React            | ^18.2.0    | Figma Make連携、コンポーネント指向        |
-| **スタイリング**   | Tailwind CSS     | ^3.4.0     | ユーティリティファースト、高速開発        |
+| **デスクトップFW** | Electron         | ^45.7.0    | 学習コスト低、React対応、Claude Code相性◎ |
+| **UI Framework**   | React            | ^19.3.1    | Figma Make連携、コンポーネント指向        |
+| **スタイリング**   | Tailwind CSS     | ^4.3.5     | ユーティリティファースト、高速開発        |
 | **言語**           | TypeScript       | ^7.0.2     | 型安全、保守性、レビュー可能              |
-| **ビルドツール**   | Vite             | ^5.0.0     | 高速、モダン、HMR                         |
-| **パッケージング** | electron-builder | ^24.0.0    | 標準的、クロスプラットフォーム            |
+| **ビルドツール**   | Vite+            | 1.10.0     | ビルド・テスト・Lint・Formatを統合        |
+| **パッケージング** | electron-builder | ^26.18.0   | 標準的、クロスプラットフォーム            |
 
 Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-version-decisions.md)を参照。TypeScriptの`target` / `lib`はES2025を基準とする。`lib`は型定義の指定であり、polyfillは追加しない。
 
-冒頭の表と後述のパッケージ一覧サンプルでは、今回更新したElectron・TypeScript・`@types/node`以外のライブラリ版は初期計画時の値を残している。現行の依存関係は`package.json`を参照する。
+表の版は2026-12-14の `package.json` の指定値。解決済みの版は `package-lock.json` を参照する。
 
 ---
 
@@ -24,19 +26,21 @@ Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-ve
 | 項目                     | 内容                      |
 | ------------------------ | ------------------------- |
 | **OS**                   | macOS (arm64 / x64)       |
-| **Node.js（開発用）**    | 26系（mise管理、AKK-181） |
+| **Node.js（開発用）**    | 26系（mise管理） |
 | **パッケージマネージャ** | npm                       |
 | **エディタ**             | VS Code (推奨)            |
 | **AI開発ツール**         | Claude Code               |
 | **デザインツール**       | Figma + Figma Make        |
 
-配布アプリは開発用Node.jsではなく、Electron 45系に内蔵されたNode.js 24系で動作する（AKK-176）。`@types/node`も実行環境に合わせて24系を使用し、開発用Node.js 26系のAPIを誤って許可しない。型定義と実行環境のパッチ番号の一致は不要。
+配布アプリは開発用Node.jsではなく、Electron 45系に内蔵されたNode.js 24系で動作する。`@types/node`も実行環境に合わせて24系を使用し、開発用Node.js 26系のAPIを誤って許可しない。型定義と実行環境のパッチ番号の一致は不要。
 
 ---
 
 ## 将来的な移行検討
 
 ### Electron → Wails/Tauri
+
+以下は初期計画の検討案。数値は当時の見込みであり、移行決定や現行アプリの測定値ではない。
 
 **タイミング:** Phase 1.5 (MVP完成後)
 
@@ -58,6 +62,8 @@ Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-ve
 
 ### テストピラミッド
 
+以下の比率・件数は初期の設計目安であり、現在のテスト数ではない。
+
 ```
         /\
        /E2E\          10% (5-10 tests)
@@ -70,82 +76,28 @@ Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-ve
 
 ### ツール構成
 
-| テストレベル    | ツール                   | 対象               | 実行頻度       |
-| --------------- | ------------------------ | ------------------ | -------------- |
-| **E2E**         | Playwright for Electron  | 重要フロー         | コミット前、CI |
-| **Integration** | Vitest + Testing Library | コンポーネント統合 | 常時(watch)    |
-| **Unit**        | Vitest                   | 関数・ロジック     | 常時(watch)    |
+| テストレベル | ツール | 対象 | 実行 |
+| ------------ | ------ | ---- | ---- |
+| E2E | Playwright for Electron | 重要フロー | ローカル。CIでは無効 |
+| Integration | Vitest + React Testing Library | コンポーネント統合 | ローカル、CI |
+| Unit | Vitest | 関数・ロジック | ローカル、CI |
 
 ### テストツール詳細
 
-#### Vitest
+- **Vitest 5.1.2**: Vite+ 経由で実行する。Jest互換APIとwatchに対応。
+- **React Testing Library**: ユーザー視点のクエリと `user-event` でUIを検証する。DOM環境は `jsdom`。`happy-dom` は使用しない。
+- **`@vitest/coverage-v8` 5.1.2**: V8カバレッジを生成する。Vitestと版を揃える。
+- **`@playwright/test` ^1.66.0**: ElectronのE2E、自動待機、失敗時のスクリーンショット・動画・traceに使用する。補助パッケージは `electron-playwright-helpers`。
 
-```bash
-npm install -D vitest @vitest/ui @vitest/coverage-v8
-npm install -D @testing-library/react @testing-library/jest-dom @testing-library/user-event
-npm install -D happy-dom
-```
+Vitest設定は `vite.config.ts` の `test`、セットアップは `tests/unit/setup.ts`、対象は `tests/**/*.test.ts(x)`。E2E設定は `tests/e2e/playwright.config.ts` にあり、1 workerで実行する。
 
-**特徴:**
-
-- Viteとの統合
-- Jest互換API
-- 高速実行
-- HMR対応
-
-**設定:** `vitest.config.ts`
-
-```typescript
-import { defineConfig } from 'vitest/config';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-  plugins: [react()],
-  test: {
-    globals: true,
-    environment: 'happy-dom',
-    setupFiles: './src/test/setup.ts',
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'json', 'html'],
-      exclude: ['node_modules/', 'src/test/'],
-    },
-  },
-});
-```
-
-#### Playwright
-
-```bash
-npm install -D @playwright/test
-```
-
-**特徴:**
-
-- Electron対応
-- 自動待機
-- スクリーンショット・動画記録
-- デバッグツール
-
-**設定:** `playwright.config.ts`
-
-```typescript
-import { defineConfig } from '@playwright/test';
-
-export default defineConfig({
-  testDir: './e2e',
-  fullyParallel: false,
-  workers: 1,
-  use: {
-    trace: 'on-first-retry',
-    screenshot: 'only-on-failure',
-  },
-});
-```
+`mise run e2e` とローカル `mise run ci` のE2Eは `dev-mode-test.spec.ts` のみ。pre-pushは `mise run test` の後に `mise run test-e2e` でElectron E2E全体を実行する。コマンドの使い分けは[開発ワークフロー](../development/workflow.md)を参照する。
 
 ---
 
 ### テストカバレッジ目標
+
+以下は設計目標。現行の `vite.config.ts` にcoverage thresholdは設定されていない。
 
 | カテゴリ                | Phase 1目標 | 測定方法                |
 | ----------------------- | ----------- | ----------------------- |
@@ -158,165 +110,38 @@ export default defineConfig({
 
 ## コード品質・Linting
 
-### ESLint
+Vite+ にビルド・テスト・静的チェックを集約する。採用の経緯は [ADR-006](../adr/006-vite-plus-toolchain.md)、日常の手順は[開発ワークフロー](../development/workflow.md)を参照する。
 
-```bash
-npm install -D eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin
-npm install -D eslint-plugin-react eslint-plugin-react-hooks
-npm install -D eslint-config-prettier
-```
+| 役割 | 現行ツール・設定 |
+| ---- | --------------- |
+| Lint | Oxlint。`vite.config.ts` の `lint` でルールと対象を明示し、type-aware/type-checkを有効化 |
+| Format | Oxfmt。`vite.config.ts` の `fmt` で指定。Markdown / YAML は対象外 |
+| 型チェック | `npm run type-check` は `tsconfig.app.json` / `tsconfig.node.json` を別々に検査 |
+| 統合チェック | `mise run check` → `vp check` |
+| Git hooks | Vite+ の `.vite-hooks/`。pre-commitは `check`、pre-pushは `test` と `test-e2e` |
 
-**設定:** `.eslintrc.json`
-
-```json
-{
-  "extends": [
-    "eslint:recommended",
-    "plugin:@typescript-eslint/recommended",
-    "plugin:react/recommended",
-    "plugin:react-hooks/recommended",
-    "prettier"
-  ],
-  "parser": "@typescript-eslint/parser",
-  "plugins": ["@typescript-eslint", "react", "react-hooks"],
-  "rules": {
-    "react/react-in-jsx-scope": "off",
-    "@typescript-eslint/no-unused-vars": [
-      "warn",
-      {
-        "argsIgnorePattern": "^_"
-      }
-    ]
-  }
-}
-```
-
----
-
-### Prettier
-
-```bash
-npm install -D prettier
-```
-
-**設定:** `.prettierrc`
-
-```json
-{
-  "semi": true,
-  "trailingComma": "es5",
-  "singleQuote": true,
-  "printWidth": 100,
-  "tabWidth": 2
-}
-```
-
----
-
-### Git Hooks: Husky + lint-staged
-
-```bash
-npm install -D husky lint-staged
-npx husky init
-```
-
-**`.husky/pre-commit`:**
-
-```bash
-#!/usr/bin/env sh
-npx lint-staged
-```
-
-**`package.json`:**
-
-```json
-{
-  "lint-staged": {
-    "*.{ts,tsx}": ["eslint --fix", "prettier --write"]
-  }
-}
-```
+ESLint / Prettier、Husky / lint-staged、Lefthookの旧セットアップは使用しない。`eslint/*` のようなルール名はOxlint側の名前空間であり、ESLint本体を起動する意味ではない。
 
 ---
 
 ## セキュリティ・依存関係管理
 
-### Dependabot (GitHub標準)
+### GitHub標準機能
 
-**`.github/dependabot.yml`:**
+- `.github/dependabot.yml` は npm（production / development依存関係）とGitHub Actionsのversion updatesを定義する。月曜に週次実行、各ecosystemの未処理PR上限は5件。ActionsのSHA更新も対象。
+- Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updatesは、2026-12-12時点の運用記録でGitHub設定上有効。設定の有効化と実行完了は別であり、スキャン・更新の実行状況は未確定。
 
-```yaml
-version: 2
-updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
-```
+運用記録は [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) / [AKK-169](https://linear.app/akkytech0617/issue/AKK-169)、依存関係更新は [AKK-170](https://linear.app/akkytech0617/issue/AKK-170) を参照する。CodeQL default setupはGitHub設定で管理するため、専用YAMLの有無だけで無効と判断しない。
 
-**特徴:**
+### 旧ツールの扱い
 
-- 自動依存関係更新PR
-- 脆弱性検出
-- 完全無料
-
----
-
-### Snyk
-
-```bash
-npm install -D snyk
-```
-
-**特徴:**
-
-- 脆弱性スキャン
-- ライセンス監視
-- 自動修正PR
-
-**運用:** 手動・任意。GitHub Actions、`mise run ci`、Git hooks では実行しません。CLI・設定・依存関係は維持します。
-
-```bash
-npx snyk test      # SCA
-npx snyk code test # SAST
-npx snyk test && npx snyk code test  # 両方
-```
-
-**無料枠:** 200スキャン/月
-
----
-
-### SonarCloud
-
-**特徴:**
-
-- コード品質スコア
-- バグ・コードスメル検出
-- セキュリティホットスポット
-- 技術的負債可視化
-
-**GitHub Actions統合:**
-
-```yaml
-- name: SonarCloud Scan
-  uses: SonarSource/sonarcloud-github-action@ffc3010689be73b8e5ae0c57ce35968afd7909e8 # v5.0.0
-  env:
-    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-```
-
-**無料枠:** パブリックリポジトリ無料
+SonarCloudは撤去済み、Aikidoは不採用。Snykは開発依存に残っているが、削除は様子見中であり、現行の検証手順・コマンドには含めない。依存関係に存在することを運用中のスキャンと混同しない。
 
 ---
 
 ## ロギング・エラー監視
 
 ### electron-log (アプリケーションログ)
-
-```bash
-npm install electron-log
-```
 
 AgiRity では Main/Renderer 両プロセスで electron-log を使用しています。
 
@@ -330,13 +155,13 @@ AgiRity では Main/Renderer 両プロセスで electron-log を使用してい�
 
 | 出力先                                | Development | Production |
 | ------------------------------------- | ----------- | ---------- |
-| ファイル (`~/.agirity/logs/main.log`) | debug       | info       |
+| ファイル（electron-logの既定ログディレクトリの `main.log`） | debug       | info       |
 | コンソール                            | debug       | warn       |
 
 **ファイルローテーション:**
 
 - 最大サイズ: 5MB
-- 保持ファイル数: 3
+- ローテーション設定: `maxFiles: 3`（実際の保存・削除はMainの `archiveLogAsync` を参照）
 
 **使用例:**
 
@@ -352,10 +177,6 @@ log.debug('詳細な動作ログ');
 ---
 
 ### Sentry (エラー監視)
-
-```bash
-npm install @sentry/electron
-```
 
 AgiRity では Sentry を使用してエラー監視とログ集約を行っています。
 
@@ -380,318 +201,115 @@ AgiRity では Sentry を使用してエラー監視とログ集約を行って�
 | `sendLog(message, level)`      | Sentry Logs にログ送信             |
 | `captureIssue(message, level)` | Sentry Issues にエラー/警告を送信  |
 | `captureException(error)`      | 例外を Sentry Issues に送信        |
-| `flushSentry()`                | アプリ終了前にバッファをフラッシュ |
+| `flushSentry()`                | Mainでアプリ終了前にバッファをフラッシュ |
 
 **連携動作:**
 
-electron-log の hook により、すべてのログが自動的に Sentry にも送信されます:
+electron-log のhookから、DSNが設定された場合に以下の転送を行う。Mainはfile transportのhookで転送するため、そのログレベル設定の影響も受ける:
 
 - `info`, `debug` → Sentry Logs のみ
 - `warn` → Sentry Logs + Sentry Issues (warning)
 - `error` → Sentry Logs + Sentry Issues (error)
 
-**無料枠:** 5,000 events/月
-
 ---
 
 ## ドキュメント
 
-### TypeDoc (API ドキュメント)
-
-```bash
-npm install -D typedoc
-```
-
-**設定:** `typedoc.json`
-
-```json
-{
-  "entryPoints": ["src"],
-  "out": "docs",
-  "exclude": ["**/*.test.ts", "**/node_modules/**"]
-}
-```
-
-**生成:**
-
-```bash
-npm run docs
-# → GitHub Pagesで公開
-```
-
----
-
-### Docusaurus (ユーザードキュメント - Phase 2)
-
-```
-docs.agirity.com
-├── Getting Started
-├── User Guide
-├── API Reference (TypeDoc統合)
-└── Developer Guide
-```
+TypeDocによるAPIドキュメント生成とDocusaurusによるユーザー向けサイトは初期計画の候補であり、現行の依存関係・npm scriptsには含まれない。設計や開発ガイドは `docs/`、生成Wikiは `droid-wiki/` に置く。
 
 ---
 
 ## コミット規約・バージョニング
 
-### Commitlint + Commitizen
+Conventional CommitsとSemantic Versioningを運用方針とする。Commitlint / Commitizen / standard-versionは現行依存に含まれず、対話コマンドや自動CHANGELOG生成を前提にしない。
 
-```bash
-npm install -D @commitlint/cli @commitlint/config-conventional
-npm install -D commitizen cz-conventional-changelog
-```
-
-**`.commitlintrc.json`:**
-
-```json
-{
-  "extends": ["@commitlint/config-conventional"]
-}
-```
-
-**使用:**
-
-```bash
-npm run commit
-# → 対話式でコミットメッセージ作成
-```
-
----
-
-### Standard Version (自動バージョニング)
-
-```bash
-npm install -D standard-version
-```
-
-**使用:**
-
-```bash
-npm run release
-# → CHANGELOG.md 更新
-# → package.json バージョンアップ
-# → Git tag作成
-```
+`npm run release` はビルド後にタグを作成してpushする既存スクリプトであり、単なるローカルビルドではない。タグ作成・公開は明示的な承認のもとで行う。詳細は[開発ワークフロー](../development/workflow.md)と[Git・リリースガイド](../development/git_release_guide.md)を参照する。
 
 ---
 
 ## CI/CD
 
-### GitHub Actions
+GitHub Actionsの設定は `.github/workflows/` を参照する。以下は2026-12-14時点の設定と運用の区別。
 
-CI/CD パイプラインは GitHub Actions で実装されています。詳細は `docs/development/cicd_guide.md` を参照してください。
+| ワークフロー | 設定・運用 |
+| ------------ | ---------- |
+| CI | main / develop / `feat/**` / `fix/**`へのpush、main / develop向けPR。check、coverage付きtest、macOSの `build-ci` を実行 |
+| CIの任意ジョブ | `enable_multi_os_build=false`、`enable_e2e=false`。Linux / WindowsビルドとE2Eは無効 |
+| Release | タグpushの自動処理は `ENABLE_RELEASE=false` で停止。手動 `workflow_dispatch` は例外として通り、`dry_run` の既定値はtrue |
+| Droid Tag | 必要なときだけ `@droid` で依頼する |
+| Droid Auto Review / QA | YAMLは残るが、GitHub上では無効 |
+| Docs Refresh | 全ブランチpush / 手動dispatchで起動する定義。エージェントはデフォルトブランチへのpushかつ実行者が `factory-droid[bot]` 以外の場合のみ更新する指示 |
 
-#### 概要
+CIにSonarCloudやSnykのジョブはない。`FACTORY_API_KEY` はDroid関連の認証に使用する。Docs RefreshのGitHub書込みはFactory GitHub Appのトークン取得に依存する。
 
-| ワークフロー | トリガー                                 | ジョブ                                                     |
-| ------------ | ---------------------------------------- | ---------------------------------------------------------- |
-| CI           | Push, Pull Request                       | setup, check, test, security, sonar, build, e2e            |
-| Release      | `v*.*.*` タグ Push                       | check-enabled, validate, build-and-release, create-release |
-| Docs Refresh | 全ブランチへの Push, `workflow_dispatch` | run                                                        |
-
-Docs Refresh のエージェントは、デフォルトブランチへの Push かつ実行者が `factory-droid[bot]` 以外の場合のみ、影響を受けたドキュメントを更新します。詳細は [CI/CD ガイド](../development/cicd_guide.md#42-ワークフロー一覧) を参照してください。
-
-> **Note**: Release ワークフローは `check-enabled` ジョブで `ENABLE_RELEASE` フラグを確認し、無効の場合は後続ジョブをスキップします。
-
-#### Feature Flags
-
-一部のジョブはフラグで制御可能:
-
-| フラグ                  | デフォルト | 説明                 |
-| ----------------------- | ---------- | -------------------- |
-| `enable_multi_os_build` | `false`    | Linux/Windows ビルド |
-| `enable_e2e`            | `false`    | E2E テスト           |
-| `enable_sonar`          | `true`     | SonarCloud スキャン  |
-
-#### 必要な設定
-
-**Secrets:**
-
-- `SNYK_TOKEN`: 任意の手動 Snyk スキャン用（GitHub Actions では未使用）
-- `SONARCLOUD_TOKEN`: SonarCloud トークン
-- `FACTORY_API_KEY`: Docs Refresh の Factory Droid 認証用
-
-**Variables:**
-
-- `SONAR_ORG`: SonarCloud 組織名
-- `SONAR_PROJECT_KEY`: SonarCloud プロジェクトキー
+`build-ci` は型チェックとVite+ビルドのみで、ローカル `build` のelectron-builderによるパッケージングとは異なる。Releaseの手動実行や `dry_run=false` は公開を伴い得るため、通常の検証には使わない。詳しい操作は[開発ワークフロー](../development/workflow.md)を参照する。
 
 ---
 
 ## プロジェクト構成
 
+```text
+src/
+├── main/
+│   ├── index.ts          # Electronのエントリ
+│   ├── preload.ts        # 型付きAPIをRendererへ公開
+│   ├── adapters/         # OS・ファイル操作の抽象化
+│   ├── services/         # ビジネスロジック
+│   ├── ipc/              # IPCハンドラー
+│   └── lib/              # ロギング・Sentry・性能計測
+├── renderer/
+│   ├── App.tsx
+│   ├── index.tsx
+│   ├── index.css         # Tailwind v4 / HeroUI styles / @theme
+│   ├── components/
+│   ├── api/
+│   ├── data/
+│   └── lib/
+└── shared/               # Zodスキーマ、型、共通処理
+tests/
+├── unit/
+└── e2e/
+.vite-hooks/
+.github/workflows/
 ```
-agirity/
-├── src/
-│   ├── main/              # Electronメインプロセス
-│   │   ├── main.ts
-│   │   ├── services/      # ビジネスロジック
-│   │   │   ├── ProjectService.ts
-│   │   │   └── ProjectService.test.ts
-│   │   ├── utils/         # ユーティリティ
-│   │   │   ├── launcher.ts
-│   │   │   └── launcher.test.ts
-│   │   └── ipc/           # IPC通信
-│   │       ├── handlers.ts
-│   │       └── handlers.test.ts
-│   │
-│   ├── renderer/          # Reactアプリ
-│   │   ├── src/
-│   │   │   ├── App.tsx
-│   │   │   ├── components/
-│   │   │   │   ├── WorkspaceCard.tsx
-│   │   │   │   ├── WorkspaceCard.test.tsx
-│   │   │   │   └── ...
-│   │   │   ├── hooks/
-│   │   │   │   ├── useWorkspaces.ts
-│   │   │   │   └── useWorkspaces.test.ts
-│   │   │   └── api/       # 抽象化レイヤー
-│   │   │       └── workspace.ts
-│   │   ├── index.html
-│   │   └── main.tsx
-│   │
-│   └── test/              # テストユーティリティ
-│       ├── setup.ts
-│       ├── fixtures/
-│       └── utils/
-│
-├── e2e/                   # E2Eテスト
-│   ├── helpers/
-│   │   └── electron.ts
-│   ├── workspace-launch.spec.ts
-│   └── project-crud.spec.ts
-│
-├── .github/
-│   ├── workflows/
-│   │   ├── ci.yml
-│   │   ├── factory-docs-refresh.yml
-│   │   ├── release.yml
-│   │   └── security.yml
-│   └── ISSUE_TEMPLATE/
-│
-├── .husky/                # Git hooks
-├── dist/                  # ビルド成果物
-├── resources/             # アイコン等
-│
-├── package.json
-├── tsconfig.json
-├── vitest.config.ts
-├── playwright.config.ts
-├── electron.vite.config.ts
-├── tailwind.config.js
-├── .eslintrc.json
-├── .prettierrc
-├── .commitlintrc.json
-└── README.md
-```
+
+ビルド・Lint・Format・Vitestは `vite.config.ts`、PostCSSは `postcss.config.js`、E2Eは `tests/e2e/playwright.config.ts` に設定する。旧 `electron.vite.config.ts` / `vitest.config.ts` / ESLint / Prettier設定を新たに作らない。
 
 ---
 
-## パッケージ一覧
+## パッケージの役割
 
-### dependencies
+版は2026-12-14の `package.json` に記載された指定値。実際に解決された版は `package-lock.json` を参照する。
 
-```json
-{
-  "react": "^18.2.0",
-  "react-dom": "^18.2.0",
-  "electron-log": "^5.2.0",
-  "@sentry/electron": "^4.17.0",
-  "yaml": "^2.3.0",
-  "zod": "^3.22.0"
-}
-```
+| 役割 | パッケージ・指定版 |
+| ---- | ----------------- |
+| UI部品・スタイル | `@heroui/react` ^3.2.9、`@heroui/styles` ^3.2.7 |
+| アニメーション・アイコン | `framer-motion` ^15.0.2、`lucide-react` ^1.90.0 |
+| クラス名の合成 | `clsx` ^2.1.1、`tailwind-merge` ^3.7.3（後者はdevDependency） |
+| YAMLの読み書き | `js-yaml` ^5.5.0。`yaml` パッケージではない |
+| 実行時バリデーション | `zod` ^4.6.7 |
+| 環境変数 | `dotenv` ^18.0.10 |
+| ロギング・監視 | `electron-log` ^5.4.4、`@sentry/electron` ^8.4.0 |
+| アプリ更新用ライブラリ | `electron-updater` ^6.8.12。依存の存在だけでは自動更新運用を意味しない |
+| Electronビルド統合 | `vite-plugin-electron` ^1.2.0、`vite-plugin-electron-renderer` ^1.0.0 |
+| Reactビルド統合 | `@vitejs/plugin-react` ^6.3.0 |
+| CSS変換 | `@tailwindcss/postcss` ^4.3.5、`postcss` ^8.5.33。`@tailwindcss/vite` ではなくPostCSS経由 |
+| Node.js型定義 | `@types/node` ^24.19.2。開発用Node.jsではなくElectron内蔵Node.jsに合わせる |
+| テスト | `vitest` / `@vitest/coverage-v8` 5.1.2、`jsdom` ^31.0.1、React Testing Library、Playwright |
 
-### devDependencies
-
-```json
-{
-  "electron": "^45.4.1",
-  "electron-builder": "^24.0.0",
-  "vite": "^5.0.0",
-  "@vitejs/plugin-react": "^4.2.0",
-
-  "typescript": "^7.0.2",
-  "@types/node": "^24.19.2",
-  "@types/react": "^18.2.0",
-  "@types/react-dom": "^18.2.0",
-
-  "vitest": "^1.2.0",
-  "@vitest/ui": "^1.2.0",
-  "@vitest/coverage-v8": "^1.2.0",
-  "@testing-library/react": "^14.1.0",
-  "@testing-library/jest-dom": "^6.1.0",
-  "@testing-library/user-event": "^14.5.0",
-  "happy-dom": "^12.10.0",
-
-  "@playwright/test": "^1.40.0",
-
-  "eslint": "^8.56.0",
-  "@typescript-eslint/eslint-plugin": "^6.18.0",
-  "@typescript-eslint/parser": "^6.18.0",
-  "eslint-plugin-react": "^7.33.0",
-  "eslint-plugin-react-hooks": "^4.6.0",
-  "eslint-config-prettier": "^9.1.0",
-  "prettier": "^3.1.0",
-
-  "husky": "^8.0.0",
-  "lint-staged": "^15.2.0",
-  "@commitlint/cli": "^18.4.0",
-  "@commitlint/config-conventional": "^18.4.0",
-  "commitizen": "^4.3.0",
-  "cz-conventional-changelog": "^3.3.0",
-  "standard-version": "^9.5.0",
-
-  "snyk": "^1.1200.0",
-  "typedoc": "^0.25.0",
-
-  "tailwindcss": "^3.4.0",
-  "autoprefixer": "^10.4.0",
-  "postcss": "^8.4.0"
-}
-```
+`vite` は `npm:@voidzero-dev/vite-plus-core@8.4.2000` へのalias。`overrides` でもViteとVitestを揃える。独立した旧Vite / Vitestの導入例を使わない。
 
 ---
 
-## npm scripts
+## 開発コマンド
 
-```json
-{
-  "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "preview": "electron-vite preview",
-
-    "lint": "eslint src e2e --ext .ts,.tsx",
-    "lint:fix": "eslint src e2e --ext .ts,.tsx --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx,json}\" \"e2e/**/*.{ts,tsx}\"",
-    "type-check": "tsc --noEmit",
-
-    "test": "vitest",
-    "test:ui": "vitest --ui",
-    "test:watch": "vitest --watch",
-    "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui",
-    "test:all": "npm run test:coverage && npm run test:e2e",
-
-    "commit": "cz",
-    "release": "standard-version",
-
-    "package": "npm run build && electron-builder --mac --arm64",
-    "package:all": "npm run build && electron-builder --mac --arm64 --x64",
-
-    "docs": "typedoc",
-
-    "prepare": "husky install"
-  }
-}
-```
+タスクの入口は `mise.toml`、npmへの委譲は `package.json` に置く。セットアップ、検証、Git操作の標準手順とコマンド一覧は[開発ワークフロー](../development/workflow.md)を参照する。
 
 ---
 
 ## 対応OS・アーキテクチャ
+
+以下はPhase別の対応計画。CIで常時検証しているビルド対象はmacOSのみ。
 
 | OS              | Phase 1 | Phase 2 | Phase 3 |
 | --------------- | ------- | ------- | ------- |
@@ -702,18 +320,9 @@ agirity/
 
 ---
 
-## 無料サービス枠
+## サービス利用枠
 
-| サービス           | 無料枠          | Phase 1で十分? |
-| ------------------ | --------------- | -------------- |
-| **GitHub Actions** | 2,000分/月      | ✅             |
-| **Dependabot**     | 無制限          | ✅             |
-| **Snyk**           | 200スキャン/月  | ✅             |
-| **SonarCloud**     | Public無料      | ✅             |
-| **Codecov**        | Public無料      | ✅             |
-| **Sentry**         | 5,000 events/月 | ✅             |
-
-**→ Phase 1は完全無料で運用可能!**
+GitHub Actions、Dependabot、Sentryなどの利用枠・課金条件は各サービスの契約と設定で確認する。初期計画時の無料枠を現行の保証とはしない。
 
 ---
 
@@ -733,41 +342,20 @@ agirity/
 
 ### 機密情報管理
 
-1. **環境変数**: `.env` ファイル (Gitignore)
-2. **キーチェーン**: macOS Keychain / Windows Credential Manager
-3. **暗号化**: 機密情報は暗号化して保存
+Mainでは `dotenv/config` を読み込む。Sentry DSNは環境変数で受け取り、ログやワークスペースYAMLに秘密情報を保存しない。Rendererの `VITE_*` はビルドへ埋め込まれるため、秘密情報の保管先にはしない。
 
-### ファイルパーミッション
+初期設計ではKeychain / Credential Managerや暗号化を候補としていたが、現行実装済みの機能としては扱わない。
 
-```bash
-~/.agirity/
-├── projects.yaml (600: ユーザーのみ読み書き)
-└── logs/ (700: ユーザーのみアクセス)
-```
+### 保存先とパーミッション
+
+ワークスペースは既定で `~/.agirity/workspaces.yaml` に保存し、`AGIRITY_CONFIG_DIR` で保存ディレクトリを上書きできる。`ConfigService` / `FileSystemAdapter` は `mkdir` / `writeFile` で明示的なmodeを設定していないため、初期案の600 / 700を実装上の保証とはしない。実際の権限はOS・umaskに依存する。
 
 ---
 
 ## 開発ワークフロー
 
-```
-1. Issue作成
-   ↓
-2. ブランチ作成 (feature/*)
-   ↓
-3. テストファースト開発
-   ↓
-4. コミット (Commitizen)
-   ↓
-5. Push → PR作成
-   ↓
-6. CI自動実行
-   ↓
-7. レビュー → マージ
-   ↓
-8. リリース (自動)
-```
+セットアップから検証、必要時の `@droid` レビュー、承認後のGit操作までの現行手順は[開発ワークフロー](../development/workflow.md)に集約する。自動レビュー・自動リリースを前提にしない。
 
 ---
 
-_このドキュメントは技術の進化に伴って更新されます。_
-_最終更新: 2026-12-07_
+_最終更新: 2026-12-14_

@@ -61,12 +61,12 @@ graph LR
 | --------------------- | ------------------- | ------------------------------------ |
 | `window.launcherApi`  | `launchItem(item)`  | `LaunchResult`                       |
 | `window.launcherApi`  | `getItemIcon(item)` | `IconResult`                         |
-| `window.workspaceApi` | `load()`            | `WorkspaceResult<Workspace[]>`       |
-| `window.workspaceApi` | `get(id)`           | `WorkspaceResult<Workspace \| null>` |
-| `window.workspaceApi` | `save(workspace)`   | `WorkspaceResult<void>`              |
-| `window.workspaceApi` | `delete(id)`        | `WorkspaceResult<boolean>`           |
+| `window.workspaceApi` | `load()`            | `WorkspaceResult`（data: `Workspace[]`） |
+| `window.workspaceApi` | `get(id)`           | `WorkspaceResult`（data: `Workspace \| null`） |
+| `window.workspaceApi` | `save(workspace)`   | `WorkspaceResult`（data なし） |
+| `window.workspaceApi` | `delete(id)`        | `WorkspaceResult`（data: `boolean`） |
 
-入力は両側でZodにより検証されます。レンダラー側はUXフィードバックのため、メインプロセス側はセキュリティのためです。
+メインの IPC ハンドラーが入力を、レンダラーの API ラッパーが結果ラッパーを Zod で検証します。`WorkspaceResult` はジェネリック型ではなく、共有スキーマの `data` は柔軟な値を許すため、返却されたワークスペース全体の再検証までは行いません。
 
 ## データフロー：ワークスペース起動
 
@@ -99,11 +99,11 @@ sequenceDiagram
 
 ## データ保存
 
-ワークスペースはYAML形式で `~/.agirity/workspaces.yaml` に保存され、`schemaVersion` フィールドを含みます。書き込み時には必ず `workspaces.yaml.bak` にバックアップが作成されます。`ConfigService` が設定ディレクトリパスを管理し、環境変数 `AGIRITY_CONFIG_DIR` による上書きに対応しています。
+ワークスペースはYAML形式で `~/.agirity/workspaces.yaml` に保存され、`schemaVersion` フィールドを含みます。`ProjectService` は直接書き込み、自動バックアップは作成しません。`ConfigService` が設定ディレクトリパスを管理し、環境変数 `AGIRITY_CONFIG_DIR` による上書きに対応しています。
 
 ## UIアーキテクチャ
 
-レンダラーはHeroUI v2.8+コンポーネントを使用し、ダークモードのみのテーマを適用しています。レイアウト構成：
+レンダラーはHeroUI 3コンポーネントを使用し、ダークモードのみのテーマを適用しています。レイアウト構成：
 
 - **AppShell** (`src/renderer/components/layout/AppShell.tsx`) — 最上位のflexコンテナ
 - **AppHeader** (`src/renderer/components/layout/AppHeader.tsx`) — ロゴ、ワークスペーススイッチャー、起動ボタン、設定メニューを備えた44px固定ヘッダー

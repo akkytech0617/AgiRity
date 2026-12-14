@@ -10,7 +10,7 @@ Accepted
 
 ## Last updated
 
-2026-12-07
+2026-12-14
 
 ## Context
 
@@ -20,6 +20,8 @@ Accepted
 
 2026-12-07の更新では、AKK-176・AKK-179・AKK-181に基づき、Node.js・Electron・TypeScriptの現行方針を反映した。その他のライブラリの判断は原決定日（2025-12-26）の記録として残し、今回の更新では再選定しない。
 
+2026-12-14の確認では、現行節のElectron指定版と分割後のtsconfig構成を修正した。第2〜7節の原決定は変更しない。
+
 ## Decision
 
 ### 1. Node.js・Electron・TypeScriptの現行方針
@@ -27,10 +29,10 @@ Accepted
 | 用途                 | 採用方針                                         | 設定                                    |
 | -------------------- | ------------------------------------------------ | --------------------------------------- |
 | 開発用Node.js        | Node.js 26系（AKK-181）                          | `mise.toml`: `node = "26"`              |
-| 配布アプリの実行環境 | Electron 45系に内蔵されたNode.js 24系（AKK-176） | `package.json`: `electron: ^45.4.1`     |
+| 配布アプリの実行環境 | Electron 45系に内蔵されたNode.js 24系（AKK-176） | `package.json`: `electron: ^45.7.0`     |
 | Node.jsの型定義      | 実行環境に合わせて`@types/node` 24系             | `package.json`: `@types/node: ^24.19.2` |
 | TypeScript           | 7系                                              | `package.json`: `typescript: ^7.0.2`    |
-| ECMAScriptの設定     | `target` / `lib`はES2025（AKK-179）              | `tsconfig.json`、`tsconfig.node.json`   |
+| ECMAScriptの設定     | `target` / `lib`はES2025（AKK-179）              | `tsconfig.app.json`、`tsconfig.node.json` |
 
 **理由:**
 
@@ -38,11 +40,13 @@ Accepted
 
 `@types/node`はElectron内蔵Node.jsのメジャーバージョンに合わせる。26系の型定義を採用すると、Node.js 24系では利用できないAPIが型チェックを通るおそれがあるため、24系を使用する。型定義と実行環境のパッチ番号を一致させる必要はない。ただし、個々のAPIが内蔵Node.jsで利用できるかは別途確認する。
 
-TypeScript 7系では`target`をES2025とし、`lib`もES2025を基準とする。`tsconfig.json`の`lib`は`["ES2025", "DOM", "DOM.Iterable"]`、これを継承する`tsconfig.node.json`は`["ES2025"]`で上書きする。`lib`は型定義を提供する設定であり、実行環境にAPIやpolyfillを追加するものではない。使用するAPIの対応状況はElectron内蔵Node.jsやChromiumで確認する。
+TypeScript 7系では`target`をES2025とし、`lib`もES2025を基準とする。`tsconfig.json`は`files: []`と2つのproject referencesを持つ入口で、コンパイラー設定は置かない。`tsconfig.app.json`の`lib`は`["ES2025", "DOM", "DOM.Iterable"]`、これを継承する`tsconfig.node.json`は`["ES2025"]`で上書きする。`lib`は型定義を提供する設定であり、実行環境にAPIやpolyfillを追加するものではない。使用するAPIの対応状況はElectron内蔵Node.jsやChromiumで確認する。
+
+`npm run type-check`は`tsconfig.app.json`と`tsconfig.node.json`を個別に検査する。Vite+・Oxlintを含む標準の検証手順は[開発ワークフロー](../development/workflow.md)を参照する。
 
 **参考:**
 
-- `mise.toml`、`package.json`、`tsconfig.json`、`tsconfig.node.json`
+- `mise.toml`、`package.json`、`tsconfig.json`、`tsconfig.app.json`、`tsconfig.node.json`
 - [Electron Releases](https://www.electronjs.org/docs/latest/tutorial/electron-timelines)
 - [TypeScript: lib](https://www.typescriptlang.org/tsconfig/lib.html)
 
@@ -192,7 +196,7 @@ npmの"Latest"タグが6.6.2を指しているが、実際には6.7.3の方が�
 
 ## Consequences
 
-### 現行方針の影響（2026-12-07）
+### 現行方針の影響（2026-12-14）
 
 - 開発用Node.js 26系と配布アプリのNode.js 24系を区別し、型定義は実行環境のメジャーに合わせる。
 - 開発環境で動作するAPIでも、配布アプリで使う前に内蔵ランタイムでの対応確認が必要になる。

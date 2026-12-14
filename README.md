@@ -15,11 +15,13 @@ AgiRity is a workspace management tool that lets you define workspaces for each 
 
 ## Features
 
-- **Workspace Management** - Create, edit, and delete workspaces
+- **Workspace Management** - Create, edit, and save workspaces locally as YAML
 - **App Management** - Centrally manage apps per workspace
-- **Batch App Launching** - Launch multiple apps with specified order and delays
-- **Multiple URL Opening** - Open multiple URLs in your browser simultaneously
-- **Folder-specific Launch** - Open VS Code and other apps with a specific project folder
+- **Batch App Launching** - Launch items in workspace order, or launch a saved preset
+- **Multiple URL Opening** - Open multiple URLs in your default browser
+- **Folder Opening** - Open folders with the OS default application
+
+Workspace deletion is available through the backend API, but not the current UI. `waitTime` and `dependsOn` are stored settings only; delays and dependency-aware launching are not implemented. App-specific folder arguments need verification; see [Supported apps](docs/implementation/supported_apps.md).
 
 ## Quick Start
 
@@ -29,11 +31,14 @@ AgiRity is a workspace management tool that lets you define workspaces for each 
 
 To try the development version:
 
+Install and activate [mise](https://mise.jdx.dev/getting-started.html) in your shell first. The project pins Node.js 26 in `mise.toml`.
+
 ```bash
 git clone https://github.com/akkytech0617/AgiRity.git
 cd AgiRity
-npm install
-npm run dev
+mise install
+npm ci
+mise run dev
 ```
 
 ### Basic Usage
@@ -44,14 +49,19 @@ npm run dev
 
 ## Development
 
-### Setup
+### Checks and tests
 
 ```bash
-npm install
-npm run dev
+mise run check       # Lint, format, and type checks
+mise run test        # Unit tests
+mise run e2e         # Dev-mode E2E subset
+mise run test-e2e    # Full Electron E2E suite (GUI required)
+mise run ci          # Checks, unit tests, dev-mode E2E, build, then clean
 ```
 
-For detailed development guides, see [docs/development/](docs/development/).
+`npm ci` runs the Vite+ setup through `prepare`. Git hooks require mise on PATH: pre-commit runs `check`; pre-push runs `test` and the full `test-e2e` suite.
+
+GitHub CI currently runs checks, coverage, and a macOS build; its E2E job is disabled. Tag-triggered release processing is disabled too, with manual dispatch as an exception. See the [Development workflow](docs/development/workflow.md) for setup, security checks, and review/release policy.
 
 ## Roadmap
 
@@ -68,7 +78,7 @@ For details, see [Requirements Document](docs/product/01_requirment.md).
 - [Requirements](docs/product/01_requirment.md)
 - [Architecture](docs/design/architecture.md)
 - [Testing Strategy](docs/implementation/testing_strategy.md)
-- [Development Guide](docs/development/)
+- [Development workflow](docs/development/workflow.md)
 
 ## Contributing
 

@@ -32,7 +32,7 @@ AgiRityコードベースとドキュメントで使用される用語。
 | `WorkspacePreset` | `{ name, description?, itemNames: string[] }` — アイテムを名前で参照。                                                 |
 | `Workspace`       | `{ id (UUID), name, description?, items[], presets?, tags?, createdAt, updatedAt }`                                    |
 | `LaunchResult`    | `{ success: boolean, error?: string }` — 全IPC起動呼び出しの戻り値。                                                   |
-| `WorkspaceResult` | `{ success: boolean, data?: T, error?: string }` — 汎用IPC結果ラッパー。                                               |
+| `WorkspaceResult` | `{ success: boolean, data?: Workspace \| Workspace[] \| null \| boolean, error?: string }` — IPC結果ラッパー。 |
 | `IconResult`      | `{ success: boolean, data?: string (base64 PNGまたはフォールバック名), error?: string }`                               |
 
 ## ファイルパス
@@ -41,14 +41,15 @@ AgiRityコードベースとドキュメントで使用される用語。
 | -------------------------------- | ------------------------------------------------------------- |
 | `~/.agirity/`                    | 設定ディレクトリ（`AGIRITY_CONFIG_DIR` 環境変数で上書き可能） |
 | `~/.agirity/workspaces.yaml`     | 全ワークスペース定義                                          |
-| `~/.agirity/workspaces.yaml.bak` | 書き込み前に作成されるバックアップ                            |
-| `~/.agirity/logs/main.log`       | メインプロセスログファイル                                    |
+| electron-log の既定ログディレクトリ内の `main.log` | メインプロセスログ。設定データのディレクトリとは独立 |
+
+現在の `ProjectService` は YAML に直接書き込み、自動バックアップ（`.bak`）は作成しません。
 
 ## 外部ツール
 
 | 用語         | 定義                                                                                                      |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
-| **Just**     | コマンドランナー（リポジトリルートの `Justfile`）。全ビルド/テスト/リントコマンドはJustレシピ経由。       |
+| **mise**     | `mise.toml` で Node.js 26 と開発タスクを管理。現行のコマンド入口は `mise run <task>`。 |
 | **Vite+**    | ビルド、テスト、Oxlint、Oxfmt をまとめた CLI（`vp`）。Git hooks は `mise run check` / `mise run test` / `mise run test-e2e` を呼ぶ。 |
-| **Snyk**     | 手動・任意の依存関係スキャン（SCA）と静的コード解析（SAST）。必須 CI/Git hooks からは実行しない。         |
+| **Snyk**     | 開発依存に残存。削除は様子見中で、現行の実行手順には含めない。 |
 | **Sentry**   | エラー監視と構造化ロギング。`SENTRY_DSN` が未設定なら自動的に無効化。                                     |

@@ -1,3 +1,5 @@
+> 注記: この文書は当時の記録であり、現行の手順ではありません。SonarCloud は CI から撤去済みです。現在の手順は[開発ワークフロー](../docs/development/workflow.md)を参照してください。
+
 # SonarCloud Quality Gate Coverage 条件削除計画
 
 **目的**: MVP 段階での現実的なテストカバレッジ基準に調整

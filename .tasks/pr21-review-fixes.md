@@ -1,3 +1,5 @@
+> 注記: この文書は当時の記録であり、現行の手順ではありません。SonarCloud は CI から撤去済みです。現在の手順は[開発ワークフロー](../docs/development/workflow.md)を参照してください。
+
 # PR #21 レビュー指摘対応プラン
 
 **対応対象**: SonarCloud 8件 + CodeRabbit 18件 = **合計26件**

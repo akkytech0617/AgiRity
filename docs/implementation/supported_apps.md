@@ -4,6 +4,19 @@
 
 AgiRityのLauncherServiceで動作確認済みのアプリと、その動作パターンを記録する。
 
+### 現在の起動方式（2026-12-14 時点のコード確認）
+
+下表の「確認日」は、主に `open -a` / `open URL` を手動で確認した記録です。現在の `LauncherService` は以下の方式で起動するため、表の結果がそのまま当てはまるとは限りません。
+
+| アイテム | 現在の実装 | 注意点 |
+| --- | --- | --- |
+| `app`（folderなし） | Electron `shell.openPath(path)` | `.app` をOS経由で開く |
+| `app`（folderあり） | `spawn(path, [folder])`（shellなし） | `open -a` ではない。`.app` バンドルのパスを直接 spawn した場合の動作は未検証 |
+| `folder` | Electron `shell.openPath(path)` | OSの既定アプリ（macOSではFinder）で開く |
+| `browser` | Electron `shell.openExternal(url)` | デフォルトブラウザで開く。`http:` / `https:` / `mailto:` のみ許可 |
+
+シングルトン判定、新規ウィンドウの強制、`waitTime` による待機、`dependsOn` による順序制御は未実装です。
+
 ## 動作パターン分類
 
 | パターン               | 説明                                           | `open -a App folder`の動作 |
@@ -86,6 +99,7 @@ AgiRityのLauncherServiceで動作確認済みのアプリと、その動作パ�
 
 - **ターミナル系アプリ**: `open -a`ではフォルダでcdされない。AppleScript対応が必要（AKK-93）
 - **特殊引数が必要なアプリ**: 個別対応またはカスタムコマンド機能で対応予定
+- **フォルダ指定でのアプリ起動**: 現在の実装は `open -a` を使わないため、パターンAのアプリも現行実装で再確認が必要
 
 ---
 

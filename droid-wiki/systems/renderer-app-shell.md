@@ -40,7 +40,6 @@ src/renderer/
 │   └── workspaceDataSource.ts  # データ層（モック/リアル切替）
 ├── mocks/
 │   └── workspaces.ts         # モックデータ
-├── hooks/                    # カスタムフック
 ├── lib/
 │   ├── logger.ts             # レンダラーロガー
 │   ├── perf.ts               # レンダラーパフォーマンス計測
@@ -91,7 +90,7 @@ graph TD
     MP --> PC[PresetChips]
 ```
 
-ワークスペースが0件の場合の `EmptyWorkspacePanel` は `home` / `workspace` ビューでのみ表示されます。`workspace-editor`・`settings`・`tools`・`mcp` ビューには0件でも遷移できます。`MainPanel` の編集ボタン（`onEditWorkspace`）から既存ワークスペースの `workspace-editor` ビューへ遷移します。
+ワークスペースが0件の場合の `EmptyWorkspacePanel` は `home` / `workspace` ビューでのみ表示されます。`workspace-editor` と `settings` は0件でも使用できます。`tools` / `mcp` はビュー定義が残っていますが、現在のヘッダーメニューには入口がありません。`MainPanel` の編集ボタン（`onEditWorkspace`）から既存ワークスペースの `workspace-editor` ビューへ遷移します。
 
 ## 起動フロー
 

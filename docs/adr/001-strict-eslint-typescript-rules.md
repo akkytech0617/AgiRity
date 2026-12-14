@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Superseded in tooling by [ADR-006: Vite+ toolchain](./006-vite-plus-toolchain.md)
+
+型安全性と厳格な静的チェックを重視する意図は維持する。以下は2025-12-17のESLint採用時の記録であり、現在のルール一覧ではない。現行は `vite.config.ts` のOxlint設定（type-aware / type-check有効）を正とし、当時の `strictTypeChecked` / `stylisticTypeChecked` がそのまま全て適用されるとは扱わない。チェック手順は[開発ワークフロー](../development/workflow.md)を参照する。
 
 ## Date
 
@@ -88,4 +90,5 @@ ESLintに`typescript-eslint`の厳格なルールセットを導入し、全て�
 ## References
 
 - [typescript-eslint Strict Type-Checked Config](https://typescript-eslint.io/users/configs#strict-type-checked)
-- [ESLint Configuration](../../../eslint.config.mjs)
+- [Current toolchain: ADR-006](./006-vite-plus-toolchain.md)
+- [Current lint configuration](../../vite.config.ts)
