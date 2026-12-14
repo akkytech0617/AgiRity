@@ -108,7 +108,7 @@ tests/
 - **ツール**: PlaywrightのElectron API（現行フィクスチャはelectron-playwright-helpersを使用しない）
 - **タイミング**:
   - ローカル: `npm run test:smoke` (手動)
-  - pre-push: Unitと全E2E
+  - pre-push: Unitとdev-mode E2Eのみ
   - GitHub CI: ジョブは定義済みだが `enable_e2e: "false"` で無効
 - **実装状況**:
   - ✅ Smoke Test実装（6テストケース）
@@ -400,7 +400,7 @@ it('should reject disallowed protocols', async () => {
 | 経路 | Unit | E2E | ビルド |
 | ---- | ---- | --- | ------ |
 | pre-commit | なし | なし | なし（`mise run check` のみ） |
-| pre-push | 全体 | 全体（`test-e2e`） | E2E用prebuild |
+| pre-push | 全体 | dev-modeのみ（`e2e`） | E2E用prebuild |
 | ローカル `mise run ci` | 全体 | dev-modeのみ | パッケージングあり、前後にclean |
 | GitHub CI | coverage付き | 無効 | macOSの `build-ci`（パッケージングなし） |
 | Release手動dispatch | 全体 | なし | パッケージングあり |

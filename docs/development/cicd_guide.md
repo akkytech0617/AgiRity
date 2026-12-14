@@ -58,7 +58,7 @@ mise run test-e2e      # tests/e2e/playwright.config.ts で tests/e2e/ 配下の
 Playwright は 1 worker、並列実行なし、retry 2 回です。
 「E2E 全体」は配布パッケージの検証完了を意味しません。
 
-`mise run ci` は dev-mode のみなので、pre-push の E2E 全体とは異なります。
+`mise run ci` と pre-push はどちらも dev-mode のみで、E2E 全体（`mise run test-e2e`）は含みません。
 Electron の GUI が必要なため、ローカルは macOS の GUI セッションを前提に検証してください。
 `ci` はビルド成果物を消すため、成果物の保存や他のビルド処理と同時に実行しないでください。
 
@@ -77,7 +77,7 @@ mise run check
 
 ```sh
 mise run test
-mise run test-e2e
+mise run e2e
 ```
 
 両方とも `set -eu` で失敗時に止まり、実行前に `mise` の PATH を確認します。

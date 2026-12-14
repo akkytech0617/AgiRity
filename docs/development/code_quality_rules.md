@@ -168,7 +168,7 @@ jsdom、`tests/unit/setup.ts`、`mockReset: true` で実行します。
 
 現行 `vite.config.ts` に coverage thresholds は定義されていません。
 テスト戦略上の目標値と、CI が機械的に強制する閾値を混同しないでください。
-E2E は CI では無効です。ローカル `ci` の dev-mode 検証だけで pre-push の E2E 全体を代替しません。
+E2E は CI では無効です。ローカル `ci` と pre-push はどちらも dev-mode のみで、E2E 全体（`mise run test-e2e`）の検証にはなりません。
 
 ## 6. セキュリティ検査の扱い
 
