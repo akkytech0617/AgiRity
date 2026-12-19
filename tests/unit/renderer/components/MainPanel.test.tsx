@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { Workspace } from '@/shared/types';
 
@@ -60,5 +61,42 @@ describe('MainPanel', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Launch Docs' })).toBeDisabled();
+  });
+
+  it('filters items when selecting a preset and launches the selected item', async () => {
+    const user = userEvent.setup();
+    const onLaunchItem = vi.fn();
+    const browser = { type: 'browser' as const, name: 'Browser', urls: ['https://example.com'] };
+    const withPresets: Workspace = {
+      ...workspace,
+      items: [...workspace.items, browser],
+      presets: [{ name: 'Browse', itemNames: ['Browser'] }],
+    };
+    function Panel() {
+      const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
+      return (
+        <MainPanel
+          workspace={withPresets}
+          selectedPreset={selectedPreset}
+          onSelectPreset={setSelectedPreset}
+          onLaunchItem={onLaunchItem}
+        />
+      );
+    }
+    render(<Panel />);
+
+    expect(screen.getByRole('button', { name: 'Launch Docs' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Browse' }));
+
+    expect(screen.getByRole('button', { name: 'Browse' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Launch Docs' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Launch Browser' }));
+    expect(onLaunchItem).toHaveBeenCalledExactlyOnceWith(browser);
+  });
+
+  it('shows all items when the selected preset is unavailable', () => {
+    render(<MainPanel workspace={workspace} selectedPreset="Missing" onSelectPreset={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Launch Docs' })).toBeInTheDocument();
   });
 });

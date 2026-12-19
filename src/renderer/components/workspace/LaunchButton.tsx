@@ -1,6 +1,4 @@
-import { Button } from '@heroui/react/button';
-import { Spinner } from '@heroui/react/spinner';
-import { Check, Play } from 'lucide-react';
+import { Check, Loader2, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface LaunchButtonProps {
@@ -35,16 +33,19 @@ export function LaunchButton({ onLaunch, isLaunching, disabled }: Readonly<Launc
   const showCompleted = !isLaunching && isCompleted;
 
   return (
-    <Button
-      variant={showCompleted ? 'outline' : 'primary'}
-      size="sm"
-      isDisabled={disabled || isLaunching || showCompleted}
-      onPress={onLaunch}
-      className="gap-1.5 font-medium"
+    <button
+      type="button"
+      disabled={disabled || isLaunching || showCompleted}
+      onClick={onLaunch}
+      className={`flex items-center gap-1 rounded-ctl px-3 py-2 text-body font-medium disabled:cursor-not-allowed disabled:opacity-60 ${
+        showCompleted
+          ? 'border border-line text-text-1'
+          : 'bg-accent text-chrome hover:bg-accent-hover'
+      }`}
     >
       {isLaunching && (
         <>
-          <Spinner size="sm" />
+          <Loader2 className="h-4 w-4 animate-spin" />
           <span>Launching</span>
         </>
       )}
@@ -56,10 +57,10 @@ export function LaunchButton({ onLaunch, isLaunching, disabled }: Readonly<Launc
       )}
       {showCompleted && (
         <>
-          <Check className="w-3.5 h-3.5 text-success" />
+          <Check className="w-4 h-4 text-ok" />
           <span>Done</span>
         </>
       )}
-    </Button>
+    </button>
   );
 }

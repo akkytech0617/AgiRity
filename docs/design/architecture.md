@@ -39,7 +39,7 @@ graph TD
 
 ### 2.1 Renderer Process (Frontend)
 
-- **Tech Stack**: React 19, TypeScript 7, Tailwind CSS 4, HeroUI 3, Vite+
+- **Tech Stack**: React 19、HTML、TypeScript 7、Tailwind CSS 4、Lucide、Vite+。デザイントークンは `src/renderer/index.css` の `@theme` で定義。
 - **Role**: Presentation layer only. No direct file system access or shell execution.
 - **State Management**: React Hooks in `App.tsx` and components.
 - **Data Access**: `workspaceDataSource` uses IPC-backed YAML persistence by default. `VITE_USE_MOCK_DATA=true` explicitly enables in-memory mock workspaces.

@@ -156,7 +156,7 @@ function App() {
 
   const renderMainContent = () => {
     if (loading) {
-      return <div className="p-8 text-center text-gray-500">Loading...</div>;
+      return <div className="p-8 text-center text-text-2">Loading...</div>;
     }
 
     if (
@@ -171,7 +171,7 @@ function App() {
         return renderWorkspaceList();
       case 'workspace':
         if (!selectedWorkspace) {
-          return <div className="p-8 text-center text-gray-500">Workspace not found</div>;
+          return <div className="p-8 text-center text-text-2">Workspace not found</div>;
         }
         return (
           <MainPanel
@@ -208,7 +208,7 @@ function App() {
           />
         );
       default:
-        return <div className="p-8 text-center text-gray-500">View not found</div>;
+        return <div className="p-8 text-center text-text-2">View not found</div>;
     }
   };
 

@@ -53,8 +53,7 @@ describe('AppHeader', () => {
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '')
       .filter((name) => name !== '');
-    // The workspace switcher trigger nests a role="button" element inside the dropdown button.
-    expect([...new Set(names)]).toEqual(['Test Workspace 1', 'Launch →', 'More options']);
+    expect(names).toEqual(['Test Workspace 1', 'Launch →', 'More options']);
   });
 
   it('calls onLaunch when LaunchButton is clicked', async () => {
@@ -64,5 +63,40 @@ describe('AppHeader', () => {
 
     await user.click(screen.getByText('Launch →'));
     expect(onLaunch).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens settings with the keyboard and restores focus after Escape', async () => {
+    const user = userEvent.setup();
+    const onOpenSettings = vi.fn();
+    render(<AppHeader {...defaultProps} onOpenSettings={onOpenSettings} />);
+    const trigger = screen.getByRole('button', { name: 'More options' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu', { name: 'More options' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.click(trigger);
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    expect(onOpenSettings).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('switches between menus and closes on an outside click', async () => {
+    const user = userEvent.setup();
+    render(<AppHeader {...defaultProps} />);
+    const workspace = screen.getByRole('button', { name: 'Test Workspace 1' });
+    const more = screen.getByRole('button', { name: 'More options' });
+    await user.click(workspace);
+    expect(workspace).toHaveAttribute('aria-expanded', 'true');
+    await user.click(more);
+    expect(workspace).toHaveAttribute('aria-expanded', 'false');
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    await user.click(screen.getByText('A'));
+    expect(more).toHaveAttribute('aria-expanded', 'false');
   });
 });

@@ -1,4 +1,3 @@
-import { Chip } from '@heroui/react/chip';
 import type { WorkspacePreset } from '@/shared/types';
 
 interface PresetChipsProps {
@@ -13,17 +12,18 @@ export function PresetChips({ presets, selectedPreset, onSelect }: Readonly<Pres
       {presets.map((preset) => {
         const isSelected = selectedPreset === preset.name;
         return (
-          <button key={preset.name} type="button" onClick={() => onSelect(preset.name)}>
-            <Chip
-              variant={isSelected ? 'primary' : 'tertiary'}
-              className={
-                isSelected
-                  ? 'cursor-pointer'
-                  : 'border border-border text-text-secondary cursor-pointer hover:border-primary hover:text-primary'
-              }
-            >
-              {preset.name}
-            </Chip>
+          <button
+            key={preset.name}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => onSelect(preset.name)}
+            className={`rounded-ctl px-3 py-1 text-sub ${
+              isSelected
+                ? 'bg-selected text-accent'
+                : 'border border-line text-text-2 hover:border-line-strong hover:text-accent'
+            }`}
+          >
+            <span>{preset.name}</span>
           </button>
         );
       })}

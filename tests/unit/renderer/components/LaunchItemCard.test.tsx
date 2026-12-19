@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { WorkspaceItem } from '@/shared/types';
@@ -70,5 +70,69 @@ describe('LaunchItemCard', () => {
     render(<LaunchItemCard item={item} index={0} />);
 
     expect(screen.getByRole('button', { name: 'Launch VS Code' })).toBeDisabled();
+  });
+
+  it('shows the fetched image and path, then falls back when the next icon is unavailable', async () => {
+    getItemIcon
+      .mockResolvedValueOnce({ success: true, data: 'encoded-icon' })
+      .mockResolvedValueOnce({ success: true, data: 'browser' });
+    const { rerender } = render(<LaunchItemCard item={item} index={0} onLaunch={vi.fn()} />);
+
+    expect(await screen.findByRole('img', { name: 'VS Code' })).toHaveAttribute(
+      'src',
+      'data:image/png;base64,encoded-icon'
+    );
+    expect(screen.getByText('/Applications/Code.app')).toBeInTheDocument();
+
+    const browser: WorkspaceItem = {
+      type: 'browser',
+      name: 'Web',
+      urls: ['https://example.com', 'https://example.org'],
+    };
+    rerender(<LaunchItemCard item={browser} index={1} onLaunch={vi.fn()} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText('https://example.com · https://example.org')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Launch Web' })).toBeEnabled();
+  });
+
+  it('keeps the item available when icon retrieval fails', async () => {
+    getItemIcon
+      .mockResolvedValueOnce({ success: true, data: 'encoded-icon' })
+      .mockRejectedValueOnce(new Error('Icon unavailable'));
+    const { rerender } = render(<LaunchItemCard item={item} index={0} onLaunch={vi.fn()} />);
+    await screen.findByRole('img', { name: 'VS Code' });
+
+    const nextItem: WorkspaceItem = { ...item, name: 'Editor' };
+    rerender(<LaunchItemCard item={nextItem} index={0} onLaunch={vi.fn()} />);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Launch Editor' })).toBeEnabled();
+  });
+
+  it('shows folder details and a wait duration', () => {
+    const folder: WorkspaceItem = {
+      type: 'folder',
+      name: 'Docs',
+      folder: '/tmp/docs',
+      waitTime: 5,
+    };
+    render(<LaunchItemCard item={folder} index={0} onLaunch={vi.fn()} />);
+
+    expect(screen.getByText('/tmp/docs')).toBeInTheDocument();
+    expect(screen.getByText('5s')).toBeInTheDocument();
+  });
+
+  it('shows the wait description when no other detail is available', () => {
+    const waitingItem: WorkspaceItem = { type: 'app', name: 'Delayed', waitTime: 3 };
+    render(<LaunchItemCard item={waitingItem} index={0} onLaunch={vi.fn()} />);
+
+    expect(screen.getByText('Wait 3s after launch')).toBeInTheDocument();
+    expect(screen.getByText('3s')).toBeInTheDocument();
   });
 });

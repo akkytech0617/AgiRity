@@ -13,13 +13,13 @@ const FALLBACK_ICON_NAMES = ['app', 'browser', 'folder', 'code'];
 const getFallbackIcon = (type: WorkspaceItem['type']) => {
   switch (type) {
     case 'app':
-      return <Monitor className="w-10 h-10 text-primary" />;
+      return <Monitor className="w-10 h-10 text-accent" />;
     case 'browser':
-      return <Globe className="w-10 h-10 text-success" />;
+      return <Globe className="w-10 h-10 text-ok" />;
     case 'folder':
-      return <Folder className="w-10 h-10 text-warning" />;
+      return <Folder className="w-10 h-10 text-warn" />;
     default:
-      return <Code className="w-10 h-10 text-text-secondary" />;
+      return <Code className="w-10 h-10 text-text-2" />;
   }
 };
 
@@ -97,10 +97,10 @@ export const ToolCard: FC<ToolCardProps> = ({ item, onLaunch }) => {
     <button
       onClick={handleClick}
       type="button"
-      className="w-[85px] h-[85px] bg-white rounded-card border border-border shadow-sm hover:shadow-md hover:border-primary-200 transition-all cursor-pointer group flex flex-col items-center justify-center p-1.5 relative"
+      className="w-[85px] h-[85px] bg-elevated rounded-tile border border-line shadow-sm hover:shadow-md hover:border-accent transition-all cursor-pointer group flex flex-col items-center justify-center p-1.5 relative"
     >
       {/* Tooltip - shown on hover */}
-      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 text-white text-xs rounded whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
+      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-toast text-text-1 text-sub rounded-ctl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
         {item.name}
       </div>
 
@@ -109,7 +109,7 @@ export const ToolCard: FC<ToolCardProps> = ({ item, onLaunch }) => {
 
       {/* App Name - Bottom */}
       <div className="w-full mt-1 flex items-center justify-center">
-        <p className="text-xs font-medium text-text-primary text-center w-full truncate px-1">
+        <p className="text-sub font-medium text-text-1 text-center w-full truncate px-1">
           {item.name}
         </p>
       </div>

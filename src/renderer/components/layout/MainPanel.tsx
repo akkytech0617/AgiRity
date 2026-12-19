@@ -1,5 +1,3 @@
-import { Button } from '@heroui/react/button';
-import { ScrollShadow } from '@heroui/react/scroll-shadow';
 import { Pencil } from 'lucide-react';
 import type { Workspace, WorkspaceItem } from '@/shared/types';
 import { LaunchItemCard } from '../workspace/LaunchItemCard';
@@ -42,22 +40,21 @@ export function MainPanel({
       {/* Workspace header */}
       <div className="px-4 pt-4 pb-3 flex items-start gap-2">
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-display font-bold text-text-primary">{workspace.name}</h1>
-          <p className="text-sm text-text-secondary mt-0.5">
+          <h1 className="text-title font-sans text-text-1">{workspace.name}</h1>
+          <p className="text-body text-text-2 mt-1">
             {workspace.items.length} items
             {workspace.description ? ` · ${workspace.description}` : ''}
           </p>
         </div>
         {onEditWorkspace && (
-          <Button
-            variant="ghost"
-            size="sm"
-            isIconOnly
+          <button
+            type="button"
             aria-label="Edit workspace"
-            onPress={() => onEditWorkspace(workspace.id)}
+            onClick={() => onEditWorkspace(workspace.id)}
+            className="flex h-[30px] w-[30px] items-center justify-center rounded-ctl text-text-2 hover:bg-hover"
           >
             <Pencil className="w-4 h-4" />
-          </Button>
+          </button>
         )}
       </div>
 
@@ -68,7 +65,7 @@ export function MainPanel({
 
       {/* Item list */}
       <div className="flex-1 min-h-0 px-4 pb-4">
-        <ScrollShadow className="h-full">
+        <div className="h-full overflow-y-auto">
           <div className="grid grid-cols-2 gap-2">
             {filteredItems.map((item, index) => (
               <LaunchItemCard
@@ -80,7 +77,7 @@ export function MainPanel({
               />
             ))}
           </div>
-        </ScrollShadow>
+        </div>
       </div>
     </div>
   );

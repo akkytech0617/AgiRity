@@ -260,7 +260,7 @@ src/
 ├── renderer/
 │   ├── App.tsx
 │   ├── index.tsx
-│   ├── index.css         # Tailwind v4 / HeroUI styles / @theme
+│   ├── index.css         # Tailwind v4 / @theme
 │   ├── components/
 │   ├── api/
 │   ├── data/
@@ -283,8 +283,8 @@ tests/
 
 | 役割 | パッケージ・指定版 |
 | ---- | ----------------- |
-| UI部品・スタイル | `@heroui/react` ^3.2.9、`@heroui/styles` ^3.2.7 |
-| アニメーション・アイコン | `framer-motion` ^15.0.2、`lucide-react` ^1.90.0 |
+| UI部品・スタイル | React + HTML、Tailwind CSS v4。デザイントークンは `src/renderer/index.css` の `@theme` で定義 |
+| アイコン | `lucide-react` ^1.90.0 |
 | クラス名の合成 | `clsx` ^2.1.1、`tailwind-merge` ^3.7.3（後者はdevDependency） |
 | YAMLの読み書き | `js-yaml` ^5.5.0。`yaml` パッケージではない |
 | 実行時バリデーション | `zod` ^4.6.7 |

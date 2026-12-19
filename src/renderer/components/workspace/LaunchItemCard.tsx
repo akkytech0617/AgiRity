@@ -1,4 +1,3 @@
-import { Card } from '@heroui/react/card';
 import { Code, Folder, Globe, Monitor } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { WorkspaceItem } from '@/shared/types';
@@ -16,13 +15,13 @@ interface LaunchItemCardProps {
 function getFallbackIcon(type: WorkspaceItem['type']) {
   switch (type) {
     case 'app':
-      return <Monitor className="w-4 h-4 text-primary" />;
+      return <Monitor className="w-4 h-4 text-accent" />;
     case 'browser':
-      return <Globe className="w-4 h-4 text-success" />;
+      return <Globe className="w-4 h-4 text-ok" />;
     case 'folder':
-      return <Folder className="w-4 h-4 text-warning" />;
+      return <Folder className="w-4 h-4 text-warn" />;
     default:
-      return <Code className="w-4 h-4 text-text-secondary" />;
+      return <Code className="w-4 h-4 text-text-2" />;
   }
 }
 
@@ -92,36 +91,31 @@ export function LaunchItemCard({
 }: Readonly<LaunchItemCardProps>) {
   const isInteractive = onLaunch !== undefined && !isDisabled;
   return (
-    <Card
-      className="p-0 hover:border-primary-300 hover:shadow-sm transition-all"
-      variant="secondary"
-    >
+    <div className="rounded-row bg-elevated border border-line hover:border-line-strong transition-colors">
       <button
         type="button"
         aria-label={`Launch ${item.name}`}
         disabled={!isInteractive}
         onClick={() => onLaunch?.(item)}
-        className="flex w-full items-center gap-3 py-2.5 px-3 text-left rounded-[inherit] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center gap-3 py-2 px-3 text-left rounded-[inherit] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className="text-xs text-text-secondary font-mono w-4 text-right shrink-0">
-          {index + 1}
-        </span>
-        <div className="w-7 h-7 bg-surface rounded-lg flex items-center justify-center shrink-0">
+        <span className="text-sub text-text-2 font-mono w-4 text-right shrink-0">{index + 1}</span>
+        <div className="w-7 h-7 bg-content rounded-ctl flex items-center justify-center shrink-0">
           <ItemIcon item={item} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">{item.name}</p>
+          <p className="text-body font-medium text-text-1 truncate">{item.name}</p>
           {getItemDetail(item) && (
-            <p className="text-xs text-text-secondary truncate">{getItemDetail(item)}</p>
+            <p className="text-sub text-text-2 truncate">{getItemDetail(item)}</p>
           )}
         </div>
         {item.waitTime != null && item.waitTime > 0 && (
-          <span className="text-[10px] text-text-secondary bg-surface px-1.5 py-0.5 rounded shrink-0">
+          <span className="text-label text-text-2 bg-content px-1 py-1 rounded-ctl shrink-0">
             {item.waitTime}s
           </span>
         )}
-        <span className="w-2 h-2 rounded-full bg-success shrink-0" />
+        <span className="w-2 h-2 rounded-full bg-ok shrink-0" />
       </button>
-    </Card>
+    </div>
   );
 }

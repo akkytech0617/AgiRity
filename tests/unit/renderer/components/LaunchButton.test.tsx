@@ -27,6 +27,16 @@ describe('LaunchButton', () => {
     expect(onLaunch).toHaveBeenCalledTimes(1);
   });
 
+  it('does not launch when disabled or launching', async () => {
+    const user = userEvent.setup();
+    const onLaunch = vi.fn();
+    const { rerender } = render(<LaunchButton onLaunch={onLaunch} isLaunching={false} disabled />);
+    await user.click(screen.getByRole('button'));
+    rerender(<LaunchButton onLaunch={onLaunch} isLaunching />);
+    await user.click(screen.getByRole('button'));
+    expect(onLaunch).not.toHaveBeenCalled();
+  });
+
   it('renders "Launching" when isLaunching is true', () => {
     const { rerender } = render(<LaunchButton {...defaultProps} />);
     expect(screen.getByText('Launch →')).toBeInTheDocument();

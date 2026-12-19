@@ -28,7 +28,7 @@ export function AppShell({
   onOpenMCP,
 }: Readonly<AppShellProps>) {
   return (
-    <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex flex-col h-screen bg-content text-text-1 overflow-hidden">
       <AppHeader
         workspaces={workspaces}
         activeWorkspace={activeWorkspace}
@@ -40,7 +40,7 @@ export function AppShell({
         onOpenTools={onOpenTools}
         onOpenMCP={onOpenMCP}
       />
-      <main className="flex-1 flex flex-col min-h-0 bg-surface">
+      <main className="flex-1 flex flex-col min-h-0 bg-content">
         <div className="flex-1 overflow-y-auto">
           <div className="min-h-full" data-testid="app-root">
             {children}
