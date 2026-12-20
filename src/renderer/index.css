@@ -18,6 +18,12 @@
   --color-ok: #34c759;
   --color-warn: #ffb020;
   --color-danger: #ff5a52;
+  --color-tab-orange: #ff9f0a;
+  --color-tab-purple: #bf5af2;
+  --color-tab-green: #30d158;
+  --color-tab-cyan: #64d2ff;
+  --color-scrim: rgba(0, 0, 0, 0.4);
+  --shadow-drawer: 12px 0 40px rgba(0, 0, 0, 0.5);
   --radius-window: 12px;
   --radius-tile: 14px;
   --radius-row: 10px;

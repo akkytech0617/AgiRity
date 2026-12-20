@@ -6,13 +6,12 @@ import { expect, test } from '../fixtures/electron.fixture';
  */
 
 const APP_ROOT_SELECTOR = '[data-testid="app-root"]';
-const NEW_WORKSPACE_BUTTON_SELECTOR = 'button[title="New Workspace"]';
+const NEW_WORKSPACE_BUTTON_SELECTOR = 'button[aria-label="New workspace"]';
 const WORKSPACE_NAME_INPUT = 'input#workspace-name';
 const WORKSPACE_DESCRIPTION_INPUT = 'textarea#workspace-description';
 const SAVE_BUTTON_SELECTOR = 'button:has-text("Create Workspace")';
 const SAVE_CHANGES_BUTTON_SELECTOR = 'button:has-text("Save Changes")';
-// More specific selector to avoid conflicts with workspace names containing "Cancel"
-const CANCEL_BUTTON_SELECTOR = 'button.rounded-button:has(svg.lucide-x):has-text("Cancel")';
+const CANCEL_BUTTON_SELECTOR = 'button:text-is("Cancel")';
 
 test.describe('Workspace CRUD Tests', () => {
   test.describe('Create New Workspace', () => {
@@ -69,7 +68,7 @@ test.describe('Workspace CRUD Tests', () => {
       await expect(saveButton).toBeDisabled();
     });
 
-    test('should cancel workspace creation and return to Home', async ({ app }) => {
+    test('should cancel workspace creation and return to the empty state', async ({ app }) => {
       const window = await app.firstWindow();
       await window.waitForSelector(APP_ROOT_SELECTOR);
 
@@ -83,9 +82,8 @@ test.describe('Workspace CRUD Tests', () => {
       // Click Cancel
       await window.locator(CANCEL_BUTTON_SELECTOR).click();
 
-      // Verify we're back on Home
-      const homeButton = window.locator('button:has-text("Home")');
-      await expect(homeButton).toHaveClass(/bg-white/);
+      await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
+      await expect(window.getByRole('tab', { name: 'Temporary Workspace' })).toHaveCount(0);
     });
   });
 
@@ -106,9 +104,8 @@ test.describe('Workspace CRUD Tests', () => {
         timeout: 5000,
       });
 
-      // Click Edit button (pencil icon button)
-      const editButton = window.locator('button[title="Edit workspace"]');
-      await editButton.click();
+      await window.getByRole('button', { name: 'Toggle sidebar' }).click();
+      await window.getByRole('button', { name: 'ワークスペースを編集' }).click();
 
       // Verify we're in edit mode
       await expect(window.locator('h2:has-text("Edit Workspace")')).toBeVisible();
@@ -150,9 +147,8 @@ test.describe('Workspace CRUD Tests', () => {
         timeout: 5000,
       });
 
-      // Click Edit button
-      const editButton = window.locator('button[title="Edit workspace"]');
-      await editButton.click();
+      await window.getByRole('button', { name: 'Toggle sidebar' }).click();
+      await window.getByRole('button', { name: 'ワークスペースを編集' }).click();
 
       // Modify the workspace
       await window.locator(WORKSPACE_NAME_INPUT).clear();

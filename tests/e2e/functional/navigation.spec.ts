@@ -1,139 +1,172 @@
+import type { Page } from 'playwright';
 import { expect, test } from '../fixtures/electron.fixture';
 
-/**
- * Navigation E2E Tests
- * Tests view transitions in the AgiRity application
- */
+const FIRST_WORKSPACE = 'Alpha Workspace';
+const SECOND_WORKSPACE = 'Beta Workspace';
+const timestamp = '2026-01-01T00:00:00.000Z';
+const workspaces = [
+  { id: '11111111-1111-4111-8111-111111111111', name: FIRST_WORKSPACE },
+  { id: '22222222-2222-4222-8222-222222222222', name: SECOND_WORKSPACE },
+].map((workspace) => ({ ...workspace, items: [], createdAt: timestamp, updatedAt: timestamp }));
 
-const APP_ROOT_SELECTOR = '[data-testid="app-root"]';
-const HOME_BUTTON_SELECTOR = 'button:has-text("Home")';
-const MENU_BUTTON_SELECTOR = 'button:has(svg.lucide-menu)';
-const NEW_WORKSPACE_BUTTON_SELECTOR = 'button[title="New Workspace"]';
-// More specific selector to avoid conflicts with workspace names containing "Cancel"
-const CANCEL_BUTTON_SELECTOR = 'button.rounded-button:has(svg.lucide-x):has-text("Cancel")';
+// JSON is a YAML subset, so no additional serializer is needed.
+test.use({ workspaceSeed: JSON.stringify({ schemaVersion: 1, workspaces }) });
 
-test.describe('Navigation Tests', () => {
-  test('should display Home screen on initial load', async ({ app }) => {
+async function expectDrawerClosed(window: Page) {
+  const drawer = window.locator('#side-drawer');
+  await expect(drawer).toHaveAttribute('aria-hidden', 'true');
+  await expect(drawer).toHaveAttribute('inert', '');
+  await expect(drawer).toBeHidden();
+  await expect(window.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute(
+    'aria-expanded',
+    'false'
+  );
+}
+
+async function openDrawer(window: Page) {
+  const toggle = window.getByRole('button', { name: 'Toggle sidebar' });
+  await expect(toggle).toHaveAttribute('id', 'sidebar-toggle');
+  await expect(toggle).toHaveAttribute('aria-controls', 'side-drawer');
+  await toggle.click();
+  await expect(window.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
+test.describe('Workspace navigation', () => {
+  test('selects the first workspace and switches between tabs', async ({ app }) => {
     const window = await app.firstWindow();
+    const first = window.getByRole('tab', { name: FIRST_WORKSPACE, exact: true });
+    const second = window.getByRole('tab', { name: SECOND_WORKSPACE, exact: true });
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('aria-selected', 'false');
+    await expect(window.getByRole('heading', { name: FIRST_WORKSPACE, exact: true })).toBeVisible();
 
-    // Wait for app to load
-    await window.waitForSelector(APP_ROOT_SELECTOR);
-
-    // Verify we're on Home screen by checking for workspace list or empty state
-    const homeButton = window.locator(HOME_BUTTON_SELECTOR);
-    await expect(homeButton).toHaveClass(/bg-white/);
+    await second.click();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect(first).toHaveAttribute('aria-selected', 'false');
+    await expect(
+      window.getByRole('heading', { name: SECOND_WORKSPACE, exact: true })
+    ).toBeVisible();
+    await first.click();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(window.getByRole('heading', { name: FIRST_WORKSPACE, exact: true })).toBeVisible();
   });
 
-  test('should navigate to Settings and back to Home', async ({ app }) => {
+  test('opens the new workspace editor and cancels without creating a workspace', async ({
+    app,
+  }) => {
     const window = await app.firstWindow();
-    await window.waitForSelector(APP_ROOT_SELECTOR);
-
-    // Open menu
-    const menuButton = window.locator(MENU_BUTTON_SELECTOR);
-    await menuButton.click();
-
-    // Click Settings
-    const settingsMenuItem = window.locator('button:has-text("Settings")');
-    await settingsMenuItem.click();
-
-    // Verify Settings view is displayed
-    await expect(window.locator('h2:has-text("Settings")')).toBeVisible();
-
-    // Navigate back to Home
-    const homeButton = window.locator(HOME_BUTTON_SELECTOR);
-    await homeButton.click();
-
-    // Verify we're back on Home (Home button should have active state)
-    await expect(homeButton).toHaveClass(/bg-white/);
+    await expect(window.getByRole('tab', { name: FIRST_WORKSPACE })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await window.getByRole('button', { name: 'New workspace', exact: true }).click();
+    await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeVisible();
+    await window.locator('#workspace-name').fill('Discarded Workspace');
+    await window.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeHidden();
+    await expect(window.getByRole('tab', { name: 'Discarded Workspace' })).toHaveCount(0);
+    await expect(window.getByRole('tab')).toHaveCount(2);
+    await window.getByRole('tab', { name: SECOND_WORKSPACE }).click();
+    await expect(
+      window.getByRole('heading', { name: SECOND_WORKSPACE, exact: true })
+    ).toBeVisible();
   });
 
-  test('should navigate to Tools Registry and back to Home', async ({ app }) => {
+  test('opens and closes the sidebar with its close button and Escape', async ({ app }) => {
     const window = await app.firstWindow();
-    await window.waitForSelector(APP_ROOT_SELECTOR);
-
-    // Open menu
-    const menuButton = window.locator(MENU_BUTTON_SELECTOR);
-    await menuButton.click();
-
-    // Click Tools Registry
-    const toolsMenuItem = window.locator('button:has-text("Tools Registry")');
-    await toolsMenuItem.click();
-
-    // Verify Tools view is displayed
-    await expect(window.locator('h2:has-text("Tool Registry")')).toBeVisible();
-
-    // Navigate back to Home
-    const homeButton = window.locator(HOME_BUTTON_SELECTOR);
-    await homeButton.click();
-
-    // Verify we're back on Home
-    await expect(homeButton).toHaveClass(/bg-white/);
+    await expectDrawerClosed(window);
+    await openDrawer(window);
+    await window.getByRole('button', { name: 'Close sidebar' }).click();
+    await expectDrawerClosed(window);
+    await openDrawer(window);
+    await window.keyboard.press('Escape');
+    await expectDrawerClosed(window);
   });
 
-  test('should navigate to MCP Servers and back to Home', async ({ app }) => {
+  test('toggles the sidebar with the platform shortcut', async ({ app }) => {
     const window = await app.firstWindow();
-    await window.waitForSelector(APP_ROOT_SELECTOR);
-
-    // Open menu
-    const menuButton = window.locator(MENU_BUTTON_SELECTOR);
-    await menuButton.click();
-
-    // Click MCP Servers
-    const mcpMenuItem = window.locator('button:has-text("MCP Servers")');
-    await mcpMenuItem.click();
-
-    // Verify MCP view is displayed
-    await expect(window.locator('h2:has-text("MCP Servers")')).toBeVisible();
-
-    // Navigate back to Home
-    const homeButton = window.locator(HOME_BUTTON_SELECTOR);
-    await homeButton.click();
-
-    // Verify we're back on Home
-    await expect(homeButton).toHaveClass(/bg-white/);
+    await expect(window.getByRole('tab', { name: FIRST_WORKSPACE })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await expectDrawerClosed(window);
+    await window.keyboard.press('ControlOrMeta+b');
+    await expect(window.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
+    await expect(window.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    await window.keyboard.press('ControlOrMeta+b');
+    await expectDrawerClosed(window);
   });
 
-  test('should open New Workspace editor and cancel back to Home', async ({ app }) => {
+  test('does not toggle the sidebar while an editor input has focus', async ({ app }) => {
     const window = await app.firstWindow();
-    await window.waitForSelector(APP_ROOT_SELECTOR);
-
-    // Click New Workspace button (+ button)
-    const newWorkspaceButton = window.locator(NEW_WORKSPACE_BUTTON_SELECTOR);
-    await newWorkspaceButton.click();
-
-    // Verify workspace editor is displayed
-    await expect(window.locator('h2:has-text("Create New Workspace")')).toBeVisible();
-
-    // Click Cancel button (using more specific selector)
-    await window.locator(CANCEL_BUTTON_SELECTOR).click();
-
-    // Verify we're back on Home
-    const homeButton = window.locator(HOME_BUTTON_SELECTOR);
-    await expect(homeButton).toHaveClass(/bg-white/);
+    await expect(window.getByRole('tab', { name: FIRST_WORKSPACE })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await window.getByRole('button', { name: 'New workspace', exact: true }).click();
+    const nameInput = window.locator('#workspace-name');
+    await nameInput.fill('Draft workspace');
+    await nameInput.focus();
+    await expect(nameInput).toBeFocused();
+    await expectDrawerClosed(window);
+    await window.keyboard.press('ControlOrMeta+b');
+    await expectDrawerClosed(window);
+    await expect(nameInput).toBeFocused();
+    await expect(nameInput).toHaveValue('Draft workspace');
   });
 
-  test('should navigate through multiple views in sequence', async ({ app }) => {
+  test('closes the sidebar when clicking the scrim', async ({ app }) => {
     const window = await app.firstWindow();
-    await window.waitForSelector(APP_ROOT_SELECTOR);
+    await openDrawer(window);
+    const drawer = await window.locator('#side-drawer').boundingBox();
+    const scrim = window.locator('main + [aria-hidden="true"]');
+    const bounds = await scrim.boundingBox();
+    expect(drawer).not.toBeNull();
+    expect(bounds).not.toBeNull();
+    if (!drawer || !bounds) throw new Error('Sidebar or scrim has no bounds');
+    expect(drawer.x + drawer.width).toBeLessThan(bounds.x + bounds.width);
+    await window.mouse.click(bounds.x + bounds.width - 1, bounds.y + bounds.height / 2);
+    await expectDrawerClosed(window);
+  });
 
-    // 1. Settings
-    await window.locator(MENU_BUTTON_SELECTOR).click();
-    await window.locator('button:has-text("Settings")').click();
-    await expect(window.locator('h2:has-text("Settings")')).toBeVisible();
+  test('opens settings and returns to the selected workspace using a tab', async ({ app }) => {
+    const window = await app.firstWindow();
+    await expect(window.getByRole('tab', { name: FIRST_WORKSPACE })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await openDrawer(window);
+    await window
+      .getByRole('navigation', { name: 'Sidebar' })
+      .getByRole('button', { name: '設定', exact: true })
+      .click();
+    await expect(window.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await expectDrawerClosed(window);
+    await window.getByRole('tab', { name: FIRST_WORKSPACE }).click();
+    await expect(window.getByRole('heading', { name: FIRST_WORKSPACE, exact: true })).toBeVisible();
+  });
 
-    // 2. Tools
-    await window.locator(MENU_BUTTON_SELECTOR).click();
-    await window.locator('button:has-text("Tools Registry")').click();
-    await expect(window.locator('h2:has-text("Tool Registry")')).toBeVisible();
-
-    // 3. MCP
-    await window.locator(MENU_BUTTON_SELECTOR).click();
-    await window.locator('button:has-text("MCP Servers")').click();
-    await expect(window.locator('h2:has-text("MCP Servers")')).toBeVisible();
-
-    // 4. Back to Home
-    await window.locator(HOME_BUTTON_SELECTOR).click();
-    const homeButton = window.locator(HOME_BUTTON_SELECTOR);
-    await expect(homeButton).toHaveClass(/bg-white/);
+  test('edits the selected workspace, not the first workspace', async ({ app }) => {
+    const window = await app.firstWindow();
+    await window.getByRole('tab', { name: SECOND_WORKSPACE }).click();
+    await expect(
+      window.getByRole('heading', { name: SECOND_WORKSPACE, exact: true })
+    ).toBeVisible();
+    await openDrawer(window);
+    await window
+      .getByRole('navigation', { name: 'Sidebar' })
+      .getByRole('button', { name: 'ワークスペースを編集', exact: true })
+      .click();
+    await expect(window.getByRole('heading', { name: 'Edit Workspace' })).toBeVisible();
+    await expect(window.locator('#workspace-name')).toHaveValue(SECOND_WORKSPACE);
+    await expectDrawerClosed(window);
+    await window.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(
+      window.getByRole('heading', { name: SECOND_WORKSPACE, exact: true })
+    ).toBeVisible();
   });
 });

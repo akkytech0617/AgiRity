@@ -38,8 +38,8 @@ src/
 │   ├── index.tsx      # Rendererエントリーポイント
 │   ├── App.tsx        # メインアプリコンポーネント ⭐重要
 │   ├── components/    # UIコンポーネント
-│   │   ├── layout/             # AppShell、AppHeader、MainPanel、EmptyWorkspacePanel
-│   │   ├── workspace/          # WorkspaceSwitcher、PresetChips、LaunchItemCard、LaunchButton
+│   │   ├── layout/             # AppShell、WorkspaceTabs、SideDrawer、MainPanel、EmptyWorkspacePanel
+│   │   ├── workspace/          # PresetChips、LaunchItemCard、LaunchButton
 │   │   ├── WorkspaceEditor.tsx # 作成・編集の共通フォーム
 │   │   ├── WorkspaceList.tsx   # 一覧・読み込みエラー表示
 │   │   ├── ItemEditor.tsx       # アイテム編集
@@ -92,8 +92,8 @@ src/
 | やりたいこと                             | 編集ファイル                                  |
 | ---------------------------------------- | --------------------------------------------- |
 | 全体レイアウト変更                       | `src/renderer/components/layout/AppShell.tsx` |
-| ヘッダー・メニュー                       | `src/renderer/components/layout/AppHeader.tsx` |
-| ワークスペース選択                       | `src/renderer/components/workspace/WorkspaceSwitcher.tsx` |
+| サイドバー・編集と設定の入口             | `src/renderer/components/layout/SideDrawer.tsx` |
+| ワークスペース選択・新規作成             | `src/renderer/components/layout/WorkspaceTabs.tsx` |
 | ワークスペース詳細・プリセット           | `src/renderer/components/layout/MainPanel.tsx` |
 | ワークスペース作成・編集                 | `src/renderer/components/WorkspaceEditor.tsx` |
 | アイテム編集UI                           | `src/renderer/components/ItemEditor.tsx`      |
@@ -211,19 +211,22 @@ src/
 
 ### ワークスペース切替UI
 
-読み込み後、最初のワークスペースを自動選択します（固定IDではありません）。空の場合は作成案内、読込失敗時はエラーと再試行を表示します。ヘッダーのワークスペース切替から選択・新規作成できます。
+読み込み後、最初のワークスペースを自動選択します（固定IDではありません）。空の場合は作成案内、読込失敗時はエラーと再試行を表示します。上部のワークスペースタブから選択、＋から新規作成できます。
 
 ```
-AppHeader: [Logo] [WorkspaceSwitcher] ... [Launch] [More options]
+WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+] ... [Launch]
+SideDrawer: [Edit workspace] [Settings]
 Content: MainPanel（またはWorkspaceEditor等）
 ```
+
+サイドバーはメイン領域に重なり、編集・設定の入口のみを表示します。`AppShell` で Toggle sidebar または ⌘B（Windows/LinuxはCtrl+B）によって開閉し、Esc または背景クリックで閉じます。入力中はショートカットを無効にします。検索・フィルタは未実装です。
 
 ### MainPanel の構成
 
 - ワークスペース名・アイテム数・説明・編集ボタン
 - プリセット選択チップ
 - 起動アイテムの2列グリッド
-- ヘッダーのLaunchで選択中プリセット、または全アイテムを起動
+- 上部の暫定Launchボタンで選択中プリセット、または全アイテムを起動
 
 ### View型の構成
 
@@ -239,6 +242,6 @@ type View =
 
 ---
 
-`tools` / `mcp` のコンポーネントと遷移コードは残っていますが、現在のMoreメニューの項目はSettingsのみです。
+`tools` / `mcp` のコンポーネントと遷移コードは残っていますが、サイドバーに入口はありません。
 
 _Last updated: 2026-12-14_

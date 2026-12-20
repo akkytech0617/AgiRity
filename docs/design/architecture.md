@@ -315,8 +315,8 @@ src/
 │   ├── App.tsx                     # ルートコンポーネント
 │   ├── index.css                   # グローバルスタイル
 │   ├── components/                 # UI コンポーネント
-│   │   ├── layout/                 # AppShell、AppHeader、MainPanel、EmptyWorkspacePanel
-│   │   ├── workspace/              # WorkspaceSwitcher、PresetChips、LaunchItemCard、LaunchButton
+│   │   ├── layout/                 # AppShell、WorkspaceTabs、SideDrawer、MainPanel、EmptyWorkspacePanel
+│   │   ├── workspace/              # PresetChips、LaunchItemCard、LaunchButton
 │   │   ├── WorkspaceEditor.tsx     # ワークスペース作成・編集
 │   │   ├── WorkspaceList.tsx       # 一覧・エラー表示
 │   │   ├── ItemEditor.tsx          # アイテム編集
@@ -346,17 +346,18 @@ src/
 
 ### 8.1 View Structure
 
-The active UI uses `AppShell`, a compact header, and `MainPanel`:
+The active UI uses `AppShell`, workspace tabs, a side drawer, and `MainPanel`:
 
 ```text
-AppHeader: [A] [WorkspaceSwitcher] ... [Launch] [More options]
+WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+] ... [Launch]
+SideDrawer: [Edit workspace] [Settings]
 MainPanel:
   Workspace name / item count / description / edit
   PresetChips
   LaunchItemCard grid (2 columns)
 ```
 
-`WorkspaceSwitcher` selects workspaces and starts creation. The More menu currently contains Settings only. Tools Registry and MCP components/routes remain for future work but have no menu entries.
+`WorkspaceTabs` selects workspaces and starts creation. The temporary `LaunchButton` preserves batch launching. `AppShell` overlays the side drawer on the main content; Toggle sidebar or ⌘B (Ctrl+B on Windows/Linux) opens or closes it, while Escape or clicking the backdrop closes it. The shortcut is disabled while typing. The drawer contains only edit and settings entries; workspace search and filtering are not implemented. Tools Registry and MCP components/routes remain for future work but have no menu entries.
 
 The old `WorkspaceDetail` / `PresetCard` / `ToolCard` components remain in the tree; they are not the current detail view mounted by `App.tsx`.
 
@@ -380,8 +381,8 @@ On initial load, the first loaded workspace is selected (no fixed ID). An empty 
 | Component                               | Responsibility                                             |
 | --------------------------------------- | ---------------------------------------------------------- |
 | `App.tsx`                               | View state管理、遷移ロジック、ワークスペース初期化         |
-| `AppShell`                              | ヘッダーとコンテンツ領域のレイアウト                       |
-| `AppHeader` / `WorkspaceSwitcher`        | ワークスペース選択、新規作成、Launch、Settingsメニュー      |
+| `AppShell`                              | 全体レイアウト、サイドバーの開閉・ショートカット管理       |
+| `WorkspaceTabs` / `SideDrawer`          | ワークスペース選択・新規作成・起動、編集・設定の入口       |
 | `MainPanel` / `PresetChips`              | 詳細、プリセット選択、起動アイテム一覧                     |
 | `WorkspaceEditor`                       | 作成・編集フォーム、アイテムCRUD、バリデーション           |
 | `ItemEditor`                            | 個別アイテム設定、上下ボタンによる並べ替え                 |

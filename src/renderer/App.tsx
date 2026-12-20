@@ -196,6 +196,7 @@ function App() {
       case 'workspace-editor':
         return (
           <WorkspaceEditor
+            key={activeView.id === undefined ? 'new' : `edit:${activeView.id}`}
             workspace={activeView.id != null ? (selectedWorkspace ?? undefined) : undefined}
             onSave={(workspace) => void handleSaveWorkspace(workspace)}
             onCancel={() => {
@@ -227,14 +228,13 @@ function App() {
         }
       }}
       isLaunching={isLaunching}
+      onEditWorkspace={
+        selectedWorkspace
+          ? () => setActiveView({ type: 'workspace-editor', id: selectedWorkspace.id })
+          : undefined
+      }
       onOpenSettings={() => {
         setActiveView({ type: 'settings' });
-      }}
-      onOpenTools={() => {
-        setActiveView({ type: 'tools' });
-      }}
-      onOpenMCP={() => {
-        setActiveView({ type: 'mcp' });
       }}
     >
       {renderMainContent()}
