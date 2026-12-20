@@ -2,15 +2,12 @@ import { PanelLeft, Plus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Workspace } from '@/shared/types';
-import { LaunchButton } from '../workspace/LaunchButton';
 
 interface WorkspaceTabsProps {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   onSelectWorkspace: (id: string) => void;
   onNewWorkspace: () => void;
-  onLaunch: () => void;
-  isLaunching: boolean;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
 }
@@ -29,8 +26,6 @@ export function WorkspaceTabs({
   activeWorkspace,
   onSelectWorkspace,
   onNewWorkspace,
-  onLaunch,
-  isLaunching,
   sidebarOpen,
   onToggleSidebar,
 }: Readonly<WorkspaceTabsProps>) {
@@ -115,11 +110,6 @@ export function WorkspaceTabs({
           <Plus className="h-4 w-4" />
         </button>
       </div>
-      <LaunchButton
-        onLaunch={onLaunch}
-        isLaunching={isLaunching}
-        disabled={!activeWorkspace || sidebarOpen}
-      />
     </header>
   );
 }

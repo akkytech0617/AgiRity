@@ -3,24 +3,32 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { PresetChips } from '@/renderer/components/workspace/PresetChips';
 
+const items = [
+  { type: 'folder' as const, name: 'Docs', folder: '/docs' },
+  { type: 'folder' as const, name: 'Code', folder: '/code' },
+];
+
 describe('PresetChips', () => {
-  it('exposes selection and calls onSelect using the keyboard', async () => {
-    const user = userEvent.setup();
+  it('shows actual matching counts and accessible selection names', async () => {
     const onSelect = vi.fn();
     const presets = [
-      { name: 'All', description: '', itemNames: [] },
-      { name: 'Work', description: '', itemNames: [] },
+      { name: 'Work', itemNames: ['Code', 'Missing', 'Code'] },
+      { name: 'Empty', itemNames: [] },
     ];
     const { rerender } = render(
-      <PresetChips presets={presets} selectedPreset="All" onSelect={onSelect} />
+      <PresetChips presets={presets} items={items} selectedPreset={null} onSelect={onSelect} />
     );
+    expect(screen.getByRole('button', { name: 'All' })).toHaveTextContent('2');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'false');
-    await user.tab();
-    await user.tab();
-    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Work' })).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Empty' })).toHaveTextContent('0');
+    await userEvent.click(screen.getByRole('button', { name: 'Work' }));
     expect(onSelect).toHaveBeenCalledWith('Work');
-    rerender(<PresetChips presets={presets} selectedPreset="Work" onSelect={onSelect} />);
+    rerender(
+      <PresetChips presets={presets} items={items} selectedPreset="Work" onSelect={onSelect} />
+    );
     expect(screen.getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(onSelect).toHaveBeenCalledWith(null);
   });
 });

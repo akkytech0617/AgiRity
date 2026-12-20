@@ -17,25 +17,21 @@ const props = {
   activeWorkspace: workspaces[0],
   onSelectWorkspace: vi.fn(),
   onNewWorkspace: vi.fn(),
-  onLaunch: vi.fn(),
-  isLaunching: false,
   sidebarOpen: false,
   onToggleSidebar: vi.fn(),
 };
 
 describe('WorkspaceTabs', () => {
-  it('selects, creates, launches and toggles the sidebar', async () => {
+  it('selects, creates and toggles the sidebar', async () => {
     const user = userEvent.setup();
     const onSelectWorkspace = vi.fn();
     const onNewWorkspace = vi.fn();
-    const onLaunch = vi.fn();
     const onToggleSidebar = vi.fn();
     render(
       <WorkspaceTabs
         {...props}
         onSelectWorkspace={onSelectWorkspace}
         onNewWorkspace={onNewWorkspace}
-        onLaunch={onLaunch}
         onToggleSidebar={onToggleSidebar}
       />
     );
@@ -47,8 +43,7 @@ describe('WorkspaceTabs', () => {
     expect(onSelectWorkspace).toHaveBeenCalledWith('1');
     await user.click(screen.getByRole('button', { name: 'New workspace' }));
     expect(onNewWorkspace).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole('button', { name: 'Launch →' }));
-    expect(onLaunch).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: /launch/i })).not.toBeInTheDocument();
     const toggle = screen.getByRole('button', { name: 'Toggle sidebar' });
     expect(toggle).toHaveAttribute('aria-controls', 'side-drawer');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -77,10 +72,9 @@ describe('WorkspaceTabs', () => {
     expect(last).toHaveFocus();
   });
 
-  it('handles empty and unselected workspaces and disables launch', () => {
+  it('handles empty and unselected workspaces', () => {
     const { rerender } = render(<WorkspaceTabs {...props} activeWorkspace={null} />);
     expect(screen.getByRole('tab', { name: 'Workspace 0' })).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('button', { name: 'Launch →' })).toBeDisabled();
     rerender(<WorkspaceTabs {...props} workspaces={[]} activeWorkspace={null} sidebarOpen />);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'New workspace' })).toBeEnabled();
@@ -119,24 +113,5 @@ describe('WorkspaceTabs', () => {
     } finally {
       HTMLElement.prototype.scrollIntoView = original;
     }
-  });
-
-  it('disables launch while launching', () => {
-    render(<WorkspaceTabs {...props} isLaunching />);
-    expect(screen.getByRole('button', { name: 'Launching' })).toBeDisabled();
-  });
-
-  it('disables launch while the sidebar is open and restores it when closed', async () => {
-    const user = userEvent.setup();
-    const onLaunch = vi.fn();
-    const { rerender } = render(<WorkspaceTabs {...props} onLaunch={onLaunch} sidebarOpen />);
-    const launch = screen.getByRole('button', { name: 'Launch →' });
-    expect(launch).toBeDisabled();
-    await user.click(launch);
-    expect(onLaunch).not.toHaveBeenCalled();
-    rerender(<WorkspaceTabs {...props} onLaunch={onLaunch} sidebarOpen={false} />);
-    expect(launch).toBeEnabled();
-    await user.click(launch);
-    expect(onLaunch).toHaveBeenCalledOnce();
   });
 });

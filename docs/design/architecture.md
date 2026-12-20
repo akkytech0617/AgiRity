@@ -349,15 +349,17 @@ src/
 The active UI uses `AppShell`, workspace tabs, a side drawer, and `MainPanel`:
 
 ```text
-WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+] ... [Launch]
+WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+]
 SideDrawer: [Edit workspace] [Settings]
 MainPanel:
-  Workspace name / item count / description / edit
-  PresetChips
-  LaunchItemCard grid (2 columns)
+  Workspace name / item count                 [Launch All / Launch <preset>]
+  PresetChips (when presets exist)
+  LaunchItemCard grid (automatic columns, minimum 200px)
 ```
 
-`WorkspaceTabs` selects workspaces and starts creation. The temporary `LaunchButton` preserves batch launching. `AppShell` overlays the side drawer on the main content; Toggle sidebar or ⌘B (Ctrl+B on Windows/Linux) opens or closes it, while Escape or clicking the backdrop closes it. The shortcut is disabled while typing. The drawer contains only edit and settings entries; workspace search and filtering are not implemented. Tools Registry and MCP components/routes remain for future work but have no menu entries.
+`WorkspaceTabs` selects workspaces and starts creation; it has no launch button. `MainPanel` shows All and each preset with item counts only when presets exist. Items outside the selected preset remain visible, dimmed, and clickable. The right-side button launches all items or the selected preset; batch progress appears only on that button. Clicking a tile launches one item, showing `Opening…` and, only on success, `Opened` for about two seconds. Any wait time shown is informational; launching does not wait.
+
+`AppShell` overlays the side drawer on the main content; Toggle sidebar or ⌘B (Ctrl+B on Windows/Linux) opens or closes it, while Escape or clicking the backdrop closes it. The shortcut is disabled while typing. The drawer is the only entry point for editing and also contains settings; workspace search and filtering are not implemented. Tools Registry and MCP components/routes remain for future work but have no menu entries.
 
 The old `WorkspaceDetail` / `PresetCard` / `ToolCard` components remain in the tree; they are not the current detail view mounted by `App.tsx`.
 
@@ -382,8 +384,9 @@ On initial load, the first loaded workspace is selected (no fixed ID). An empty 
 | --------------------------------------- | ---------------------------------------------------------- |
 | `App.tsx`                               | View state管理、遷移ロジック、ワークスペース初期化         |
 | `AppShell`                              | 全体レイアウト、サイドバーの開閉・ショートカット管理       |
-| `WorkspaceTabs` / `SideDrawer`          | ワークスペース選択・新規作成・起動、編集・設定の入口       |
-| `MainPanel` / `PresetChips`              | 詳細、プリセット選択、起動アイテム一覧                     |
+| `WorkspaceTabs` / `SideDrawer`          | ワークスペース選択・新規作成、編集・設定の入口             |
+| `MainPanel` / `PresetChips`              | 詳細、プリセット選択、一括起動、起動アイテム一覧           |
+| `LaunchItemCard`                        | アイテムの表示と単体起動                                   |
 | `WorkspaceEditor`                       | 作成・編集フォーム、アイテムCRUD、バリデーション           |
 | `ItemEditor`                            | 個別アイテム設定、上下ボタンによる並べ替え                 |
 | `workspaceDataSource`                   | IPC経由の永続化と明示的なモックモードの切替                 |

@@ -6,6 +6,10 @@
   --color-elevated: #2a2b30;
   --color-sidebar: #1c1d21;
   --color-toast: #2c2d32;
+  --color-tile-surface: rgba(255, 255, 255, 0.035);
+  --color-tile-hover: rgba(76, 141, 255, 0.1);
+  --color-tile-hover-line: rgba(76, 141, 255, 0.55);
+  --color-on-accent: #fff;
   --color-hover: rgba(255, 255, 255, 0.05);
   --color-selected: rgba(76, 141, 255, 0.16);
   --color-line: rgba(255, 255, 255, 0.08);
@@ -23,7 +27,10 @@
   --color-tab-green: #30d158;
   --color-tab-cyan: #64d2ff;
   --color-scrim: rgba(0, 0, 0, 0.4);
+  --shadow-launch: 0 6px 18px rgba(76, 141, 255, 0.35);
   --shadow-drawer: 12px 0 40px rgba(0, 0, 0, 0.5);
+  --radius-action: 9px;
+  --radius-segment: 6px;
   --radius-window: 12px;
   --radius-tile: 14px;
   --radius-row: 10px;

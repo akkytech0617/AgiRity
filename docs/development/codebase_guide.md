@@ -95,6 +95,8 @@ src/
 | サイドバー・編集と設定の入口             | `src/renderer/components/layout/SideDrawer.tsx` |
 | ワークスペース選択・新規作成             | `src/renderer/components/layout/WorkspaceTabs.tsx` |
 | ワークスペース詳細・プリセット           | `src/renderer/components/layout/MainPanel.tsx` |
+| アイテムタイル・単体起動表示             | `src/renderer/components/workspace/LaunchItemCard.tsx` |
+| 一括起動ボタン・進捗表示                 | `src/renderer/components/workspace/LaunchButton.tsx` |
 | ワークスペース作成・編集                 | `src/renderer/components/WorkspaceEditor.tsx` |
 | アイテム編集UI                           | `src/renderer/components/ItemEditor.tsx`      |
 | ビュータイプ・状態管理・遷移             | `src/renderer/App.tsx`                        |
@@ -214,7 +216,7 @@ src/
 読み込み後、最初のワークスペースを自動選択します（固定IDではありません）。空の場合は作成案内、読込失敗時はエラーと再試行を表示します。上部のワークスペースタブから選択、＋から新規作成できます。
 
 ```
-WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+] ... [Launch]
+WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+]
 SideDrawer: [Edit workspace] [Settings]
 Content: MainPanel（またはWorkspaceEditor等）
 ```
@@ -223,10 +225,10 @@ Content: MainPanel（またはWorkspaceEditor等）
 
 ### MainPanel の構成
 
-- ワークスペース名・アイテム数・説明・編集ボタン
-- プリセット選択チップ
-- 起動アイテムの2列グリッド
-- 上部の暫定Launchボタンで選択中プリセット、または全アイテムを起動
+- ワークスペース名・アイテム数と、右側の `Launch All` または `Launch <プリセット名>` ボタン。一括起動の進捗はボタン内にのみ表示
+- プリセットがある場合のみ、件数付きの `All` と各プリセットの選択チップを表示。対象外のアイテムも薄く表示し、クリック可能
+- 起動アイテムを200px以上の自動列タイルで表示。単体クリック時は `Opening…`、成功時のみ約2秒間 `Opened` を表示
+- 待機時間は表示のみで、起動処理では待機しない。編集はサイドドロワーからのみ行う
 
 ### View型の構成
 

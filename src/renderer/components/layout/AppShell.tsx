@@ -9,8 +9,6 @@ interface AppShellProps {
   activeWorkspace: Workspace | null;
   onSelectWorkspace: (id: string) => void;
   onNewWorkspace: () => void;
-  onLaunch: () => void;
-  isLaunching: boolean;
   onEditWorkspace: (() => void) | undefined;
   onOpenSettings: () => void;
 }
@@ -37,8 +35,6 @@ export function AppShell({
   activeWorkspace,
   onSelectWorkspace,
   onNewWorkspace,
-  onLaunch,
-  isLaunching,
   onEditWorkspace,
   onOpenSettings,
 }: Readonly<AppShellProps>) {
@@ -122,8 +118,6 @@ export function AppShell({
           if (open) closeForNavigation();
           onNewWorkspace();
         }}
-        onLaunch={onLaunch}
-        isLaunching={isLaunching}
         sidebarOpen={open}
         onToggleSidebar={toggle}
       />
