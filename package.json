@@ -60,7 +60,6 @@
     "electron-playwright-helpers": "^3.1.2",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.33",
-    "snyk": "^1.1308.4",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
@@ -79,7 +78,6 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents@2.3.3": true,
-    "snyk@1.1308.4": true,
     "electron-builder@26.18.0": true,
     "electron-winstaller@5.4.4": true
   }

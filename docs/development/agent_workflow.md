@@ -400,7 +400,7 @@ mise run ci
 
 ### セキュリティスキャン
 
-GitHub設定では、2026-12-12時点の運用記録で Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updates が有効です。実行状況・検出結果は未確定のため、PRごとに確認します。SonarCloudは撤去済み、Aikidoは不採用です。Snykは開発依存に残っていますが削除は様子見中で、現行の実行手順には含めません。
+GitHub設定では、2026-12-12時点の運用記録で Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updates が有効です。実行状況・検出結果は未確定のため、PRごとに確認します。SonarCloudは撤去済み、Aikidoは不採用です。
 
 背景: [AKK-160](https://linear.app/akkytech0617/issue/AKK-160)、[AKK-169](https://linear.app/akkytech0617/issue/AKK-169)。
 

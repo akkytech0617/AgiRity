@@ -135,7 +135,7 @@ ESLint / Prettier、Husky / lint-staged、Lefthookの旧セットアップは使
 
 ### 旧ツールの扱い
 
-SonarCloudは撤去済み、Aikidoは不採用。Snykは開発依存に残っているが、削除は様子見中であり、現行の検証手順・コマンドには含めない。依存関係に存在することを運用中のスキャンと混同しない。
+SonarCloudは撤去済み、Aikidoは不採用。
 
 ---
 
@@ -240,7 +240,7 @@ GitHub Actionsの設定は `.github/workflows/` を参照する。以下は2026-
 | Droid Auto Review / QA | YAMLは残るが、GitHub上では無効 |
 | Docs Refresh | 全ブランチpush / 手動dispatchで起動する定義。エージェントはデフォルトブランチへのpushかつ実行者が `factory-droid[bot]` 以外の場合のみ更新する指示 |
 
-CIにSonarCloudやSnykのジョブはない。`FACTORY_API_KEY` はDroid関連の認証に使用する。Docs RefreshのGitHub書込みはFactory GitHub Appのトークン取得に依存する。
+CIにSonarCloudのジョブはない。`FACTORY_API_KEY` はDroid関連の認証に使用する。Docs RefreshのGitHub書込みはFactory GitHub Appのトークン取得に依存する。
 
 `build-ci` は型チェックとVite+ビルドのみで、ローカル `build` のelectron-builderによるパッケージングとは異なる。Releaseの手動実行や `dry_run=false` は公開を伴い得るため、通常の検証には使わない。詳しい操作は[開発ワークフロー](../development/workflow.md)を参照する。
 

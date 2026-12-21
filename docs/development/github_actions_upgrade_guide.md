@@ -150,7 +150,7 @@ gh pr view <PR番号> --json statusCheckRollup
 - Releaseはタグpushによる自動処理が無効ですが、`workflow_dispatch` は例外として検証・ビルドが可能です。`dry_run` の既定値はtrueで、falseの場合のみ手動実行からのRelease作成に進みます。検証のために不用意にdispatchしないでください。
 - Droid Tagは必要時の `@droid` メンションで利用します。Droid Auto ReviewとQAはGitHub上で無効です（YAMLは残存）。
 - Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updatesは2026-12-12時点の運用記録で有効ですが、実行状況・検出結果は未確定です。CodeQLのYAMLがないことだけで未導入と判断しないでください。
-- SonarCloudは撤去済み、Aikidoは不採用。Snykは開発依存に残るものの削除は様子見中で、現行のチェックとして案内しません。
+- SonarCloudは撤去済み、Aikidoは不採用。
 
 無効・未実行の経路は成功の証拠になりません。使用パラメータ、権限、アーティファクトの受け渡しを静的に確認し、未検証範囲をPRに記載してください。運用背景は [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) / [AKK-169](https://linear.app/akkytech0617/issue/AKK-169)、依存更新は [AKK-170](https://linear.app/akkytech0617/issue/AKK-170) を参照してください。
 

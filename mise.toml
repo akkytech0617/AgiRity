@@ -23,8 +23,6 @@ clean = "rm -rf dist dist-electron release"
 build = { run = "npm run build --no-color", depends = ["clean"] }
 build-ci = { run = "npm run type-check && npx vp build", depends = ["clean"] }
 package = { run = "npm run package", depends = ["build"] }
-# Security
-# TBD: add security check tasks after considering what to use (e.g., npm audit, snyk, etc.)
 
 [tasks.check]
 description = "run all static check"

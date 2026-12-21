@@ -12,7 +12,7 @@ Accepted
 
 lint、format、型チェック、テスト、ビルド、Git hooks が Biome、tsc、Vitest、Vite、Lefthook に分かれていた。ツールを減らし、Vite+（パッケージ `vite-plus`、CLI `vp`）にまとめる。
 
-[ADR-002](./002-lefthook-git-hooks.md) の Lefthook はこの決定で置き換える。Snyk の手動スキャンは対象外とする。
+[ADR-002](./002-lefthook-git-hooks.md) の Lefthook はこの決定で置き換える。
 
 ## Decision
 
