@@ -70,6 +70,7 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 
 | ドキュメント                                               | 内容                                        |
 | ---------------------------------------------------------- | ------------------------------------------- |
+| [docs/design/DESIGN.md](docs/design/DESIGN.md)             | UIの原則、トークン、レイアウト、決定ログ     |
 | [docs/design/architecture.md](docs/design/architecture.md) | システムアーキテクチャ（IPC、DI、ロギング） |
 | [docs/design/adrs_phase1.md](docs/design/adrs_phase1.md)   | Phase 1 ADR 統合ドキュメント                |
 | [docs/design/adr_template.md](docs/design/adr_template.md) | ADR テンプレート                            |
