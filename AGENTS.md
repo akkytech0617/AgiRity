@@ -123,6 +123,8 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 
 環境構築・検証コマンド・GitHub運用の現行標準は [docs/development/workflow.md](docs/development/workflow.md) を参照してください。ツール名・引数はセッションで公開されたスキーマを確認し、スキル内の例と異なる場合は公開スキーマに従ってください。
 
+テストの設計・新規作成・変更・レビューでは [test-quality](.factory/skills/test-quality/SKILL.md) を使用し、Workerへの指示にも使用を明記してください。
+
 ```
 1. 理解    → 要求分析、不明点は質問、codebase-explorer で現状把握
 2. 計画    → タスク分解、TodoWrite で記録、ユーザーに提示
