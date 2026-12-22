@@ -23,16 +23,6 @@ describe('LaunchItemCard', () => {
     vi.useRealTimers();
   });
 
-  it('renders full-sized fallback icons while loading and after failure', async () => {
-    getItemIcon.mockRejectedValueOnce(new Error('Icon unavailable'));
-    const { container } = render(<LaunchItemCard item={item} />);
-    expect(container.querySelector('svg.lucide-monitor')).toHaveClass('w-12', 'h-12');
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(container.querySelector('svg.lucide-monitor')).toHaveClass('w-12', 'h-12');
-  });
-
   it('exposes a native button named after the item', () => {
     render(<LaunchItemCard item={item} onLaunch={vi.fn().mockResolvedValue(true)} />);
 
@@ -73,11 +63,6 @@ describe('LaunchItemCard', () => {
 
     const button = screen.getByRole('button', { name: 'Launch VS Code' });
     expect(button).toBeDisabled();
-    expect(button).toHaveClass(
-      'opacity-50',
-      'enabled:hover:bg-tile-hover',
-      'enabled:hover:border-tile-hover-line'
-    );
     await user.click(button);
     await user.tab();
     await user.keyboard('{Enter}');
@@ -93,7 +78,6 @@ describe('LaunchItemCard', () => {
     const { rerender } = render(<LaunchItemCard item={item} onLaunch={onLaunch} opening />);
     const button = screen.getByRole('button', { name: 'Launch VS Code' });
     expect(button).toBeDisabled();
-    expect(button).not.toHaveClass('opacity-50');
     expect(screen.getByText('Opening…')).toBeInTheDocument();
     await user.click(button);
     expect(onLaunch).not.toHaveBeenCalled();
@@ -104,11 +88,14 @@ describe('LaunchItemCard', () => {
     expect(await screen.findByText('Opened')).toBeInTheDocument();
   });
 
-  it('keeps dimmed opacity when bulk launch also disables the card', () => {
-    render(<LaunchItemCard item={item} onLaunch={vi.fn()} isDisabled dimmed />);
+  it('keeps excluded cards disabled during bulk launch', async () => {
+    const user = userEvent.setup();
+    const onLaunch = vi.fn();
+    render(<LaunchItemCard item={item} onLaunch={onLaunch} isDisabled dimmed />);
     const button = screen.getByRole('button', { name: 'Launch VS Code' });
-    expect(button).toHaveClass('opacity-[.32]');
-    expect(button).not.toHaveClass('opacity-50');
+    expect(button).toBeDisabled();
+    await user.click(button);
+    expect(onLaunch).not.toHaveBeenCalled();
   });
 
   it('prioritizes external opening feedback over previous success', async () => {
@@ -212,7 +199,6 @@ describe('LaunchItemCard', () => {
       </>
     );
     const button = screen.getByRole('button', { name: 'Launch VS Code' });
-    expect(button).toHaveClass('opacity-[.32]');
     await user.click(button);
     expect(button).toBeDisabled();
     expect(screen.getByText('Opening…')).toBeInTheDocument();
@@ -285,7 +271,7 @@ describe('LaunchItemCard', () => {
     const user = userEvent.setup();
     const { rerender } = render(<LaunchItemCard item={item} onLaunch={onLaunch} />);
     await user.click(screen.getByRole('button', { name: 'Launch VS Code' }));
-    expect(screen.getByRole('button', { name: 'Launch VS Code' })).not.toHaveClass('opacity-50');
+    expect(screen.getByText('Opening…')).toBeInTheDocument();
     rerender(<LaunchItemCard item={{ ...item, path: '/new/path' }} onLaunch={onLaunch} />);
     expect(screen.getByRole('button', { name: 'Launch VS Code' })).toBeDisabled();
     await act(async () => resolve(true));

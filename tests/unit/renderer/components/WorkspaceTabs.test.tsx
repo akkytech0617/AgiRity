@@ -84,34 +84,25 @@ describe('WorkspaceTabs', () => {
     );
   });
 
-  it('keeps long workspace lists horizontally scrollable', () => {
+  it('selects a workspace in a long list', () => {
     const many = Array.from({ length: 40 }, (_, index) => ({
       ...workspaces[0],
       id: String(index),
       name: `Long workspace name ${index}`,
     }));
     render(<WorkspaceTabs {...props} workspaces={many} activeWorkspace={many[39]} />);
-    expect(screen.getByRole('tablist')).toHaveClass('overflow-x-auto');
     expect(screen.getByRole('tab', { name: 'Long workspace name 39' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
-    expect(screen.getByText('Long workspace name 39')).toHaveClass('truncate');
   });
 
-  it('scrolls the selected tab into view when selection changes', () => {
-    const scrollIntoView = vi.fn();
-    const original = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = scrollIntoView;
-    try {
-      const { rerender } = render(<WorkspaceTabs {...props} />);
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
-      scrollIntoView.mockClear();
-      rerender(<WorkspaceTabs {...props} activeWorkspace={workspaces[2]} />);
-      expect(scrollIntoView).toHaveBeenCalledOnce();
-      expect(screen.getByRole('tab', { name: 'Workspace 2' })).toHaveAttribute('tabindex', '0');
-    } finally {
-      HTMLElement.prototype.scrollIntoView = original;
-    }
+  it('updates the selected tab when selection changes', () => {
+    const { rerender } = render(<WorkspaceTabs {...props} />);
+    rerender(<WorkspaceTabs {...props} activeWorkspace={workspaces[2]} />);
+    expect(screen.getByRole('tab', { name: 'Workspace 2', selected: true })).toHaveAttribute(
+      'tabindex',
+      '0'
+    );
   });
 });

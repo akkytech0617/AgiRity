@@ -77,6 +77,7 @@ export function ItemEditor({
         <div className="flex flex-col gap-0.5">
           <button
             type="button"
+            aria-label={`Move ${item.name} up`}
             onClick={onMoveUp}
             disabled={index === 0}
             className="p-0.5 text-text-2 hover:text-text-1 disabled:opacity-30 disabled:cursor-not-allowed"
@@ -85,6 +86,7 @@ export function ItemEditor({
           </button>
           <button
             type="button"
+            aria-label={`Move ${item.name} down`}
             onClick={onMoveDown}
             disabled={index === totalItems - 1}
             className="p-0.5 text-text-2 hover:text-text-1 disabled:opacity-30 disabled:cursor-not-allowed"

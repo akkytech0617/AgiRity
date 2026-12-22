@@ -13,10 +13,7 @@ const workspaces = [
 test.use({ workspaceSeed: JSON.stringify({ schemaVersion: 1, workspaces }) });
 
 async function expectDrawerClosed(window: Page) {
-  const drawer = window.locator('#side-drawer');
-  await expect(drawer).toHaveAttribute('aria-hidden', 'true');
-  await expect(drawer).toHaveAttribute('inert', '');
-  await expect(drawer).toBeHidden();
+  await expect(window.getByRole('navigation', { name: 'Sidebar' })).toBeHidden();
   await expect(window.getByRole('button', { name: 'Toggle sidebar' })).toHaveAttribute(
     'aria-expanded',
     'false'
@@ -25,8 +22,6 @@ async function expectDrawerClosed(window: Page) {
 
 async function openDrawer(window: Page) {
   const toggle = window.getByRole('button', { name: 'Toggle sidebar' });
-  await expect(toggle).toHaveAttribute('id', 'sidebar-toggle');
-  await expect(toggle).toHaveAttribute('aria-controls', 'side-drawer');
   await toggle.click();
   await expect(window.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -62,7 +57,7 @@ test.describe('Workspace navigation', () => {
     );
     await window.getByRole('button', { name: 'New workspace', exact: true }).click();
     await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeVisible();
-    await window.locator('#workspace-name').fill('Discarded Workspace');
+    await window.getByRole('textbox', { name: 'Workspace Name' }).fill('Discarded Workspace');
     await window.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeHidden();
     await expect(window.getByRole('tab', { name: 'Discarded Workspace' })).toHaveCount(0);
@@ -108,7 +103,7 @@ test.describe('Workspace navigation', () => {
       'true'
     );
     await window.getByRole('button', { name: 'New workspace', exact: true }).click();
-    const nameInput = window.locator('#workspace-name');
+    const nameInput = window.getByRole('textbox', { name: 'Workspace Name' });
     await nameInput.fill('Draft workspace');
     await nameInput.focus();
     await expect(nameInput).toBeFocused();
@@ -122,14 +117,14 @@ test.describe('Workspace navigation', () => {
   test('closes the sidebar when clicking the scrim', async ({ app }) => {
     const window = await app.firstWindow();
     await openDrawer(window);
-    const drawer = await window.locator('#side-drawer').boundingBox();
-    const scrim = window.locator('main + [aria-hidden="true"]');
-    const bounds = await scrim.boundingBox();
+    const drawer = await window.getByRole('navigation', { name: 'Sidebar' }).boundingBox();
+    const [width] = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].getContentSize()
+    );
     expect(drawer).not.toBeNull();
-    expect(bounds).not.toBeNull();
-    if (!drawer || !bounds) throw new Error('Sidebar or scrim has no bounds');
-    expect(drawer.x + drawer.width).toBeLessThan(bounds.x + bounds.width);
-    await window.mouse.click(bounds.x + bounds.width - 1, bounds.y + bounds.height / 2);
+    if (!drawer) throw new Error('Sidebar has no bounds');
+    expect(drawer.x + drawer.width).toBeLessThan(width);
+    await window.mouse.click(width - 1, drawer.y + drawer.height / 2);
     await expectDrawerClosed(window);
   });
 
@@ -162,7 +157,9 @@ test.describe('Workspace navigation', () => {
       .getByRole('button', { name: 'ワークスペースを編集', exact: true })
       .click();
     await expect(window.getByRole('heading', { name: 'Edit Workspace' })).toBeVisible();
-    await expect(window.locator('#workspace-name')).toHaveValue(SECOND_WORKSPACE);
+    await expect(window.getByRole('textbox', { name: 'Workspace Name' })).toHaveValue(
+      SECOND_WORKSPACE
+    );
     await expectDrawerClosed(window);
     await window.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(

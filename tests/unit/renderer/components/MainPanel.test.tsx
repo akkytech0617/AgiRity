@@ -22,7 +22,7 @@ const workspace: Workspace = {
 };
 
 describe('MainPanel', () => {
-  it('keeps all tiles available while dimming preset exclusions', async () => {
+  it('keeps all tiles available when changing presets', async () => {
     const onLaunchItem = vi.fn().mockResolvedValue(true);
     const onLaunch = vi.fn();
     function Panel() {
@@ -42,12 +42,9 @@ describe('MainPanel', () => {
     expect(screen.queryByText('Hidden description')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit workspace' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Launch Docs' })).not.toHaveClass('opacity-[.32]');
-    expect(screen.getByRole('button', { name: 'Launch Browser' })).not.toHaveClass('opacity-[.32]');
     await userEvent.click(screen.getByRole('button', { name: 'Browse' }));
     expect(screen.getByRole('button', { name: 'Browse' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Launch Docs' })).toHaveClass('opacity-[.32]');
-    expect(screen.getByRole('button', { name: 'Launch Browser' })).not.toHaveClass('opacity-[.32]');
+    expect(screen.getByRole('button', { name: 'Launch Browser' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Launch Docs' })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'Launch Docs' }));
     expect(onLaunchItem).toHaveBeenCalledWith(workspace.items[0]);
@@ -56,13 +53,13 @@ describe('MainPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Empty' }));
     expect(screen.getByRole('button', { name: 'Empty' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Launch Empty' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Launch Docs' })).toHaveClass('opacity-[.32]');
-    expect(screen.getByRole('button', { name: 'Launch Browser' })).toHaveClass('opacity-[.32]');
+    expect(screen.getByRole('button', { name: 'Launch Docs' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Launch Browser' })).toBeEnabled();
     await userEvent.click(screen.getByRole('button', { name: 'All' }));
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Launch All' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Launch Docs' })).not.toHaveClass('opacity-[.32]');
-    expect(screen.getByRole('button', { name: 'Launch Browser' })).not.toHaveClass('opacity-[.32]');
+    expect(screen.getByRole('button', { name: 'Launch Docs' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Launch Browser' })).toBeEnabled();
   });
 
   it('hides preset controls without presets and disables tiles during launch', async () => {

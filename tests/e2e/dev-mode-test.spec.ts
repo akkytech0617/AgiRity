@@ -1,24 +1,27 @@
 import { expect, test } from './fixtures/electron.fixture';
 
 test.describe('Development Mode Tests', () => {
-  test('should launch app in development mode', async ({ app, takeScreenshot }) => {
+  test('launches an unpackaged app with a usable main window', async ({ app, takeScreenshot }) => {
     const window = await app.firstWindow();
+    await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
     await takeScreenshot(window, 'dev-mode-screenshot.png');
-    expect(window).toBeDefined();
-  });
 
-  test('should have app window', async ({ app }) => {
-    const isPackaged = await app.evaluate(({ app }) => {
-      return app.isPackaged;
-    });
-    expect(isPackaged).toBe(false); // Should be in development mode
-  });
+    const mainProcess = await app.evaluate(({ app, BrowserWindow }) => ({
+      isPackaged: app.isPackaged,
+      isReady: app.isReady(),
+      windowCount: BrowserWindow.getAllWindows().length,
+      processType: process.type,
+      pid: process.pid,
+    }));
+    expect(mainProcess.isPackaged).toBe(false);
+    expect(mainProcess.isReady).toBe(true);
+    expect(mainProcess.windowCount).toBeGreaterThan(0);
+    expect(mainProcess.processType).toBe('browser');
+    expect(mainProcess.pid).toBeGreaterThan(0);
 
-  test('should access main process', async ({ app }) => {
-    const appName = await app.evaluate(({ app }) => {
-      return app.getName();
-    });
-    // In development mode, app name defaults to 'Electron'
-    expect(appName).toBe('Electron');
+    await window.getByRole('button', { name: 'New workspace', exact: true }).click();
+    await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeVisible();
+    await window.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
   });
 });

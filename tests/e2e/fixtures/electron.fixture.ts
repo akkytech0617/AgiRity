@@ -84,7 +84,7 @@ export const test = base.extend<{
         fs.writeFileSync(path.join(testConfigDir, 'workspaces.yaml'), workspaceSeed, 'utf8');
       }
       electronApp = await electron.launch({
-        args: [MAIN_ENTRY_PATH],
+        args: [MAIN_ENTRY_PATH, `--user-data-dir=${path.join(testConfigDir, 'electron-profile')}`],
         env: {
           ...process.env,
           AGIRITY_CONFIG_DIR: testConfigDir,
