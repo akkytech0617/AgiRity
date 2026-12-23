@@ -1,28 +1,32 @@
-import { Card } from '@heroui/react/card';
-import { Code, Folder, Globe, Monitor } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, Clock, Code, Folder, Globe, LoaderCircle, Monitor } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { WorkspaceItem } from '@/shared/types';
 import { launcherApi } from '../../api';
 
 const FALLBACK_ICON_NAMES = ['app', 'browser', 'folder', 'code'];
+export const OPENED_FEEDBACK_MS = 2000;
+
+export type LaunchItemStatus = 'idle' | 'opening' | 'opened';
 
 interface LaunchItemCardProps {
   item: WorkspaceItem;
-  index: number;
-  onLaunch?: (item: WorkspaceItem) => void;
+  onLaunch?: (item: WorkspaceItem) => Promise<boolean>;
   isDisabled?: boolean;
+  dimmed?: boolean;
+  opening?: boolean;
+  launchStatus?: LaunchItemStatus;
 }
 
 function getFallbackIcon(type: WorkspaceItem['type']) {
   switch (type) {
     case 'app':
-      return <Monitor className="w-4 h-4 text-primary" />;
+      return <Monitor className="w-12 h-12 text-accent" />;
     case 'browser':
-      return <Globe className="w-4 h-4 text-success" />;
+      return <Globe className="w-12 h-12 text-ok" />;
     case 'folder':
-      return <Folder className="w-4 h-4 text-warning" />;
+      return <Folder className="w-12 h-12 text-warn" />;
     default:
-      return <Code className="w-4 h-4 text-text-secondary" />;
+      return <Code className="w-12 h-12 text-text-2" />;
   }
 }
 
@@ -64,14 +68,7 @@ function ItemIcon({ item }: { item: WorkspaceItem }) {
 
   if (isLoading) return <div className="opacity-50">{getFallbackIcon(item.type)}</div>;
   if (iconSrc) {
-    return (
-      <img
-        src={iconSrc}
-        alt={item.name}
-        className="w-4 h-4 object-contain"
-        style={item.type === 'app' ? { transform: 'scale(1.3)' } : undefined}
-      />
-    );
+    return <img src={iconSrc} alt={item.name} className="w-12 h-12 object-contain" />;
   }
   return getFallbackIcon(item.type);
 }
@@ -80,48 +77,102 @@ function getItemDetail(item: WorkspaceItem): string {
   if (item.path) return item.path;
   if (item.urls && item.urls.length > 0) return item.urls.join(' · ');
   if (item.folder) return item.folder;
-  if (item.waitTime) return `Wait ${item.waitTime}s after launch`;
   return '';
 }
 
-export function LaunchItemCard({
+export function LaunchItemCard(props: Readonly<LaunchItemCardProps>) {
+  return <LaunchItemCardContent key={props.item.name} {...props} />;
+}
+
+function LaunchItemCardContent({
   item,
-  index,
   onLaunch,
   isDisabled = false,
+  dimmed = false,
+  opening = false,
+  launchStatus,
 }: Readonly<LaunchItemCardProps>) {
-  const isInteractive = onLaunch !== undefined && !isDisabled;
+  const [localStatus, setLocalStatus] = useState<LaunchItemStatus>('idle');
+  const status = launchStatus ?? localStatus;
+  const isOpening = opening || status === 'opening';
+  const pending = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  async function launch() {
+    if (!onLaunch || isDisabled || isOpening || pending.current) return;
+    if (launchStatus !== undefined) {
+      await onLaunch(item);
+      return;
+    }
+    pending.current = true;
+    clearTimeout(timer.current);
+    setLocalStatus('opening');
+    try {
+      const success = await onLaunch(item);
+      if (!mounted.current) return;
+      setLocalStatus(success ? 'opened' : 'idle');
+      if (success) timer.current = setTimeout(() => setLocalStatus('idle'), OPENED_FEEDBACK_MS);
+    } catch {
+      if (mounted.current) setLocalStatus('idle');
+    } finally {
+      pending.current = false;
+    }
+  }
+
+  const detail = getItemDetail(item);
   return (
-    <Card
-      className="p-0 hover:border-primary-300 hover:shadow-sm transition-all"
-      variant="secondary"
+    <button
+      type="button"
+      aria-label={`Launch ${item.name}`}
+      disabled={!onLaunch || isDisabled || isOpening}
+      onClick={launch}
+      className={`min-h-32 w-full p-4 rounded-tile bg-tile-surface border border-line enabled:hover:bg-tile-hover enabled:hover:border-tile-hover-line transition-colors text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed ${dimmed ? 'opacity-[.32]' : isDisabled ? 'opacity-50' : ''}`}
     >
-      <button
-        type="button"
-        aria-label={`Launch ${item.name}`}
-        disabled={!isInteractive}
-        onClick={() => onLaunch?.(item)}
-        className="flex w-full items-center gap-3 py-2.5 px-3 text-left rounded-[inherit] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <span className="text-xs text-text-secondary font-mono w-4 text-right shrink-0">
-          {index + 1}
-        </span>
-        <div className="w-7 h-7 bg-surface rounded-lg flex items-center justify-center shrink-0">
-          <ItemIcon item={item} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-text-primary truncate">{item.name}</p>
-          {getItemDetail(item) && (
-            <p className="text-xs text-text-secondary truncate">{getItemDetail(item)}</p>
-          )}
-        </div>
-        {item.waitTime != null && item.waitTime > 0 && (
-          <span className="text-[10px] text-text-secondary bg-surface px-1.5 py-0.5 rounded shrink-0">
-            {item.waitTime}s
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="w-12 h-12 flex items-center justify-center shrink-0">
+            <ItemIcon item={item} />
+          </div>
+          <span aria-live="polite" className="flex items-center gap-1 text-sub shrink-0">
+            {isOpening && (
+              <>
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="w-3 h-3 text-accent motion-safe:animate-spin"
+                />
+                <span className="text-accent">Opening…</span>
+              </>
+            )}
+            {!isOpening && status === 'opened' && (
+              <>
+                <Check aria-hidden="true" className="w-3 h-3 text-ok" />
+                <span className="text-ok">Opened</span>
+              </>
+            )}
           </span>
-        )}
-        <span className="w-2 h-2 rounded-full bg-success shrink-0" />
-      </button>
-    </Card>
+        </div>
+        <div className="min-w-0">
+          <p className="text-tile font-semibold text-text-1 truncate">{item.name}</p>
+          <div className="flex items-center gap-2 min-w-0">
+            <p className="text-sub text-text-2 truncate flex-1 min-w-0">{detail}</p>
+            {item.waitTime != null && item.waitTime > 0 && (
+              <span className="flex items-center gap-1 text-warn text-sub shrink-0">
+                <Clock aria-hidden="true" className="w-3 h-3" />
+                {item.waitTime}s
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </button>
   );
 }

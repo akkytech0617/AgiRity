@@ -83,7 +83,7 @@ YAML の存在・トリガー定義と GitHub 上の有効状態は別です。A
 - CodeQL default setup（設定は GitHub 側）
 - Dependabot alerts / security updates
 
-SonarCloud は撤去済み、Aikido は不採用です。Snyk は開発依存に残りますが削除は様子見中で、現行のコマンド・必須チェック・自動更新担当としては案内しません。
+SonarCloud は撤去済み、Aikido は不採用です。
 
 ## 依存関係管理
 

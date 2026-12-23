@@ -70,6 +70,7 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 
 | ドキュメント                                               | 内容                                        |
 | ---------------------------------------------------------- | ------------------------------------------- |
+| [docs/design/DESIGN.md](docs/design/DESIGN.md)             | UIの原則、トークン、レイアウト、決定ログ     |
 | [docs/design/architecture.md](docs/design/architecture.md) | システムアーキテクチャ（IPC、DI、ロギング） |
 | [docs/design/adrs_phase1.md](docs/design/adrs_phase1.md)   | Phase 1 ADR 統合ドキュメント                |
 | [docs/design/adr_template.md](docs/design/adr_template.md) | ADR テンプレート                            |
@@ -121,6 +122,8 @@ TodoWrite で計画を記録し、常に全体計画をコンテキストの前�
 作業開始時に**docs/development/agent_workflow.mdを必ず参照し**、それに従い以下の手順で進行してください。
 
 環境構築・検証コマンド・GitHub運用の現行標準は [docs/development/workflow.md](docs/development/workflow.md) を参照してください。ツール名・引数はセッションで公開されたスキーマを確認し、スキル内の例と異なる場合は公開スキーマに従ってください。
+
+テストの設計・新規作成・変更・レビューでは [test-quality](.factory/skills/test-quality/SKILL.md) を使用し、Workerへの指示にも使用を明記してください。
 
 ```
 1. 理解    → 要求分析、不明点は質問、codebase-explorer で現状把握

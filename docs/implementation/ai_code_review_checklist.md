@@ -46,7 +46,7 @@ AIエージェントが生成したコードに対するレビュー基準。
 - [ ] GitHub CIの実行対象チェックを確認し、E2E・Droid Auto Review・QAが無効であることを未検証範囲に反映したか？ 必要時のみDroid Tagを `@droid` で依頼する。
 - [ ] GitHubのセキュリティ検出結果を確認したか？ Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updatesは2026-12-12時点の運用記録で有効だが、実行状況・検出結果は未確定。YAMLの有無やCI成功だけで安全と判断しない。
 
-SonarCloudは撤去済み、Aikidoは不採用。Snykは開発依存に残るが削除は様子見中で、現行のレビュー手順・コマンドには含めない。運用背景は [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) / [AKK-169](https://linear.app/akkytech0617/issue/AKK-169) を参照。
+SonarCloudは撤去済み、Aikidoは不採用。運用背景は [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) / [AKK-169](https://linear.app/akkytech0617/issue/AKK-169) を参照。
 
 | 判定                | 条件                                                        |
 | ------------------- | ----------------------------------------------------------- |

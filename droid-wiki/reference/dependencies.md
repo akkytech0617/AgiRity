@@ -41,7 +41,6 @@
 | `jsdom`                         | ^31.0.1 | ブラウザ環境シミュレーター（テスト用）   |
 | `postcss`                       | ^8.5.33 | CSS 変換 |
 | `vite`                          | npm:@voidzero-dev/vite-plus-core@8.4.2000 | `@voidzero-dev/vite-plus-core` の alias  |
-| `snyk`                          | ^1.1308.4 | 残存する開発依存。削除は様子見中で現行手順には含めない |
 | `tailwind-merge`                | ^3.7.3 | Tailwind CSS クラス名マージユーティリティ |
 | `tailwindcss`                   | ^4.3.5 | CSS ユーティリティフレームワーク         |
 | `typescript`                    | ^7.0.2 | TypeScript コンパイラ                    |

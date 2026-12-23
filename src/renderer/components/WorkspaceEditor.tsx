@@ -100,20 +100,18 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
       >
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div
-              className={`p-2 ${isEditMode ? 'bg-primary-900/40' : 'bg-primary-900/40'} rounded-xl`}
-            >
+            <div className={`p-2 ${isEditMode ? 'bg-selected' : 'bg-selected'} rounded-tile`}>
               {isEditMode ? (
-                <Save className="w-6 h-6 text-primary-300" />
+                <Save className="w-6 h-6 text-accent" />
               ) : (
-                <Sparkles className="w-6 h-6 text-primary" />
+                <Sparkles className="w-6 h-6 text-accent" />
               )}
             </div>
-            <h2 className="text-2xl font-display font-bold text-text-primary">
+            <h2 className="text-title font-sans font-bold text-text-1">
               {isEditMode ? 'Edit Workspace' : 'Create New Workspace'}
             </h2>
           </div>
-          <p className="text-text-secondary">
+          <p className="text-text-2">
             {isEditMode
               ? 'Configure workspace details, items, and launch behavior.'
               : 'Set up a new workspace to launch your apps, URLs, and folders together.'}
@@ -122,18 +120,18 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
 
         <div className="space-y-6">
           {/* Basic Info Section */}
-          <div className="bg-gray-900 rounded-card border border-border shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-border bg-surface">
-              <h3 className="font-semibold text-text-primary">Basic Information</h3>
+          <div className="bg-elevated rounded-tile border border-line shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-line bg-content">
+              <h3 className="font-semibold text-text-1">Basic Information</h3>
             </div>
             <div className="p-6 space-y-4">
               {/* Name */}
               <div>
                 <label
                   htmlFor="workspace-name"
-                  className="block text-sm font-medium text-gray-200 mb-1"
+                  className="block text-body font-medium text-text-1 mb-1"
                 >
-                  Workspace Name <span className="text-red-500">*</span>
+                  Workspace Name <span className="text-danger">*</span>
                 </label>
                 <input
                   id="workspace-name"
@@ -143,7 +141,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                     handleFieldChange('name', e.target.value);
                   }}
                   placeholder="e.g., Morning Routine, Client Project"
-                  className="w-full px-3 py-2 bg-gray-950 text-text-primary placeholder:text-gray-500 border border-border rounded-button focus:ring-2 focus:ring-primary focus:border-primary outline-hidden transition-all"
+                  className="w-full px-3 py-2 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-ctl focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all"
                   autoFocus={!isEditMode}
                 />
               </div>
@@ -152,7 +150,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
               <div>
                 <label
                   htmlFor="workspace-description"
-                  className="block text-sm font-medium text-gray-200 mb-1"
+                  className="block text-body font-medium text-text-1 mb-1"
                 >
                   Description
                 </label>
@@ -164,7 +162,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                   }}
                   rows={2}
                   placeholder="What is this workspace for?"
-                  className="w-full px-3 py-2 bg-gray-950 text-text-primary placeholder:text-gray-500 border border-border rounded-button focus:ring-2 focus:ring-primary focus:border-primary outline-hidden transition-all resize-none"
+                  className="w-full px-3 py-2 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-ctl focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all resize-none"
                 />
               </div>
 
@@ -172,7 +170,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
               <div>
                 <label
                   htmlFor="workspace-tags"
-                  className="block text-sm font-medium text-gray-200 mb-1"
+                  className="block text-body font-medium text-text-1 mb-1"
                 >
                   Tags
                 </label>
@@ -190,9 +188,9 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                     );
                   }}
                   placeholder="dev, frontend, daily..."
-                  className="w-full px-3 py-2 bg-gray-950 text-text-primary placeholder:text-gray-500 border border-border rounded-button focus:ring-2 focus:ring-primary focus:border-primary outline-hidden transition-all"
+                  className="w-full px-3 py-2 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-ctl focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all"
                 />
-                <p className="text-xs text-text-secondary mt-1">
+                <p className="text-sub text-text-2 mt-1">
                   Comma separated values for organizing workspaces
                 </p>
               </div>
@@ -200,20 +198,18 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
           </div>
 
           {/* Items Section */}
-          <div className="bg-gray-900 rounded-card border border-border shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-border bg-surface flex items-center justify-between">
+          <div className="bg-elevated rounded-tile border border-line shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-line bg-content flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-text-primary">Workspace Items</h3>
-                <p className="text-sm text-text-secondary mt-0.5">
-                  Apps, URLs, and folders to launch
-                </p>
+                <h3 className="font-semibold text-text-1">Workspace Items</h3>
+                <p className="text-body text-text-2 mt-0.5">Apps, URLs, and folders to launch</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
                   setShowAddModal(true);
                 }}
-                className="flex items-center gap-2 px-3 py-1.5 bg-primary text-white text-sm font-medium rounded-button hover:bg-primary-600 transition-colors shadow-sm"
+                className="flex items-center gap-2 px-3 py-1.5 bg-accent text-chrome text-body font-medium rounded-ctl hover:bg-accent-hover transition-colors shadow-sm"
               >
                 <Plus className="w-4 h-4" />
                 Add Item
@@ -223,11 +219,11 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             <div className="p-4">
               {editedWorkspace.items.length === 0 ? (
                 <div className="text-center py-12">
-                  <div className="w-16 h-16 bg-gray-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                    <AlertCircle className="w-8 h-8 text-text-secondary" />
+                  <div className="w-16 h-16 bg-content rounded-tile flex items-center justify-center mx-auto mb-4">
+                    <AlertCircle className="w-8 h-8 text-text-2" />
                   </div>
-                  <h4 className="text-text-primary font-medium mb-1">No items yet</h4>
-                  <p className="text-text-secondary text-sm mb-4">
+                  <h4 className="text-text-1 font-medium mb-1">No items yet</h4>
+                  <p className="text-text-2 text-body mb-4">
                     Add apps, URLs, or folders to launch with this workspace
                   </p>
                   <button
@@ -235,7 +231,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                     onClick={() => {
                       setShowAddModal(true);
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white font-medium rounded-button hover:bg-primary-600 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-chrome font-medium rounded-ctl hover:bg-accent-hover transition-colors shadow-sm"
                   >
                     <Plus className="w-4 h-4" />
                     Add First Item
@@ -269,8 +265,8 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             </div>
 
             {editedWorkspace.items.length > 0 && (
-              <div className="px-6 py-3 bg-gray-800 border-t border-border">
-                <p className="text-xs text-text-secondary">
+              <div className="px-6 py-3 bg-content border-t border-line">
+                <p className="text-sub text-text-2">
                   <strong>Tip:</strong> Use the arrows to reorder items. Items launch in order from
                   top to bottom. Set "Depends On" to wait for a specific item before launching.
                 </p>
@@ -283,7 +279,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 text-gray-200 font-medium hover:bg-gray-700 rounded-button transition-colors flex items-center gap-2"
+              className="px-4 py-2 text-text-1 font-medium hover:bg-hover rounded-ctl transition-colors flex items-center gap-2"
             >
               <X className="w-4 h-4" />
               Cancel
@@ -291,7 +287,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             <button
               type="submit"
               disabled={!isFormValid}
-              className="px-4 py-2 bg-primary text-white font-medium hover:bg-primary-600 rounded-button transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-accent text-chrome font-medium hover:bg-accent-hover rounded-ctl transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               title={!isFormValid ? 'Please fill in the workspace name' : ''}
             >
               <Save className="w-4 h-4" />

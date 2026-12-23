@@ -1,17 +1,17 @@
-import { Button } from '@heroui/react/button';
-import { ScrollShadow } from '@heroui/react/scroll-shadow';
-import { Pencil } from 'lucide-react';
+import { getPresetItemNames, selectItemsToLaunch } from '@/shared/lib/workspace-utils';
 import type { Workspace, WorkspaceItem } from '@/shared/types';
-import { LaunchItemCard } from '../workspace/LaunchItemCard';
+import { LaunchButton } from '../workspace/LaunchButton';
+import { LaunchItemCard, type LaunchItemStatus } from '../workspace/LaunchItemCard';
 import { PresetChips } from '../workspace/PresetChips';
 
 interface MainPanelProps {
   workspace: Workspace;
   selectedPreset: string | null;
   onSelectPreset: (name: string | null) => void;
-  onLaunchItem?: (item: WorkspaceItem) => void;
-  onEditWorkspace?: (id: string) => void;
+  onLaunchItem?: (item: WorkspaceItem) => Promise<boolean>;
+  onLaunch: () => void;
   isLaunching?: boolean;
+  getItemLaunchStatus?: (item: WorkspaceItem) => LaunchItemStatus;
 }
 
 export function MainPanel({
@@ -19,68 +19,57 @@ export function MainPanel({
   selectedPreset,
   onSelectPreset,
   onLaunchItem,
-  onEditWorkspace,
+  onLaunch,
   isLaunching = false,
+  getItemLaunchStatus,
 }: Readonly<MainPanelProps>) {
-  const presets = workspace.presets ?? [
-    {
-      name: 'Launch All',
-      description: 'Start all items in this workspace',
-      itemNames: workspace.items.map((i) => i.name),
-    },
-  ];
-
-  const filteredItems = selectedPreset
-    ? workspace.items.filter((item) => {
-        const preset = presets.find((p) => p.name === selectedPreset);
-        return preset ? preset.itemNames.includes(item.name) : true;
-      })
-    : workspace.items;
+  const presets = workspace.presets ?? [];
+  const selectedItems = new Set(
+    selectItemsToLaunch(workspace, getPresetItemNames(workspace, selectedPreset))
+  );
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Workspace header */}
-      <div className="px-4 pt-4 pb-3 flex items-start gap-2">
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-display font-bold text-text-primary">{workspace.name}</h1>
-          <p className="text-sm text-text-secondary mt-0.5">
-            {workspace.items.length} items
-            {workspace.description ? ` · ${workspace.description}` : ''}
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="flex flex-wrap items-center gap-[14px] px-7 pt-5 pb-[14px]">
+        <div className="min-w-0 flex-1 basis-[200px]">
+          <h1 className="break-words font-sans text-title font-bold text-text-1">
+            {workspace.name}
+          </h1>
+          <p className="mt-1 text-sub text-text-2">
+            {workspace.items.length} {workspace.items.length === 1 ? 'tool' : 'tools'} · click a
+            tool to open it
           </p>
         </div>
-        {onEditWorkspace && (
-          <Button
-            variant="ghost"
-            size="sm"
-            isIconOnly
-            aria-label="Edit workspace"
-            onPress={() => onEditWorkspace(workspace.id)}
-          >
-            <Pencil className="w-4 h-4" />
-          </Button>
-        )}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-[14px]">
+          {presets.length > 0 && (
+            <PresetChips
+              presets={presets}
+              items={workspace.items}
+              selectedPreset={selectedPreset}
+              onSelect={onSelectPreset}
+            />
+          )}
+          <LaunchButton
+            onLaunch={onLaunch}
+            isLaunching={isLaunching}
+            selectedPreset={selectedPreset}
+            disabled={[...selectedItems].some((item) => getItemLaunchStatus?.(item) === 'opening')}
+          />
+        </div>
       </div>
-
-      {/* Preset chips */}
-      <div className="px-4 pb-3">
-        <PresetChips presets={presets} selectedPreset={selectedPreset} onSelect={onSelectPreset} />
-      </div>
-
-      {/* Item list */}
-      <div className="flex-1 min-h-0 px-4 pb-4">
-        <ScrollShadow className="h-full">
-          <div className="grid grid-cols-2 gap-2">
-            {filteredItems.map((item, index) => (
-              <LaunchItemCard
-                key={`${item.name}-${index}`}
-                item={item}
-                index={index}
-                onLaunch={onLaunchItem}
-                isDisabled={isLaunching}
-              />
-            ))}
-          </div>
-        </ScrollShadow>
+      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
+          {workspace.items.map((item, index) => (
+            <LaunchItemCard
+              key={`${item.name}-${index}`}
+              item={item}
+              onLaunch={onLaunchItem}
+              isDisabled={isLaunching}
+              launchStatus={getItemLaunchStatus?.(item)}
+              dimmed={!selectedItems.has(item)}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

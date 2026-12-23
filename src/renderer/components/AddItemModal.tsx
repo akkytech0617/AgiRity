@@ -10,11 +10,11 @@ interface AddItemModalProps {
 
 type ItemType = 'app' | 'browser' | 'folder';
 
-const LABEL_CLASS = 'block text-sm font-medium text-gray-200 mb-1';
-const SMALL_LABEL_CLASS = 'block text-xs font-medium text-gray-300 mb-1';
-const HINT_CLASS = 'text-xs text-text-secondary mt-1';
+const LABEL_CLASS = 'block text-body font-medium text-text-1 mb-1';
+const SMALL_LABEL_CLASS = 'block text-sub font-medium text-text-2 mb-1';
+const HINT_CLASS = 'text-sub text-text-2 mt-1';
 const FIELD_CLASS =
-  'w-full px-3 py-2 bg-gray-950 text-text-primary placeholder:text-gray-500 border border-border rounded-button focus:ring-2 focus:ring-primary focus:border-primary outline-hidden transition-all';
+  'w-full px-3 py-2 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-ctl focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all';
 
 export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<AddItemModalProps>) {
   const [itemType, setItemType] = useState<ItemType>('app');
@@ -106,25 +106,25 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-chrome/80 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className="flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-card border border-border bg-gray-900 text-text-primary shadow-2xl"
+        className="flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-elevated text-text-1 shadow-2xl"
       >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between border-b border-border bg-surface px-5 py-3">
-            <h3 id={titleId} className="text-lg font-display font-bold text-text-primary">
+          <div className="flex shrink-0 items-center justify-between border-b border-line bg-content px-5 py-3">
+            <h3 id={titleId} className="text-lg font-sans font-bold text-text-1">
               Add Item
             </h3>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="p-1 text-text-secondary hover:text-gray-200 hover:bg-gray-700 rounded-lg transition-colors"
+              className="p-1 text-text-2 hover:text-text-1 hover:bg-hover rounded-row transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -137,7 +137,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
           >
             {/* Item Type Selection */}
             <fieldset>
-              <legend className="block text-sm font-medium text-gray-200 mb-2">Item Type</legend>
+              <legend className="block text-body font-medium text-text-1 mb-2">Item Type</legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {typeOptions.map((opt) => {
                   const isSelected = itemType === opt.type;
@@ -149,23 +149,21 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                       onClick={() => {
                         setItemType(opt.type);
                       }}
-                      className={`p-3 rounded-button border-2 transition-all text-left ${
+                      className={`p-3 rounded-ctl border-2 transition-all text-left ${
                         isSelected
-                          ? 'border-primary bg-primary-900/40'
-                          : 'border-border bg-gray-950 hover:border-gray-500'
+                          ? 'border-accent bg-selected'
+                          : 'border-line bg-content hover:border-line-strong'
                       }`}
                     >
-                      <div
-                        className={`mb-1.5 ${isSelected ? 'text-primary-300' : 'text-text-secondary'}`}
-                      >
+                      <div className={`mb-1.5 ${isSelected ? 'text-accent' : 'text-text-2'}`}>
                         {opt.icon}
                       </div>
                       <div
-                        className={`text-sm font-medium ${isSelected ? 'text-primary-100' : 'text-text-primary'}`}
+                        className={`text-body font-medium ${isSelected ? 'text-text-1' : 'text-text-1'}`}
                       >
                         {opt.label}
                       </div>
-                      <div className="text-xs text-text-secondary mt-0.5">{opt.description}</div>
+                      <div className="text-sub text-text-2 mt-0.5">{opt.description}</div>
                     </button>
                   );
                 })}
@@ -222,7 +220,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                     setPath(e.target.value);
                   }}
                   placeholder={itemType === 'app' ? '/Applications/App.app' : '~/workspace/project'}
-                  className={`${FIELD_CLASS} font-mono text-sm`}
+                  className={`${FIELD_CLASS} font-mono text-body`}
                 />
                 <p className={HINT_CLASS}>
                   {itemType === 'app'
@@ -246,15 +244,15 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                   }}
                   placeholder="https://github.com&#10;https://linear.app&#10;https://localhost:3000"
                   rows={4}
-                  className={`${FIELD_CLASS} font-mono text-sm resize-none`}
+                  className={`${FIELD_CLASS} font-mono text-body resize-none`}
                 />
                 <p className={HINT_CLASS}>One URL per line</p>
               </div>
             )}
 
             {/* Advanced Settings */}
-            <div className="pt-4 border-t border-border">
-              <h4 className="text-sm font-medium text-gray-200 mb-3">Launch Settings</h4>
+            <div className="pt-4 border-t border-line">
+              <h4 className="text-body font-medium text-text-1 mb-3">Launch Settings</h4>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {/* Wait Time */}
                 <div>
@@ -270,7 +268,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                       setWaitTime(e.target.value ? Number(e.target.value) : undefined);
                     }}
                     placeholder="0"
-                    className={`${FIELD_CLASS} text-sm`}
+                    className={`${FIELD_CLASS} text-body`}
                   />
                 </div>
 
@@ -285,7 +283,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                     onChange={(e) => {
                       setDependsOn(e.target.value);
                     }}
-                    className={`${FIELD_CLASS} text-sm`}
+                    className={`${FIELD_CLASS} text-body`}
                   >
                     <option value="">None</option>
                     {existingItemNames.map((itemName) => (
@@ -300,18 +298,18 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
           </div>
 
           {/* Footer */}
-          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border bg-surface px-5 py-3">
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-content px-5 py-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-text-primary font-medium hover:bg-gray-700 rounded-button transition-colors"
+              className="px-4 py-2 text-text-1 font-medium hover:bg-hover rounded-ctl transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!isValidSubmission()}
-              className="px-4 py-2 bg-primary text-white font-medium hover:bg-primary-600 rounded-button transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-accent text-chrome font-medium hover:bg-accent-hover rounded-ctl transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" />
               Add Item

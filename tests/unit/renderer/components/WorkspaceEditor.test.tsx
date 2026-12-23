@@ -1,78 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import type { Workspace, WorkspaceItem } from '@/shared/types';
-
-vi.mock('@/renderer/components/AddItemModal', () => ({
-  AddItemModal: ({ onAdd, onClose, existingItemNames }: any) => (
-    <div aria-label="AddItemModal" role="dialog">
-      <div data-testid="existing-item-names">{(existingItemNames ?? []).join('|')}</div>
-      <button
-        type="button"
-        onClick={() => {
-          onAdd({
-            type: 'app',
-            name: 'New Item',
-            path: '/Applications/New.app',
-          } satisfies WorkspaceItem);
-        }}
-      >
-        mock-add
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onClose();
-        }}
-      >
-        mock-close
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock('@/renderer/components/ItemEditor', () => ({
-  ItemEditor: ({ item, onUpdate, onDelete, onMoveUp, onMoveDown }: any) => (
-    <div data-testid="item-editor">
-      <span data-testid="item-name">{item.name}</span>
-      <button
-        type="button"
-        onClick={() => {
-          onUpdate({ ...item, name: `${item.name} updated` } satisfies WorkspaceItem);
-        }}
-      >
-        update {item.name}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onDelete();
-        }}
-      >
-        delete {item.name}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onMoveUp();
-        }}
-      >
-        move up {item.name}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          onMoveDown();
-        }}
-      >
-        move down {item.name}
-      </button>
-    </div>
-  ),
-}));
-
 import { WorkspaceEditor } from '@/renderer/components/WorkspaceEditor';
-import { findLightOnlyElements } from '../theme-helpers';
+import type { Workspace } from '@/shared/types';
 
 function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
   return {
@@ -126,9 +56,7 @@ describe('WorkspaceEditor', () => {
     expect(screen.getByLabelText(/description/i)).toHaveValue('My description');
     expect(screen.getByLabelText(/tags/i)).toHaveValue('dev, frontend');
 
-    const itemEditors = screen.getAllByTestId('item-editor');
-    expect(itemEditors).toHaveLength(1);
-    expect(within(itemEditors[0]).getByTestId('item-name')).toHaveTextContent('VS Code');
+    expect(screen.getByText('VS Code')).toBeInTheDocument();
   });
 
   it('disables save when name is empty/whitespace, enables when name is provided', async () => {
@@ -207,81 +135,119 @@ describe('WorkspaceEditor', () => {
     expect(savedWorkspace.tags).toBeUndefined();
   });
 
-  it('opens and closes AddItemModal', async () => {
+  it('opens and closes AddItemModal without adding an item', async () => {
     const user = userEvent.setup();
     render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);
 
     await user.click(screen.getByRole('button', { name: 'Add Item' }));
-    expect(screen.getByRole('dialog', { name: 'AddItemModal' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'mock-close' }));
-    expect(screen.queryByRole('dialog', { name: 'AddItemModal' })).not.toBeInTheDocument();
-  });
-
-  it('adds an item via AddItemModal and hides the modal', async () => {
-    const user = userEvent.setup();
-    render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);
-
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    expect(within(dialog).getByLabelText('Name')).toHaveFocus();
+    expect(screen.getByTestId('workspace-editor-content')).toHaveAttribute('inert');
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument();
     expect(screen.getByText('No items yet')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Add Item' }));
-    await user.click(screen.getByRole('button', { name: 'mock-add' }));
-
-    expect(screen.queryByRole('dialog', { name: 'AddItemModal' })).not.toBeInTheDocument();
-    const itemEditors = screen.getAllByTestId('item-editor');
-    expect(itemEditors).toHaveLength(1);
-    expect(within(itemEditors[0]).getByTestId('item-name')).toHaveTextContent('New Item');
-    expect(screen.queryByText('No items yet')).not.toBeInTheDocument();
+    expect(screen.getByTestId('workspace-editor-content')).not.toHaveAttribute('inert');
   });
 
-  it('updates and deletes items using ItemEditor callbacks', async () => {
+  it('adds an item with Enter and saves it as part of the workspace', async () => {
     const user = userEvent.setup();
+    const onSave = vi.fn();
+    const onCancel = vi.fn();
+    render(<WorkspaceEditor workspace={makeWorkspace()} onSave={onSave} onCancel={onCancel} />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Item' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    await user.type(within(dialog).getByLabelText('Name'), 'New App');
+    await user.type(
+      within(dialog).getByLabelText('Application Path'),
+      '/Applications/New.app{Enter}'
+    );
+
+    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument();
+    expect(screen.getByText('New App')).toBeInTheDocument();
+    expect(screen.queryByText('No items yet')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Edit Workspace' })).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByTestId('workspace-editor-content')).not.toHaveAttribute('inert');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect((onSave.mock.calls[0][0] as Workspace).items).toEqual([
+      { type: 'app', name: 'New App', path: '/Applications/New.app' },
+    ]);
+  });
+
+  it('edits and deletes items and saves the resulting workspace', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
     const workspace = makeWorkspace({
       items: [{ type: 'app', name: 'Item A', path: '/Applications/A.app' }],
     });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
 
-    render(<WorkspaceEditor workspace={workspace} onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.type(screen.getByLabelText('Category'), 'docs{Enter}');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Category')).toHaveValue('docs');
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onSave).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByLabelText('Name'));
+    await user.keyboard('{Control>}a{/Control}');
+    await user.paste('Updated Item');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect((onSave.mock.calls[0][0] as Workspace).items).toEqual([
+      { type: 'app', name: 'Updated Item', path: '/Applications/A.app', category: 'docs' },
+    ]);
 
-    await user.click(screen.getByRole('button', { name: 'update Item A' }));
-    expect(screen.getByTestId('item-name')).toHaveTextContent('Item A updated');
-
-    await user.click(screen.getByRole('button', { name: 'delete Item A updated' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.getByText('No items yet')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect((onSave.mock.calls[1][0] as Workspace).items).toEqual([]);
   });
 
-  it('moves items up/down and prevents out-of-bounds moves', async () => {
+  it('moves items up and down and disables moves at the boundaries', async () => {
     const user = userEvent.setup();
+    const onSave = vi.fn();
     const workspace = makeWorkspace({
       items: [
         { type: 'app', name: 'First', path: '/Applications/First.app' },
         { type: 'app', name: 'Second', path: '/Applications/Second.app' },
       ],
     });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
 
-    render(<WorkspaceEditor workspace={workspace} onSave={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Move First up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Second down' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Move Second up' }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect((onSave.mock.calls[0][0] as Workspace).items.map((item) => item.name)).toEqual([
+      'Second',
+      'First',
+    ]);
+    await user.click(screen.getByRole('button', { name: 'Move Second down' }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect((onSave.mock.calls[1][0] as Workspace).items.map((item) => item.name)).toEqual([
+      'First',
+      'Second',
+    ]);
+  });
 
-    const getItemOrder = () =>
-      screen
-        .getAllByTestId('item-editor')
-        .map((el) => within(el).getByTestId('item-name').textContent);
+  it('saves with Enter in the workspace name field', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<WorkspaceEditor workspace={makeWorkspace()} onSave={onSave} onCancel={vi.fn()} />);
+    await user.type(screen.getByLabelText(/workspace name/i), ' Renamed{Enter}');
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect((onSave.mock.calls[0][0] as Workspace).name).toBe('Existing Workspace Renamed');
+  });
 
-    expect(getItemOrder()).toEqual(['First', 'Second']);
-
-    // Move the first item up (no-op)
-    await user.click(screen.getByRole('button', { name: 'move up First' }));
-    expect(getItemOrder()).toEqual(['First', 'Second']);
-
-    // Move the second item up
-    await user.click(screen.getByRole('button', { name: 'move up Second' }));
-    expect(getItemOrder()).toEqual(['Second', 'First']);
-
-    // Move the last item down (no-op)
-    await user.click(screen.getByRole('button', { name: 'move down First' }));
-    expect(getItemOrder()).toEqual(['Second', 'First']);
-
-    // Move the first item down
-    await user.click(screen.getByRole('button', { name: 'move down Second' }));
-    expect(getItemOrder()).toEqual(['First', 'Second']);
+  it('does not save with Enter while the workspace name is blank', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<WorkspaceEditor onSave={onSave} onCancel={vi.fn()} />);
+    await user.type(screen.getByLabelText(/workspace name/i), '   {Enter}');
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('calls onCancel when cancel button is clicked', async () => {
@@ -291,16 +257,5 @@ describe('WorkspaceEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('uses dark theme surfaces and text', () => {
-    const { container } = render(
-      <WorkspaceEditor
-        workspace={makeWorkspace({ items: [] })}
-        onSave={vi.fn()}
-        onCancel={vi.fn()}
-      />
-    );
-    expect(findLightOnlyElements(container)).toEqual([]);
   });
 });

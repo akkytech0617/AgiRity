@@ -32,12 +32,12 @@ export function WorkspaceDetail({
   return (
     <div className="h-full flex flex-col">
       {/* Workspace Header */}
-      <div className="px-6 py-2 border-b border-border bg-white">
+      <div className="px-6 py-2 border-b border-line bg-elevated">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-display font-bold text-text-primary">{workspace.name}</h1>
+            <h1 className="text-title font-sans font-bold text-text-1">{workspace.name}</h1>
             {workspace.description != null && workspace.description.length > 0 && (
-              <p className="text-sm text-text-secondary">{workspace.description}</p>
+              <p className="text-body text-text-2">{workspace.description}</p>
             )}
           </div>
           {onEditWorkspace && (
@@ -45,7 +45,7 @@ export function WorkspaceDetail({
               onClick={() => {
                 onEditWorkspace(workspace.id);
               }}
-              className="flex items-center gap-2 px-2 py-2 bg-gray-100 hover:bg-gray-200 text-text-primary rounded-button text-sm font-medium transition-colors shrink-0"
+              className="flex items-center gap-2 px-2 py-2 bg-elevated hover:bg-hover text-text-1 rounded-ctl text-body font-medium transition-colors shrink-0"
               title="Edit workspace"
             >
               <Edit2 className="w-4 h-4" />
@@ -57,11 +57,11 @@ export function WorkspaceDetail({
       {/* Two-column layout */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Column: Presets */}
-        <div className="flex-1 flex flex-col border-r border-border overflow-hidden">
+        <div className="flex-1 flex flex-col border-r border-line overflow-hidden">
           <div className="flex-1 overflow-y-auto p-3 space-y-2 flex flex-col">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-display font-bold text-text-primary">Launch Presets</h2>
-              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+              <h2 className="text-lg font-sans font-bold text-text-1">Launch Presets</h2>
+              <span className="text-sub text-text-2 bg-elevated px-2 py-1 rounded-full">
                 {presets.length} presets
               </span>
             </div>
@@ -84,8 +84,8 @@ export function WorkspaceDetail({
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto p-3 space-y-3 flex flex-col">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-display font-bold text-text-primary">Workspace Tools</h3>
-              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+              <h3 className="font-sans font-bold text-text-1">Workspace Tools</h3>
+              <span className="text-sub text-text-2 bg-elevated px-2 py-1 rounded-full">
                 {workspace.items.length} items
               </span>
             </div>
