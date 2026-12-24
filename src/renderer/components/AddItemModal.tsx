@@ -66,7 +66,7 @@ export function AddItemModal({
   const buildWorkspaceItem = (): WorkspaceItem => {
     const item: WorkspaceItem = {
       type: itemType,
-      name: name.trim(),
+      name: name === defaults.name ? name : name.trim(),
     };
 
     if (itemType === 'app' && defaults.folder) item.folder = defaults.folder;

@@ -18,6 +18,19 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('retains the exact preset member name when changing a category', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [{ type: 'folder', name: 'Docs ', path: '/tmp/docs', category: 'a' }],
+      presets: [{ name: 'Work', itemNames: ['Docs '] }],
+    });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.type(screen.getByLabelText('Category'), 'b{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave.mock.calls[0][0].items[0]).toMatchObject({ name: 'Docs ', category: 'ab' });
+  });
   it('keeps existing line breaks when extending a description', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
