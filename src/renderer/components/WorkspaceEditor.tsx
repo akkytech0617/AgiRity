@@ -1,6 +1,7 @@
 /* eslint-disable security/detect-object-injection */
 
-import { type FormEvent, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Workspace, WorkspaceItem } from '../../shared/types';
 import { AddItemModal } from './AddItemModal';
 import { ItemEditor } from './ItemEditor';
@@ -35,16 +36,29 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
   const [rows, setRows] = useState(() =>
     draft.items.map((item) => ({ key: crypto.randomUUID(), item }))
   );
-  const [showAddModal, setShowAddModal] = useState(false);
-  const addButton = useRef<HTMLButtonElement>(null);
+  const [modal, setModal] = useState<{ key?: string; trigger: HTMLButtonElement } | null>(null);
+  const [removed, setRemoved] = useState<{ row: (typeof rows)[number]; index: number } | null>(
+    null
+  );
+  const undo = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!removed) return;
+    undo.current?.focus();
+    const timeout = setTimeout(() => setRemoved(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [removed]);
 
   const closeModal = () => {
-    setShowAddModal(false);
-    requestAnimationFrame(() => addButton.current?.focus());
+    setModal(null);
+    requestAnimationFrame(() => modal?.trigger.focus());
   };
 
-  const handleAddItem = (item: WorkspaceItem) => {
-    setRows([...rows, { key: crypto.randomUUID(), item }]);
+  const saveItem = (item: WorkspaceItem) => {
+    if (modal?.key) {
+      setRows(rows.map((row) => (row.key === modal.key ? { ...row, item } : row)));
+    } else {
+      setRows([...rows, { key: crypto.randomUUID(), item }]);
+    }
     closeModal();
   };
 
@@ -71,13 +85,17 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
       <form
         data-testid="workspace-editor-content"
         onSubmit={handleSave}
-        inert={showAddModal}
-        aria-hidden={showAddModal || undefined}
+        inert={!!modal}
+        aria-hidden={!!modal || undefined}
       >
         <div className="page-heading">
           <div className="min-w-0 flex-1 basis-[200px]">
-            <h1>{isEditMode ? 'Edit Workspace' : 'Create New Workspace'}</h1>
-            <p>Choose the tools to open and their launch order.</p>
+            <h1>{isEditMode ? 'Edit Workspace' : 'New Workspace'}</h1>
+            <p className="truncate">
+              {isEditMode
+                ? `${name} · ${rows.length} ${rows.length === 1 ? 'tool' : 'tools'}`
+                : 'Group apps, URLs, and folders you launch together.'}
+            </p>
           </div>
           <div className="flex gap-2">
             <button type="button" className="secondary-action" onClick={onCancel}>
@@ -88,68 +106,101 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             </button>
           </div>
         </div>
-        <div className="mx-7 mt-2 space-y-4 text-body">
-          <label className="block">
-            Workspace Name
-            <input
-              required
-              className="editor-field mt-1"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="e.g., Morning Routine, Client Project"
-              autoFocus={!isEditMode}
-            />
-          </label>
-          <label className="block">
-            Description
-            <textarea
-              rows={2}
-              className="editor-field mt-1 resize-y"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="What is this workspace for?"
-            />
-          </label>
-          <div className="flex items-center justify-between border-t border-line pt-4">
-            <h2 className="font-semibold">
-              Workspace Items <span className="ml-1 font-normal text-text-2">{rows.length}</span>
-            </h2>
+        <div className="mx-7 mt-1 pb-6 text-body">
+          <h2 className="section-title">Workspace Details</h2>
+          <div className="surface grid gap-5 sm:grid-cols-[1fr_1.6fr] px-4 py-3 text-sub text-text-2">
+            <label className="block">
+              Name
+              <input
+                required
+                aria-label="Workspace Name"
+                className="editor-field mt-1"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder="e.g., AgiRity Development"
+                autoFocus={!isEditMode}
+              />
+            </label>
+            <label className="block">
+              Description
+              <input
+                className="editor-field mt-1"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Shown beneath the workspace title"
+              />
+            </label>
+          </div>
+          <div className="mt-5 mb-2 flex items-center justify-between">
+            <h2 className="section-title mb-0">Tools ({rows.length})</h2>
             <button
-              ref={addButton}
               type="button"
-              className="secondary-action bg-hover"
-              onClick={() => setShowAddModal(true)}
+              className="secondary-action py-1 px-2 text-sub"
+              onClick={(event) => setModal({ trigger: event.currentTarget })}
             >
-              Add Item
+              <Plus size={13} />
+              Add Tool
             </button>
           </div>
-          {rows.length === 0 ? (
-            <p className="text-sub text-text-2">No items yet</p>
-          ) : (
-            <div className="space-y-1 pb-5">
-              {rows.map(({ key, item }, index) => (
-                <ItemEditor
-                  key={key}
-                  item={item}
-                  index={index}
-                  totalItems={rows.length}
-                  onUpdate={(updated) =>
-                    setRows(rows.map((row) => (row.key === key ? { ...row, item: updated } : row)))
-                  }
-                  onDelete={() => setRows(rows.filter((row) => row.key !== key))}
-                  onMoveUp={() => moveItem(index, index - 1)}
-                  onMoveDown={() => moveItem(index, index + 1)}
-                />
-              ))}
+          <div className="surface divide-y divide-line overflow-hidden">
+            {rows.length === 0 && (
+              <div className="flex flex-col items-center gap-2 py-7 text-text-2">
+                <p>No tools in this workspace yet.</p>
+                <button
+                  type="button"
+                  className="secondary-action"
+                  onClick={(event) => setModal({ trigger: event.currentTarget })}
+                >
+                  <Plus size={14} />
+                  Add First Tool
+                </button>
+              </div>
+            )}
+            {rows.map(({ key, item }, index) => (
+              <ItemEditor
+                key={key}
+                item={item}
+                index={index}
+                totalItems={rows.length}
+                onEdit={(trigger) => setModal({ key, trigger })}
+                onDelete={() => {
+                  setRemoved({ row: { key, item }, index });
+                  setRows(rows.filter((row) => row.key !== key));
+                }}
+                onMoveUp={() => moveItem(index, index - 1)}
+                onMoveDown={() => moveItem(index, index + 1)}
+              />
+            ))}
+          </div>
+          {removed && (
+            <div
+              role="status"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 flex max-w-full items-center gap-4 rounded-row border border-line-strong bg-toast px-4 py-2"
+            >
+              <span className="truncate">Removed "{removed.row.item.name}"</span>
+              <button
+                type="button"
+                ref={undo}
+                className="text-accent-hover focus-visible:outline-accent"
+                onClick={() => {
+                  setRows(rows.toSpliced(removed.index, 0, removed.row));
+                  setRemoved(null);
+                }}
+              >
+                Undo
+              </button>
             </div>
           )}
         </div>
       </form>
-      {showAddModal && (
+      {modal && (
         <AddItemModal
-          onAdd={handleAddItem}
+          initial={rows.find((row) => row.key === modal.key)?.item}
+          onAdd={saveItem}
           onClose={closeModal}
-          existingItemNames={rows.map((row) => row.item.name)}
+          existingItemNames={rows
+            .filter((row) => row.key !== modal.key)
+            .map((row) => row.item.name)}
         />
       )}
     </>

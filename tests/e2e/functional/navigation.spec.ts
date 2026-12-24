@@ -58,11 +58,11 @@ test.describe('Workspace navigation', () => {
     const second = window.getByRole('tab', { name: SECOND_WORKSPACE });
     await second.click();
     await window.getByRole('button', { name: 'New workspace', exact: true }).click();
-    await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'New Workspace' })).toBeVisible();
     await expect(second).toHaveAttribute('aria-selected', 'true');
     await window.getByRole('textbox', { name: 'Workspace Name' }).fill('Discarded Workspace');
     await window.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeHidden();
+    await expect(window.getByRole('heading', { name: 'New Workspace' })).toBeHidden();
     await expect(window.getByRole('tab', { name: 'Discarded Workspace' })).toHaveCount(0);
     await expect(window.getByRole('tab')).toHaveCount(2);
     await expect(second).toHaveAttribute('aria-selected', 'true');

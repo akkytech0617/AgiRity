@@ -55,7 +55,7 @@ test('settings, workspace editor, item editor and add dialog remain readable on 
   await expectReadableOnDarkSurface(window.getByRole('heading', { name: 'General' }));
 
   await window.getByRole('button', { name: 'New workspace', exact: true }).click();
-  await expectReadableOnDarkSurface(window.getByRole('heading', { name: 'Create New Workspace' }));
+  await expectReadableOnDarkSurface(window.getByRole('heading', { name: 'New Workspace' }));
   await expectReadableOnDarkSurface(window.getByRole('textbox', { name: 'Workspace Name' }));
   await window.getByRole('button', { name: 'Cancel', exact: true }).click();
   await window.getByRole('tab', { name: workspace.name }).click();
@@ -70,9 +70,11 @@ test('settings, workspace editor, item editor and add dialog remain readable on 
   await window.keyboard.press('Enter');
   await expectReadableOnDarkSurface(window.getByRole('textbox', { name: 'Name', exact: true }));
 
-  await window.getByRole('button', { name: 'Add Item', exact: true }).click();
-  const dialog = window.getByRole('dialog', { name: 'Add Item' });
-  await expectReadableOnDarkSurface(dialog.getByRole('heading', { name: 'Add Item' }));
+  await window.keyboard.press('Escape');
+  await expect(edit).toBeFocused();
+  await window.getByRole('button', { name: 'Add Tool', exact: true }).click();
+  const dialog = window.getByRole('dialog', { name: 'Add Tool' });
+  await expectReadableOnDarkSurface(dialog.getByRole('heading', { name: 'Add Tool' }));
   await expectReadableOnDarkSurface(dialog.getByRole('textbox', { name: 'Name', exact: true }));
 });
 
@@ -84,17 +86,17 @@ test('add item remains scrollable and usable in a small Electron window', async 
   await expect.poll(() => window.evaluate(() => globalThis.innerHeight)).toBeLessThanOrEqual(480);
   await window.getByRole('button', { name: 'Toggle sidebar' }).click();
   await window.getByRole('button', { name: 'Edit Workspace' }).click();
-  await window.getByRole('button', { name: 'Add Item', exact: true }).click();
+  await window.getByRole('button', { name: 'Add Tool', exact: true }).click();
 
-  const dialog = window.getByRole('dialog', { name: 'Add Item' });
-  const submit = dialog.getByRole('button', { name: 'Add Item', exact: true });
+  const dialog = window.getByRole('dialog', { name: 'Add Tool' });
+  const submit = dialog.getByRole('button', { name: 'Add Tool', exact: true });
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await expect(submit).toBeInViewport({ ratio: 1 });
-  const waitTime = dialog.getByRole('spinbutton', { name: 'Wait Time (seconds)' });
-  await expect(waitTime).not.toBeInViewport({ ratio: 1 });
+  const waitTime = dialog.getByRole('spinbutton', { name: 'Wait After Launch (s)' });
   await dialog.getByRole('button', { name: 'Browser URLs' }).click();
   await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('Documentation');
   await dialog.getByRole('textbox', { name: 'URLs', exact: true }).fill('https://example.com');
+  await expect(waitTime).not.toBeInViewport({ ratio: 1 });
   await waitTime.scrollIntoViewIfNeeded();
   await expect(waitTime).toBeInViewport({ ratio: 1 });
   await waitTime.fill('2');

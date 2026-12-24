@@ -26,7 +26,7 @@ describe('WorkspaceEditor', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Create New Workspace',
+        name: 'New Workspace',
       })
     ).toBeInTheDocument();
 
@@ -127,13 +127,13 @@ describe('WorkspaceEditor', () => {
     const user = userEvent.setup();
     render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);
 
-    await user.click(screen.getByRole('button', { name: 'Add Item' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    await user.click(screen.getByRole('button', { name: 'Add Tool' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Tool' });
     expect(within(dialog).getByLabelText('Name')).toHaveFocus();
     expect(screen.getByTestId('workspace-editor-content')).toHaveAttribute('inert');
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument();
-    expect(screen.getByText('No items yet')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Add Tool' })).not.toBeInTheDocument();
+    expect(screen.getByText('No tools in this workspace yet.')).toBeInTheDocument();
     expect(screen.getByTestId('workspace-editor-content')).not.toHaveAttribute('inert');
   });
 
@@ -143,17 +143,17 @@ describe('WorkspaceEditor', () => {
     const onCancel = vi.fn();
     render(<WorkspaceEditor workspace={makeWorkspace()} onSave={onSave} onCancel={onCancel} />);
 
-    await user.click(screen.getByRole('button', { name: 'Add Item' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    await user.click(screen.getByRole('button', { name: 'Add Tool' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Tool' });
     await user.type(within(dialog).getByLabelText('Name'), 'New App');
     await user.type(
       within(dialog).getByLabelText('Application Path'),
       '/Applications/New.app{Enter}'
     );
 
-    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Add Tool' })).not.toBeInTheDocument();
     expect(screen.getByText('New App')).toBeInTheDocument();
-    expect(screen.queryByText('No items yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No tools in this workspace yet.')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Edit Workspace' })).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
@@ -174,23 +174,24 @@ describe('WorkspaceEditor', () => {
     render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
 
     await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByText('Category (optional)'));
     await user.type(screen.getByLabelText('Category'), 'docs{Enter}');
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Category')).toHaveValue('docs');
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-    expect(onSave).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.clear(screen.getByLabelText('Name'));
-    await user.type(screen.getByLabelText('Name'), 'Updated Item');
+    await user.clear(within(screen.getByRole('dialog')).getByLabelText('Name'));
+    await user.type(within(screen.getByRole('dialog')).getByLabelText('Name'), 'Updated Item');
+    await user.click(screen.getByRole('button', { name: 'Save Tool' }));
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect((onSave.mock.calls[0][0] as Workspace).items).toEqual([
       { type: 'app', name: 'Updated Item', path: '/Applications/A.app', category: 'docs' },
     ]);
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.getByText('No items yet')).toBeInTheDocument();
+    expect(screen.getByText('No tools in this workspace yet.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect((onSave.mock.calls[1][0] as Workspace).items).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText('Updated Item')).toBeInTheDocument();
   });
 
   it('moves items up and down and disables moves at the boundaries', async () => {

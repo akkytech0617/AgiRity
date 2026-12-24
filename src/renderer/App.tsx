@@ -5,6 +5,7 @@ import { launcherApi } from './api';
 import { AppShell } from './components/layout/AppShell';
 import { EmptyWorkspacePanel } from './components/layout/EmptyWorkspacePanel';
 import { MainPanel } from './components/layout/MainPanel';
+import { WorkspaceLoading, WorkspaceError } from './components/layout/WorkspaceLoadState';
 import { Settings as SettingsView } from './components/Settings';
 import { OPENED_FEEDBACK_MS } from './components/workspace/LaunchItemCard';
 import { WorkspaceEditor } from './components/WorkspaceEditor';
@@ -177,12 +178,7 @@ function App() {
   };
 
   const renderMainContent = () => {
-    if (loading)
-      return (
-        <p role="status" className="px-7 pt-5 text-body text-text-2">
-          Loading workspaces…
-        </p>
-      );
+    if (loading) return <WorkspaceLoading />;
     if (activeView === 'settings') return <SettingsView onDone={showWorkspace} />;
     if (activeView === 'create' || activeView === 'edit') {
       return (
@@ -194,19 +190,7 @@ function App() {
         />
       );
     }
-    if (error !== null) {
-      return (
-        <div className="page-heading" role="alert">
-          <div className="min-w-0 flex-1">
-            <h1>Failed to Load Workspaces</h1>
-            <p className="break-words">{error}</p>
-          </div>
-          <button type="button" className="primary-action" onClick={() => void loadWorkspaces()}>
-            Retry
-          </button>
-        </div>
-      );
-    }
+    if (error !== null) return <WorkspaceError error={error} retry={() => void loadWorkspaces()} />;
     if (!selectedWorkspace) return <EmptyWorkspacePanel onNew={handleNew} />;
     return (
       <MainPanel
@@ -234,7 +218,7 @@ function App() {
       workspaces={workspaces}
       activeWorkspace={selectedWorkspace}
       onSelectWorkspace={handleSelectWorkspace}
-      onNewWorkspace={handleNew}
+      onNewWorkspace={loading || error !== null ? undefined : handleNew}
       onEditWorkspace={selectedWorkspace ? () => setActiveView('edit') : undefined}
       onOpenSettings={() => setActiveView('settings')}
     >

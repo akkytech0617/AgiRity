@@ -68,15 +68,13 @@ describe('App', () => {
 
       await user.click(await screen.findByRole('button', { name: 'New Workspace' }));
 
-      expect(
-        await screen.findByRole('heading', { name: 'Create New Workspace' })
-      ).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'New Workspace' })).toBeInTheDocument();
     });
 
     it('opens settings from the sidebar', async () => {
       const user = userEvent.setup();
       render(<App />);
-      await screen.findByRole('heading', { name: 'No Workspaces' });
+      await screen.findByRole('heading', { name: 'No Workspaces Yet' });
 
       await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
       expect(screen.getByRole('button', { name: 'Edit Workspace' })).toBeDisabled();
@@ -84,7 +82,7 @@ describe('App', () => {
 
       expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Done' }));
-      expect(screen.getByRole('heading', { name: 'No Workspaces' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'No Workspaces Yet' })).toBeInTheDocument();
     });
   });
 
@@ -95,8 +93,10 @@ describe('App', () => {
       render(<App />);
 
       expect(await screen.findByText('Failed to Load Workspaces')).toBeInTheDocument();
-      expect(screen.getByText('workspaces.yaml is unreadable')).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'No Workspaces' })).not.toBeInTheDocument();
+      expect(screen.getByText('workspaces.yaml is unreadable')).not.toBeVisible();
+      await user.click(screen.getByText('Error details'));
+      expect(screen.getByText('workspaces.yaml is unreadable')).toBeVisible();
+      expect(screen.queryByRole('heading', { name: 'No Workspaces Yet' })).not.toBeInTheDocument();
 
       load.mockResolvedValue([makeWorkspace()]);
       await user.click(screen.getByRole('button', { name: 'Retry' }));
@@ -435,10 +435,10 @@ describe('App', () => {
       'Preset Workspace'
     );
     await user.click(screen.getByRole('button', { name: 'New workspace' }));
-    expect(screen.getByRole('heading', { name: 'Create New Workspace' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'New Workspace' })).toBeInTheDocument();
     const name = screen.getByRole('textbox', { name: /workspace name/i });
     expect(name).toHaveValue('');
-    expect(screen.getByText('No items yet')).toBeInTheDocument();
+    expect(screen.getByText('No tools in this workspace yet.')).toBeInTheDocument();
     await user.type(name, 'New workspace');
     await user.click(screen.getByRole('button', { name: 'Create Workspace' }));
     await waitFor(() => expect(save).toHaveBeenCalled());
@@ -476,7 +476,7 @@ describe('App', () => {
   it('closes on Escape and restores focus to the toggle', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('heading', { name: 'No Workspaces' });
+    await screen.findByRole('heading', { name: 'No Workspaces Yet' });
     const toggle = screen.getByRole('button', { name: 'Toggle sidebar' });
     await user.click(toggle);
     expect(screen.getByRole('button', { name: 'Close sidebar' })).toHaveFocus();
@@ -488,7 +488,7 @@ describe('App', () => {
   it('traps focus in the drawer and closes on the scrim', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('heading', { name: 'No Workspaces' });
+    await screen.findByRole('heading', { name: 'No Workspaces Yet' });
     await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
     const closeButton = screen.getByRole('button', { name: 'Close sidebar' });
     await user.tab({ shift: true });
@@ -532,7 +532,7 @@ describe('App', () => {
     vi.stubGlobal('navigator', { ...navigator, platform });
     try {
       render(<App />);
-      await screen.findByRole('heading', { name: 'No Workspaces' });
+      await screen.findByRole('heading', { name: 'No Workspaces Yet' });
       fireEvent.keyDown(window, { key: 'b', ...invalid });
       fireEvent.keyDown(window, { key: 'b', ...valid, shiftKey: true });
       fireEvent.keyDown(window, { key: 'b', ...valid, repeat: true });
@@ -550,7 +550,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole('button', { name: 'New Workspace' }));
-    await user.click(screen.getByRole('button', { name: 'Add Item' }));
+    await user.click(screen.getByRole('button', { name: 'Add Tool' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     fireEvent.keyDown(window, {
       key: 'b',

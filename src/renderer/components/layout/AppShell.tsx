@@ -8,7 +8,7 @@ interface AppShellProps {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   onSelectWorkspace: (id: string) => void;
-  onNewWorkspace: () => void;
+  onNewWorkspace: (() => void) | undefined;
   onEditWorkspace: (() => void) | undefined;
   onOpenSettings: () => void;
 }
@@ -114,17 +114,20 @@ export function AppShell({
           if (open) closeForNavigation();
           onSelectWorkspace(id);
         }}
-        onNewWorkspace={() => {
-          if (open) closeForNavigation();
-          onNewWorkspace();
-        }}
+        onNewWorkspace={
+          onNewWorkspace &&
+          (() => {
+            if (open) closeForNavigation();
+            onNewWorkspace();
+          })
+        }
         sidebarOpen={open}
         onToggleSidebar={toggle}
       />
       <div className="relative flex min-h-0 flex-1">
         <main className="flex min-h-0 flex-1 flex-col bg-content" inert={open} aria-hidden={open}>
           <div className="flex-1 overflow-y-auto">
-            <div className="min-h-full" data-testid="app-root">
+            <div className="flex min-h-full flex-col" data-testid="app-root">
               {children}
             </div>
           </div>

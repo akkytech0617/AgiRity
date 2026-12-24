@@ -42,7 +42,7 @@ src/
 │   │   ├── workspace/          # PresetChips、LaunchItemCard、LaunchButton
 │   │   ├── WorkspaceEditor.tsx # 作成・編集の共通フォーム
 │   │   ├── ItemEditor.tsx       # アイテム編集
-│   │   ├── AddItemModal.tsx     # アイテム追加モーダル
+│   │   ├── AddItemModal.tsx     # アイテム追加・編集モーダル
 │   │   └── Settings.tsx         # 設定画面
 │   ├── api/
 │   │   └── index.ts   # IPC抽象化レイヤー ⭐重要
@@ -94,7 +94,7 @@ src/
 | アイテムタイル・単体起動表示             | `src/renderer/components/workspace/LaunchItemCard.tsx` |
 | 一括起動ボタン・進捗表示                 | `src/renderer/components/workspace/LaunchButton.tsx` |
 | ワークスペース作成・編集                 | `src/renderer/components/WorkspaceEditor.tsx` |
-| アイテム編集UI                           | `src/renderer/components/ItemEditor.tsx`      |
+| アイテム行の操作                           | `src/renderer/components/ItemEditor.tsx`      |
 | ビュータイプ・状態管理・遷移             | `src/renderer/App.tsx`                        |
 
 ### 2. バックエンドのロジック変更

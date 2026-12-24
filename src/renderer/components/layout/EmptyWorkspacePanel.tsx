@@ -1,15 +1,17 @@
-interface EmptyWorkspacePanelProps {
-  onNew: () => void;
-}
+import { Play, Plus } from 'lucide-react';
 
-export function EmptyWorkspacePanel({ onNew }: Readonly<EmptyWorkspacePanelProps>) {
+export function EmptyWorkspacePanel({ onNew }: Readonly<{ onNew: () => void }>) {
   return (
-    <div className="page-heading">
-      <div className="min-w-0 flex-1 basis-[200px]">
-        <h1>No Workspaces</h1>
-        <p>Create a workspace to open apps, URLs, and folders together.</p>
+    <div className="centered-state">
+      <div className="grid size-14 place-items-center rounded-tile bg-linear-to-br from-accent to-blue-700 text-on-accent shadow-launch">
+        <Play size={18} fill="currentColor" />
       </div>
-      <button type="button" onClick={onNew} className="primary-action">
+      <h1>No Workspaces Yet</h1>
+      <p className="max-w-[340px]">
+        Group your apps, URLs, and folders into a workspace to launch everything in one click.
+      </p>
+      <button type="button" className="primary-action mt-4" onClick={onNew}>
+        <Plus size={16} />
         New Workspace
       </button>
     </div>

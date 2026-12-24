@@ -36,7 +36,7 @@ export function MainPanel({
             {workspace.name}
           </h1>
           {workspace.description && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-body text-text-2">
+            <p title={workspace.description} className="mt-1 truncate text-body text-text-2">
               {workspace.description}
             </p>
           )}

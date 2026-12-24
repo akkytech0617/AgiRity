@@ -4,45 +4,43 @@ export function Settings({ onDone }: Readonly<{ onDone: () => void }>) {
       <div className="page-heading">
         <div className="min-w-0 flex-1">
           <h1>Settings</h1>
-          <p>Application preferences and defaults</p>
+          <p>Manage application preferences and defaults.</p>
         </div>
-        <button type="button" className="primary-action" onClick={onDone}>
+        <button type="button" className="secondary-action" onClick={onDone}>
           Done
         </button>
       </div>
-      <section className="px-7 py-3 text-body">
-        <h2 className="mb-2 font-semibold">General</h2>
-        <dl className="divide-y divide-line rounded-row border border-line bg-tile-surface px-4">
+      <section className="mx-7 max-w-[760px] pt-1 text-body">
+        <h2 className="section-title">General</h2>
+        <dl className="surface divide-y divide-line [&>div]:px-4">
           <div className="flex items-center justify-between gap-4 py-3">
-            <dt>Launch AgiRity at login</dt>
+            <dt>
+              Startup<p className="text-sub text-text-2">Launch AgiRity at system startup</p>
+            </dt>
             <dd>
               <button
                 type="button"
                 disabled
                 role="switch"
                 aria-checked="false"
-                aria-label="Launch AgiRity at login"
+                aria-label="Startup"
                 className="flex h-5 w-9 items-center rounded-full bg-line-strong px-0.5"
               >
                 <span className="size-4 rounded-full bg-text-2" />
               </button>
             </dd>
           </div>
-          <div className="flex justify-between gap-4 py-3">
-            <dt>Appearance</dt>
-            <dd className="text-text-2">Dark</dd>
+          <div className="flex items-center justify-between gap-4 py-3">
+            <dt>
+              Theme<p className="text-sub text-text-2">Appearance preference</p>
+            </dt>
+            <dd className="badge">Dark</dd>
           </div>
         </dl>
-        <p className="mt-2 text-sub text-text-2">
-          Startup and appearance controls will be available in a future update.
+        <h2 className="mt-6 section-title">Data &amp; Privacy</h2>
+        <p className="surface px-4 py-3 text-text-2">
+          Settings configuration will be available in future updates.
         </p>
-        <h2 className="mt-6 mb-2 font-semibold">Data &amp; Privacy</h2>
-        <dl className="rounded-row border border-line bg-tile-surface px-4">
-          <div className="flex justify-between gap-4 py-3">
-            <dt>Workspace storage</dt>
-            <dd className="text-text-2">Local YAML file</dd>
-          </div>
-        </dl>
       </section>
     </>
   );

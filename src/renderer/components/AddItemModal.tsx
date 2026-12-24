@@ -1,8 +1,9 @@
 import { X } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, useId, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { WorkspaceItem } from '../../shared/types';
-
+import { ItemIcon } from './workspace/LaunchItemCard';
 interface AddItemModalProps {
+  initial?: WorkspaceItem;
   onAdd: (item: WorkspaceItem) => void;
   onClose: () => void;
   existingItemNames: string[];
@@ -10,20 +11,42 @@ interface AddItemModalProps {
 
 type ItemType = 'app' | 'browser' | 'folder';
 
-const LABEL_CLASS = 'block text-body font-medium text-text-1 mb-1';
-const SMALL_LABEL_CLASS = 'block text-sub font-medium text-text-2 mb-1';
+const LABEL_CLASS = 'block text-sub font-medium text-text-2 mb-1';
+
 const HINT_CLASS = 'text-sub text-text-2 mt-1';
 const FIELD_CLASS = 'editor-field';
 
-export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<AddItemModalProps>) {
-  const [itemType, setItemType] = useState<ItemType>('app');
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('');
-  const [path, setPath] = useState('');
-  const [urls, setUrls] = useState('');
-  const [waitTime, setWaitTime] = useState<number | undefined>(undefined);
-  const [dependsOn, setDependsOn] = useState('');
+const parseUrls = (input: string): string[] => {
+  return input
+    .split('\n')
+    .map((u) => u.trim())
+    .filter(Boolean);
+};
 
+export function AddItemModal({
+  initial,
+  onAdd,
+  onClose,
+  existingItemNames,
+}: Readonly<AddItemModalProps>) {
+  const defaults: WorkspaceItem = initial ?? { type: 'app', name: '' };
+  const [itemType, setItemType] = useState<ItemType>(defaults.type);
+  const [name, setName] = useState(defaults.name);
+  const [category, setCategory] = useState(defaults.category ?? '');
+  const [path, setPath] = useState(defaults.path ?? '');
+  const [urls, setUrls] = useState(defaults.urls?.join('\n') ?? '');
+  const [waitTime, setWaitTime] = useState<number | undefined>(defaults.waitTime);
+  const [dependsOn, setDependsOn] = useState(defaults.dependsOn ?? '');
+
+  // Switch type immediately, but avoid invoking the system icon lookup for every keystroke.
+  const [preview, setPreview] = useState<WorkspaceItem>(defaults);
+  useEffect(() => {
+    const timeout = setTimeout(
+      () => setPreview({ type: itemType, name, path: path.trim(), urls: parseUrls(urls) }),
+      200
+    );
+    return () => clearTimeout(timeout);
+  }, [itemType, name, path, urls]);
   const baseId = useId();
   const titleId = `${baseId}-title`;
   const nameId = `${baseId}-name`;
@@ -32,13 +55,6 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
   const urlsId = `${baseId}-urls`;
   const waitTimeId = `${baseId}-wait-time`;
   const dependsOnId = `${baseId}-depends-on`;
-
-  const parseUrls = (input: string): string[] => {
-    return input
-      .split('\n')
-      .map((u) => u.trim())
-      .filter(Boolean);
-  };
 
   const isValidSubmission = (): boolean => {
     if (!name.trim()) return false;
@@ -53,6 +69,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
       name: name.trim(),
     };
 
+    if (itemType === 'app' && defaults.folder) item.folder = defaults.folder;
     if (category.trim()) item.category = category.trim();
     if (itemType === 'app' || itemType === 'folder') item.path = path.trim();
     if (itemType === 'browser') item.urls = parseUrls(urls);
@@ -78,7 +95,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
     }
     if (event.key === 'Tab') {
       const controls = event.currentTarget.querySelectorAll<HTMLElement>(
-        'button:enabled, input:enabled, textarea:enabled, select:enabled'
+        'summary, button:enabled, input:enabled, textarea:enabled, select:enabled'
       );
       const first = controls[0];
       const last = controls[controls.length - 1];
@@ -105,13 +122,17 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className="flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-content text-body text-text-1 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent"
+        className="flex w-full max-w-[480px] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-content text-body text-text-1 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent"
       >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between px-5 pt-5 pb-2">
-            <h3 id={titleId} className="text-title font-sans font-bold text-text-1">
-              Add Item
+          <div className="flex shrink-0 items-center justify-between px-5 py-3.5 border-b border-line">
+            <h3
+              id={titleId}
+              className="flex items-center gap-2.5 text-base font-semibold text-text-1"
+            >
+              <ItemIcon item={preview} compact />
+              {initial ? 'Edit Tool' : 'Add Tool'}
             </h3>
             <button
               type="button"
@@ -126,18 +147,21 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
           {/* Body */}
           <div
             data-testid="add-item-modal-body"
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-3"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3"
           >
             {/* Item Type Selection */}
             <fieldset>
-              <legend className="sr-only">Item Type</legend>
+              <legend className={LABEL_CLASS}>Type</legend>
               <div className="segments">
                 {typeOptions.map(({ type, label }) => (
                   <button
                     key={type}
                     type="button"
                     aria-pressed={itemType === type}
-                    onClick={() => setItemType(type)}
+                    onClick={() => {
+                      setItemType(type);
+                      setPreview({ type, name });
+                    }}
                     className="segment flex-1 whitespace-nowrap"
                   >
                     {label}
@@ -164,24 +188,6 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
               />
             </div>
 
-            {/* Category (optional) */}
-            <div>
-              <label htmlFor={categoryId} className={LABEL_CLASS}>
-                Category
-              </label>
-              <input
-                id={categoryId}
-                type="text"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                }}
-                placeholder="e.g., development, reference, communication"
-                className={FIELD_CLASS}
-              />
-              <p className={HINT_CLASS}>Optional label for this item</p>
-            </div>
-
             {/* Path (for app/folder) */}
             {(itemType === 'app' || itemType === 'folder') && (
               <div>
@@ -198,11 +204,6 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                   placeholder={itemType === 'app' ? '/Applications/App.app' : '~/workspace/project'}
                   className={`${FIELD_CLASS} font-mono text-body`}
                 />
-                <p className={HINT_CLASS}>
-                  {itemType === 'app'
-                    ? 'Full path to the application'
-                    : 'Path to the folder to open'}
-                </p>
               </div>
             )}
 
@@ -227,18 +228,18 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
             )}
 
             {/* Advanced Settings */}
-            <div className="pt-4 border-t border-line">
-              <h4 className="text-body font-medium text-text-1 mb-3">Launch Settings</h4>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1.6fr]">
                 {/* Wait Time */}
                 <div>
-                  <label htmlFor={waitTimeId} className={SMALL_LABEL_CLASS}>
-                    Wait Time (seconds)
+                  <label htmlFor={waitTimeId} className={LABEL_CLASS}>
+                    Wait After Launch (s)
                   </label>
                   <input
                     id={waitTimeId}
                     type="number"
                     min={0}
+                    step="any"
                     value={waitTime ?? ''}
                     onChange={(e) => {
                       setWaitTime(e.target.value ? Number(e.target.value) : undefined);
@@ -250,7 +251,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
 
                 {/* Depends On */}
                 <div>
-                  <label htmlFor={dependsOnId} className={SMALL_LABEL_CLASS}>
+                  <label htmlFor={dependsOnId} className={LABEL_CLASS}>
                     Depends On
                   </label>
                   <select
@@ -271,6 +272,25 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                 </div>
               </div>
             </div>
+            <details open={!!defaults.category} className="text-sub text-text-2">
+              <summary className="cursor-pointer">Category (optional)</summary>{' '}
+              {/* Category (optional) */}
+              <div>
+                <label htmlFor={categoryId} className={LABEL_CLASS}>
+                  Category
+                </label>
+                <input
+                  id={categoryId}
+                  type="text"
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                  }}
+                  placeholder="e.g., development, reference, communication"
+                  className={FIELD_CLASS}
+                />
+              </div>
+            </details>
           </div>
 
           {/* Footer */}
@@ -279,7 +299,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
               Cancel
             </button>
             <button type="submit" disabled={!isValidSubmission()} className="primary-action">
-              Add Item
+              {initial ? 'Save Tool' : 'Add Tool'}
             </button>
           </div>
         </form>
