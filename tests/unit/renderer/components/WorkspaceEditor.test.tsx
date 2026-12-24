@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { WorkspaceEditor } from '@/renderer/components/WorkspaceEditor';
@@ -18,6 +18,14 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('focuses Add Tool after saving via Add First Tool', async () => {
+    const user = userEvent.setup();
+    render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Add First Tool' }));
+    await user.type(within(screen.getByRole('dialog')).getByLabelText('Name'), 'A');
+    await user.type(screen.getByLabelText('Application Path'), '/Applications/A.app{Enter}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add Tool' })).toHaveFocus());
+  });
   it('restores both tools in order after two quick deletions', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();

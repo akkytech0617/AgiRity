@@ -41,6 +41,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
     { row: (typeof rows)[number]; index: number; expires: number }[]
   >([]);
   const removed = removals.at(-1);
+  const addTool = useRef<HTMLButtonElement>(null);
   const undo = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (removed) undo.current?.focus();
@@ -60,7 +61,10 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
 
   const closeModal = () => {
     setModal(null);
-    requestAnimationFrame(() => modal?.trigger.focus());
+    requestAnimationFrame(() => {
+      if (modal?.trigger.isConnected) modal.trigger.focus();
+      else addTool.current?.focus();
+    });
   };
 
   const saveItem = (item: WorkspaceItem) => {
@@ -146,6 +150,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             <h2 className="section-title mb-0">Tools ({rows.length})</h2>
             <button
               type="button"
+              ref={addTool}
               className="secondary-action py-1 px-2 text-sub"
               onClick={(event) => setModal({ trigger: event.currentTarget })}
             >
