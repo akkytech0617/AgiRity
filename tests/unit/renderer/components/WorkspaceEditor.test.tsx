@@ -18,6 +18,23 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('restores both tools in order after two quick deletions', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [
+        { type: 'folder', name: 'A', path: '/tmp/a' },
+        { type: 'folder', name: 'B', path: '/tmp/b' },
+      ],
+    });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
+    await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave.mock.calls[0][0].items).toEqual(workspace.items);
+  });
   it('retains the exact preset member name when changing a category', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();

@@ -37,16 +37,26 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
     draft.items.map((item) => ({ key: crypto.randomUUID(), item }))
   );
   const [modal, setModal] = useState<{ key?: string; trigger: HTMLButtonElement } | null>(null);
-  const [removed, setRemoved] = useState<{ row: (typeof rows)[number]; index: number } | null>(
-    null
-  );
+  const [removals, setRemovals] = useState<
+    { row: (typeof rows)[number]; index: number; expires: number }[]
+  >([]);
+  const removed = removals.at(-1);
   const undo = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!removed) return;
-    undo.current?.focus();
-    const timeout = setTimeout(() => setRemoved(null), 5000);
-    return () => clearTimeout(timeout);
+    if (removed) undo.current?.focus();
   }, [removed]);
+  useEffect(() => {
+    const oldest = removals.at(0);
+    if (!oldest) return;
+    const timeout = setTimeout(
+      () => {
+        const now = Date.now();
+        setRemovals((current) => current.filter((entry) => entry.expires > now));
+      },
+      Math.max(0, oldest.expires - Date.now())
+    );
+    return () => clearTimeout(timeout);
+  }, [removals]);
 
   const closeModal = () => {
     setModal(null);
@@ -165,7 +175,10 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                 totalItems={rows.length}
                 onEdit={(trigger) => setModal({ key, trigger })}
                 onDelete={() => {
-                  setRemoved({ row: { key, item }, index });
+                  setRemovals([
+                    ...removals,
+                    { row: { key, item }, index, expires: Date.now() + 5000 },
+                  ]);
                   setRows(rows.filter((row) => row.key !== key));
                 }}
                 onMoveUp={() => moveItem(index, index - 1)}
@@ -185,7 +198,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                 className="text-accent-hover focus-visible:outline-accent"
                 onClick={() => {
                   setRows(rows.toSpliced(removed.index, 0, removed.row));
-                  setRemoved(null);
+                  setRemovals(removals.slice(0, -1));
                 }}
               >
                 Undo
