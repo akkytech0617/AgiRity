@@ -35,7 +35,8 @@ const WorkspaceSchema = z.object({
 
 const WorkspacesFileSchema = z.object({
   schemaVersion: z.number(),
-  workspaces: z.array(WorkspaceSchema),
+  // Preserve legacy metadata on disk, but keep it out of IPC and new workspaces.
+  workspaces: z.array(WorkspaceSchema.extend({ tags: z.array(z.string()).optional() })),
 });
 
 type WorkspacesFile = z.infer<typeof WorkspacesFileSchema>;
@@ -47,6 +48,11 @@ export class ProjectService implements IProjectService {
   ) {}
 
   async loadWorkspaces(): Promise<Workspace[]> {
+    const records = await this.readWorkspaces();
+    return records.map(({ tags: _tags, ...workspace }) => workspace);
+  }
+
+  private async readWorkspaces(): Promise<WorkspacesFile['workspaces']> {
     await this.configService.ensureConfigDir();
     const filePath = this.configService.getWorkspacesFilePath();
 
@@ -75,15 +81,17 @@ export class ProjectService implements IProjectService {
     // Validate workspace before saving
     const validated = WorkspaceSchema.parse(workspace);
 
-    const workspaces = await this.loadWorkspaces();
+    const workspaces = await this.readWorkspaces();
     const existingIndex = workspaces.findIndex((w) => w.id === workspace.id);
 
     if (existingIndex >= 0) {
       // eslint-disable-next-line security/detect-object-injection
-      workspaces[existingIndex] = {
+      const { tags } = workspaces[existingIndex];
+      workspaces.splice(existingIndex, 1, {
+        tags,
         ...validated,
         updatedAt: new Date().toISOString(),
-      };
+      });
     } else {
       workspaces.push({
         ...validated,
@@ -96,7 +104,7 @@ export class ProjectService implements IProjectService {
   }
 
   async deleteWorkspace(id: string): Promise<boolean> {
-    const workspaces = await this.loadWorkspaces();
+    const workspaces = await this.readWorkspaces();
     const filtered = workspaces.filter((w) => w.id !== id);
 
     if (filtered.length === workspaces.length) {

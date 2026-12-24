@@ -115,6 +115,25 @@ describe('ProjectService', () => {
   });
 
   describe('saveWorkspace', () => {
+    it('preserves legacy tags on edited and unrelated records when saving', async () => {
+      const other = {
+        ...mockWorkspace,
+        id: '550e8400-e29b-41d4-a716-446655440001',
+        tags: ['other'],
+      };
+      vi.mocked(mockFsAdapter.readFile).mockResolvedValue(
+        yaml.dump({
+          schemaVersion: 1,
+          workspaces: [{ ...mockWorkspace, tags: ['original'] }, other],
+        })
+      );
+      await service.saveWorkspace({ ...mockWorkspace, name: 'Updated' });
+      const content = vi.mocked(mockFsAdapter.writeFile).mock.calls[0][1];
+      expect(yaml.load(content)).toMatchObject({
+        workspaces: [{ name: 'Updated', tags: ['original'] }, other],
+      });
+    });
+
     it('should add new workspace', async () => {
       vi.mocked(mockFsAdapter.readFile).mockResolvedValue(
         yaml.dump({ schemaVersion: 1, workspaces: [] })
