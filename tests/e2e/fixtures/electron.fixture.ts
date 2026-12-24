@@ -18,12 +18,10 @@ const ELECTRON_LAUNCH_TIMEOUT_MS = 30000;
 
 /**
  * Create a unique test config directory for isolation
- * Uses tmpdir + process ID + timestamp to ensure uniqueness across parallel runs
+ * Uses a unique temporary directory for each test
  */
 function createTestConfigDir(): string {
-  const testDir = path.join(os.tmpdir(), 'agirity-e2e-test', `${process.pid}-${Date.now()}`);
-  fs.mkdirSync(testDir, { recursive: true });
-  return testDir;
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'agirity-e2e-test-'));
 }
 
 /**
@@ -48,6 +46,7 @@ function cleanupTestConfigDir(testDir: string): void {
  * This fixture provides:
  * - app: ElectronApplication instance with isolated test data directory
  * - takeScreenshot: Helper function for capturing screenshots with centralized path
+ * - workspaceSeed: Optional YAML or JSON contents written before app launch
  *
  * Test data isolation:
  * - Each test run uses a unique temporary directory for workspace data
@@ -63,8 +62,11 @@ function cleanupTestConfigDir(testDir: string): void {
 export const test = base.extend<{
   app: ElectronApplication;
   takeScreenshot: ScreenshotHelper;
+  workspaceSeed: string | undefined;
 }>({
-  app: async ({}, use) => {
+  workspaceSeed: [undefined, { option: true }],
+
+  app: async ({ workspaceSeed }, use) => {
     // Validate that build exists before launching
     if (!fs.existsSync(MAIN_ENTRY_PATH)) {
       throw new Error(
@@ -76,20 +78,28 @@ export const test = base.extend<{
     // Create isolated test config directory
     const testConfigDir = createTestConfigDir();
 
-    const electronApp = await electron.launch({
-      args: [MAIN_ENTRY_PATH],
-      env: {
-        ...process.env,
-        AGIRITY_CONFIG_DIR: testConfigDir,
-      },
-      timeout: ELECTRON_LAUNCH_TIMEOUT_MS,
-    });
+    let electronApp: ElectronApplication | undefined;
+    try {
+      if (workspaceSeed !== undefined) {
+        fs.writeFileSync(path.join(testConfigDir, 'workspaces.yaml'), workspaceSeed, 'utf8');
+      }
+      electronApp = await electron.launch({
+        args: [MAIN_ENTRY_PATH, `--user-data-dir=${path.join(testConfigDir, 'electron-profile')}`],
+        env: {
+          ...process.env,
+          AGIRITY_CONFIG_DIR: testConfigDir,
+        },
+        timeout: ELECTRON_LAUNCH_TIMEOUT_MS,
+      });
 
-    await use(electronApp);
-    await electronApp.close();
-
-    // Clean up test data
-    cleanupTestConfigDir(testConfigDir);
+      await use(electronApp);
+    } finally {
+      try {
+        await electronApp?.close();
+      } finally {
+        cleanupTestConfigDir(testConfigDir);
+      }
+    }
   },
 
   takeScreenshot: async ({}, use) => {

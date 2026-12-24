@@ -13,7 +13,7 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <StrictMode>
-    <main className="dark text-foreground bg-background">
+    <main className="dark text-text-1 bg-content font-sans text-body">
       <App />
     </main>
   </StrictMode>

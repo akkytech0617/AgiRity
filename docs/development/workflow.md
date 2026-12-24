@@ -110,7 +110,6 @@ CodeQL default setup は GitHub 側の設定であり、このリポジトリの
 警告は到達可能性、影響範囲、修正方法を確認し、未対応・例外の理由をチケットに残します。
 
 SonarCloud は撤去済み、Aikido は不採用です。
-Snyk は開発依存に残っていますが、削除は様子見中で、現行の開発手順や品質ゲートとしては案内しません。
 
 Dependabot の version updates は `.github/dependabot.yml` で npm と GitHub Actions を対象にしています。
 毎週月曜日に確認し、同時に開いておける version update PR は各エコシステムで最大 5 件です。npm の production / development 依存関係が対象で、

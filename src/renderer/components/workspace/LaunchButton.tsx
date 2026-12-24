@@ -1,65 +1,33 @@
-import { Button } from '@heroui/react/button';
-import { Spinner } from '@heroui/react/spinner';
-import { Check, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Loader2, Play } from 'lucide-react';
 
 interface LaunchButtonProps {
   onLaunch: () => void;
   isLaunching: boolean;
+  selectedPreset?: string | null;
   disabled?: boolean;
 }
 
-const COMPLETED_DISPLAY_MS = 2000;
-
-export function LaunchButton({ onLaunch, isLaunching, disabled }: Readonly<LaunchButtonProps>) {
-  const [isCompleted, setIsCompleted] = useState(false);
-  const wasLaunching = useRef(isLaunching);
-
-  // Only the isLaunching true -> false transition starts the completed display; the timer
-  // belongs to that transition so state updates inside the effect cannot cancel it.
-  useEffect(() => {
-    const finishedLaunching = wasLaunching.current && !isLaunching;
-    wasLaunching.current = isLaunching;
-
-    if (isLaunching) {
-      setIsCompleted(false);
-      return;
-    }
-    if (!finishedLaunching) return;
-
-    setIsCompleted(true);
-    const timer = setTimeout(() => setIsCompleted(false), COMPLETED_DISPLAY_MS);
-    return () => clearTimeout(timer);
-  }, [isLaunching]);
-
-  const showCompleted = !isLaunching && isCompleted;
-
+export function LaunchButton({
+  onLaunch,
+  isLaunching,
+  selectedPreset = null,
+  disabled,
+}: Readonly<LaunchButtonProps>) {
   return (
-    <Button
-      variant={showCompleted ? 'outline' : 'primary'}
-      size="sm"
-      isDisabled={disabled || isLaunching || showCompleted}
-      onPress={onLaunch}
-      className="gap-1.5 font-medium"
+    <button
+      type="button"
+      disabled={disabled || isLaunching}
+      onClick={onLaunch}
+      className="flex h-[38px] max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-action bg-accent px-4 text-[14px] font-semibold text-on-accent shadow-launch transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {isLaunching && (
-        <>
-          <Spinner size="sm" />
-          <span>Launching</span>
-        </>
+      {isLaunching ? (
+        <Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" />
+      ) : (
+        <Play className="h-4 w-4 shrink-0" />
       )}
-      {!isLaunching && !showCompleted && (
-        <>
-          <Play className="w-3.5 h-3.5" />
-          <span>Launch →</span>
-        </>
-      )}
-      {showCompleted && (
-        <>
-          <Check className="w-3.5 h-3.5 text-success" />
-          <span>Done</span>
-        </>
-      )}
-    </Button>
+      <span className="truncate">
+        {isLaunching ? 'Launching' : `Launch ${selectedPreset ?? 'All'}`}
+      </span>
+    </button>
   );
 }

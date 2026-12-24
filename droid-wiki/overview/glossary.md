@@ -50,6 +50,5 @@ AgiRityコードベースとドキュメントで使用される用語。
 | 用語         | 定義                                                                                                      |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
 | **mise**     | `mise.toml` で Node.js 26 と開発タスクを管理。現行のコマンド入口は `mise run <task>`。 |
-| **Vite+**    | ビルド、テスト、Oxlint、Oxfmt をまとめた CLI（`vp`）。Git hooks は `mise run check` / `mise run test` / `mise run e2e` を呼ぶ。 |
-| **Snyk**     | 開発依存に残存。削除は様子見中で、現行の実行手順には含めない。 |
+| **Vite+**    | ビルド、テスト、Oxlint、Oxfmt をまとめた CLI（`vp`）。Git hooks は `mise run check` / `mise run test` / `mise run test-e2e` を呼ぶ。 |
 | **Sentry**   | エラー監視と構造化ロギング。`SENTRY_DSN` が未設定なら自動的に無効化。                                     |

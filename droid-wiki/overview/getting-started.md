@@ -76,6 +76,6 @@ GitHub Actions の CI は `main`、`develop`、`feat/**`、`fix/**` へのプッ
 
 ローカルの `mise run ci` は check → test → e2e（dev-mode のみ）→ build を実行し、終了後にビルド成果物を削除します。GitHub Actions と同一の範囲ではなく、Electron E2E 全体も含みません。
 
-SonarCloud は撤去済みです。Snyk は開発依存に残っていますが、削除を様子見している状態で、現行の実行手順には含めません。GitHub のセキュリティ設定と必要時の `@droid` レビューについては [ツール](../how-to-contribute/tooling.md) を参照してください。
+SonarCloud は撤去済みです。GitHub のセキュリティ設定と必要時の `@droid` レビューについては [ツール](../how-to-contribute/tooling.md) を参照してください。
 
 詳細は [CI定義](../../.github/workflows/ci.yml) と [開発ワークフロー](../../docs/development/workflow.md) を参照してください。

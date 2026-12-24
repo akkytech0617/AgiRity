@@ -8,6 +8,7 @@ import { MainPanel } from './components/layout/MainPanel';
 import { MCPServers } from './components/MCPServers';
 import { Settings as SettingsView } from './components/Settings';
 import { ToolsRegistry } from './components/ToolsRegistry';
+import { OPENED_FEEDBACK_MS } from './components/workspace/LaunchItemCard';
 import { WorkspaceEditor } from './components/WorkspaceEditor';
 import { WorkspaceList } from './components/WorkspaceList';
 import { workspaceDataSource } from './data/workspaceDataSource';
@@ -26,6 +27,11 @@ type View =
   | { type: 'mcp' }
   | { type: 'settings' };
 
+type ItemLaunch =
+  | { status: 'opening' }
+  | { status: 'opened'; timer: ReturnType<typeof setTimeout> };
+type ItemLaunches = ReadonlyMap<Workspace, ReadonlyMap<WorkspaceItem, ItemLaunch>>;
+
 const rendererPerf = initRendererPerfTracker();
 
 function App() {
@@ -34,6 +40,8 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLaunching, setIsLaunching] = useState(false);
+  const [itemLaunches, setItemLaunches] = useState<ItemLaunches>(new Map());
+  const itemLaunchesRef = useRef<ItemLaunches>(new Map());
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const perfReported = useRef(false);
   const hasAutoSelected = useRef(false);
@@ -59,6 +67,17 @@ function App() {
     rendererPerf.mark('react:firstRender');
     void loadWorkspaces();
   }, [loadWorkspaces]);
+
+  useEffect(() => {
+    return () => {
+      for (const launches of itemLaunchesRef.current.values()) {
+        for (const launch of launches.values()) {
+          if (launch.status === 'opened') clearTimeout(launch.timer);
+        }
+      }
+      itemLaunchesRef.current = new Map();
+    };
+  }, []);
 
   useEffect(() => {
     if (!loading && !perfReported.current) {
@@ -93,13 +112,18 @@ function App() {
   const handleLaunch = async (id: string, itemNames?: string[]) => {
     const workspace = workspaces.find((w) => w.id === id);
     if (workspace) {
+      const itemsToLaunch = selectItemsToLaunch(workspace, itemNames);
+      const launches = itemLaunchesRef.current.get(workspace);
+      if (itemsToLaunch.some((item) => launches?.get(item)?.status === 'opening')) return;
       setIsLaunching(true);
       log.info(`Launching workspace: ${workspace.name}`);
-      const itemsToLaunch = selectItemsToLaunch(workspace, itemNames);
-      for (const item of itemsToLaunch) {
-        await launchItem(item);
+      try {
+        for (const item of itemsToLaunch) {
+          await launchItem(item);
+        }
+      } finally {
+        setIsLaunching(false);
       }
-      setIsLaunching(false);
     }
   };
 
@@ -111,6 +135,7 @@ function App() {
       // Reload workspaces and navigate on success
       const data = await workspaceDataSource.load();
       setWorkspaces(data);
+      setSelectedPreset(null);
       setActiveView({ type: 'workspace', id: workspace.id });
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown error';
@@ -126,12 +151,47 @@ function App() {
       if (!result.success) {
         log.error(`Launch failed: ${item.name}`, result.error);
       }
+      return result.success;
     } catch (error) {
       log.error(`IPC error: ${item.name}`, error);
+      return false;
     }
   };
 
+  const updateItemLaunch = (workspace: Workspace, item: WorkspaceItem, launch?: ItemLaunch) => {
+    const next = new Map(itemLaunchesRef.current);
+    const launches = new Map(next.get(workspace));
+    if (launch) {
+      launches.set(item, launch);
+    } else {
+      launches.delete(item);
+    }
+    if (launches.size > 0) next.set(workspace, launches);
+    else next.delete(workspace);
+    itemLaunchesRef.current = next;
+    setItemLaunches(next);
+  };
+
+  const launchSingleItem = async (workspace: Workspace, item: WorkspaceItem) => {
+    const previous = itemLaunchesRef.current.get(workspace)?.get(item);
+    if (previous?.status === 'opening') return false;
+    if (previous?.status === 'opened') clearTimeout(previous.timer);
+    const opening: ItemLaunch = { status: 'opening' };
+    updateItemLaunch(workspace, item, opening);
+
+    const success = await launchItem(item);
+    if (itemLaunchesRef.current.get(workspace)?.get(item) !== opening) return success;
+    if (success) {
+      const timer = setTimeout(() => updateItemLaunch(workspace, item), OPENED_FEEDBACK_MS);
+      updateItemLaunch(workspace, item, { status: 'opened', timer });
+    } else {
+      updateItemLaunch(workspace, item);
+    }
+    return success;
+  };
+
   const handleNew = () => {
+    setSelectedPreset(null);
     setActiveView({ type: 'workspace-editor' });
   };
 
@@ -156,7 +216,7 @@ function App() {
 
   const renderMainContent = () => {
     if (loading) {
-      return <div className="p-8 text-center text-gray-500">Loading...</div>;
+      return <div className="p-8 text-center text-text-2">Loading...</div>;
     }
 
     if (
@@ -171,18 +231,23 @@ function App() {
         return renderWorkspaceList();
       case 'workspace':
         if (!selectedWorkspace) {
-          return <div className="p-8 text-center text-gray-500">Workspace not found</div>;
+          return <div className="p-8 text-center text-text-2">Workspace not found</div>;
         }
         return (
           <MainPanel
+            key={selectedWorkspace.id}
             workspace={selectedWorkspace}
             selectedPreset={selectedPreset}
             onSelectPreset={setSelectedPreset}
-            onLaunchItem={(item) => {
-              void launchItem(item);
-            }}
-            onEditWorkspace={(id) => {
-              setActiveView({ type: 'workspace-editor', id });
+            onLaunchItem={(item) => launchSingleItem(selectedWorkspace, item)}
+            getItemLaunchStatus={(item) =>
+              itemLaunches.get(selectedWorkspace)?.get(item)?.status ?? 'idle'
+            }
+            onLaunch={() => {
+              void handleLaunch(
+                selectedWorkspace.id,
+                getPresetItemNames(selectedWorkspace, selectedPreset)
+              );
             }}
             isLaunching={isLaunching}
           />
@@ -196,6 +261,7 @@ function App() {
       case 'workspace-editor':
         return (
           <WorkspaceEditor
+            key={activeView.id === undefined ? 'new' : `edit:${activeView.id}`}
             workspace={activeView.id != null ? (selectedWorkspace ?? undefined) : undefined}
             onSave={(workspace) => void handleSaveWorkspace(workspace)}
             onCancel={() => {
@@ -208,7 +274,7 @@ function App() {
           />
         );
       default:
-        return <div className="p-8 text-center text-gray-500">View not found</div>;
+        return <div className="p-8 text-center text-text-2">View not found</div>;
     }
   };
 
@@ -218,23 +284,13 @@ function App() {
       activeWorkspace={selectedWorkspace}
       onSelectWorkspace={handleSelectWorkspace}
       onNewWorkspace={handleNew}
-      onLaunch={() => {
-        if (selectedWorkspace) {
-          void handleLaunch(
-            selectedWorkspace.id,
-            getPresetItemNames(selectedWorkspace, selectedPreset)
-          );
-        }
-      }}
-      isLaunching={isLaunching}
+      onEditWorkspace={
+        selectedWorkspace
+          ? () => setActiveView({ type: 'workspace-editor', id: selectedWorkspace.id })
+          : undefined
+      }
       onOpenSettings={() => {
         setActiveView({ type: 'settings' });
-      }}
-      onOpenTools={() => {
-        setActiveView({ type: 'tools' });
-      }}
-      onOpenMCP={() => {
-        setActiveView({ type: 'mcp' });
       }}
     >
       {renderMainContent()}

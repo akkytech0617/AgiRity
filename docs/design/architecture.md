@@ -39,7 +39,7 @@ graph TD
 
 ### 2.1 Renderer Process (Frontend)
 
-- **Tech Stack**: React 19, TypeScript 7, Tailwind CSS 4, HeroUI 3, Vite+
+- **Tech Stack**: React 19、HTML、TypeScript 7、Tailwind CSS 4、Lucide、Vite+。デザイントークンは `src/renderer/index.css` の `@theme` で定義。
 - **Role**: Presentation layer only. No direct file system access or shell execution.
 - **State Management**: React Hooks in `App.tsx` and components.
 - **Data Access**: `workspaceDataSource` uses IPC-backed YAML persistence by default. `VITE_USE_MOCK_DATA=true` explicitly enables in-memory mock workspaces.
@@ -315,8 +315,8 @@ src/
 │   ├── App.tsx                     # ルートコンポーネント
 │   ├── index.css                   # グローバルスタイル
 │   ├── components/                 # UI コンポーネント
-│   │   ├── layout/                 # AppShell、AppHeader、MainPanel、EmptyWorkspacePanel
-│   │   ├── workspace/              # WorkspaceSwitcher、PresetChips、LaunchItemCard、LaunchButton
+│   │   ├── layout/                 # AppShell、WorkspaceTabs、SideDrawer、MainPanel、EmptyWorkspacePanel
+│   │   ├── workspace/              # PresetChips、LaunchItemCard、LaunchButton
 │   │   ├── WorkspaceEditor.tsx     # ワークスペース作成・編集
 │   │   ├── WorkspaceList.tsx       # 一覧・エラー表示
 │   │   ├── ItemEditor.tsx          # アイテム編集
@@ -346,17 +346,20 @@ src/
 
 ### 8.1 View Structure
 
-The active UI uses `AppShell`, a compact header, and `MainPanel`:
+The active UI uses `AppShell`, workspace tabs, a side drawer, and `MainPanel`:
 
 ```text
-AppHeader: [A] [WorkspaceSwitcher] ... [Launch] [More options]
+WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+]
+SideDrawer: [Edit workspace] [Settings]
 MainPanel:
-  Workspace name / item count / description / edit
-  PresetChips
-  LaunchItemCard grid (2 columns)
+  Workspace name / item count                 [Launch All / Launch <preset>]
+  PresetChips (when presets exist)
+  LaunchItemCard grid (automatic columns, minimum 200px)
 ```
 
-`WorkspaceSwitcher` selects workspaces and starts creation. The More menu currently contains Settings only. Tools Registry and MCP components/routes remain for future work but have no menu entries.
+`WorkspaceTabs` selects workspaces and starts creation; it has no launch button. `MainPanel` shows All and each preset with item counts only when presets exist. Items outside the selected preset remain visible, dimmed, and clickable. The right-side button launches all items or the selected preset; batch progress appears only on that button. Clicking a tile launches one item, showing `Opening…` and, only on success, `Opened` for about two seconds. Any wait time shown is informational; launching does not wait.
+
+`AppShell` overlays the side drawer on the main content; Toggle sidebar or ⌘B (Ctrl+B on Windows/Linux) opens or closes it, while Escape or clicking the backdrop closes it. The shortcut is disabled while typing. The drawer is the only entry point for editing and also contains settings; workspace search and filtering are not implemented. Tools Registry and MCP components/routes remain for future work but have no menu entries.
 
 The old `WorkspaceDetail` / `PresetCard` / `ToolCard` components remain in the tree; they are not the current detail view mounted by `App.tsx`.
 
@@ -380,9 +383,10 @@ On initial load, the first loaded workspace is selected (no fixed ID). An empty 
 | Component                               | Responsibility                                             |
 | --------------------------------------- | ---------------------------------------------------------- |
 | `App.tsx`                               | View state管理、遷移ロジック、ワークスペース初期化         |
-| `AppShell`                              | ヘッダーとコンテンツ領域のレイアウト                       |
-| `AppHeader` / `WorkspaceSwitcher`        | ワークスペース選択、新規作成、Launch、Settingsメニュー      |
-| `MainPanel` / `PresetChips`              | 詳細、プリセット選択、起動アイテム一覧                     |
+| `AppShell`                              | 全体レイアウト、サイドバーの開閉・ショートカット管理       |
+| `WorkspaceTabs` / `SideDrawer`          | ワークスペース選択・新規作成、編集・設定の入口             |
+| `MainPanel` / `PresetChips`              | 詳細、プリセット選択、一括起動、起動アイテム一覧           |
+| `LaunchItemCard`                        | アイテムの表示と単体起動                                   |
 | `WorkspaceEditor`                       | 作成・編集フォーム、アイテムCRUD、バリデーション           |
 | `ItemEditor`                            | 個別アイテム設定、上下ボタンによる並べ替え                 |
 | `workspaceDataSource`                   | IPC経由の永続化と明示的なモックモードの切替                 |

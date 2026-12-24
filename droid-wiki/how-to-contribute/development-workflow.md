@@ -58,7 +58,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で以下のステップが実行�
 
 macOS ビルドは `mise run build-ci`（事前に clean、パッケージングなし）です。E2E と Linux/Windows ビルドは現在無効です。
 
-SonarCloud は撤去済み、Snyk は開発依存に残るものの現行手順には含めません。Droid Tag の `@droid` は必要時のみ使用します。Droid Auto Review と QA は YAML が残っていますが GitHub 上では無効です。設定と運用状態の違いは [ツール](tooling.md) を参照してください。
+SonarCloud は撤去済みです。Droid Tag の `@droid` は必要時のみ使用します。Droid Auto Review と QA は YAML が残っていますが GitHub 上では無効です。設定と運用状態の違いは [ツール](tooling.md) を参照してください。
 
 ## Linear 連携
 

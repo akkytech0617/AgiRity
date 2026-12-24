@@ -54,7 +54,7 @@ tests/
 │   ├── renderer/                   # Renderer プロセステスト
 │   │   └── components/             # React コンポーネントテスト
 │   │       ├── MainPanel.test.tsx
-│   │       ├── AppHeader.test.tsx
+│   │       ├── WorkspaceTabs.test.tsx
 │   │       └── AddItemModal.test.tsx
 │   └── shared/                     # 共有コードテスト
 │       └── types.test.ts           # Zod スキーマテスト
@@ -102,7 +102,7 @@ tests/
 
 - **対象**:
   - アプリ起動
-  - コンソールエラー監視（process.env、無限再帰検出）
+  - リロード後のコンソールエラーとページエラーの監視
   - Rendererプロセス読み込み
   - 初期状態表示
 - **ツール**: PlaywrightのElectron API（現行フィクスチャはelectron-playwright-helpersを使用しない）
@@ -111,10 +111,10 @@ tests/
   - pre-push: Unitとdev-mode E2Eのみ
   - GitHub CI: ジョブは定義済みだが `enable_e2e: "false"` で無効
 - **実装状況**:
-  - ✅ Smoke Test実装（6テストケース）
+  - ✅ Smoke Test実装
   - ✅ カスタムフィクスチャ（`takeScreenshot` ヘルパー含む）
   - ✅ 開発ビルド対応（`dist-electron/main/index.js`）
-  - functionalにCRUD・ナビゲーションのテストを配置（範囲と現状は「4. E2E テスト」の機能テストを参照）
+  - functionalにワークスペース操作、ナビゲーション、タイル表示、エディタ表示のテストを配置（範囲は「4. E2E テスト」を参照）
   - `mise run e2e` / `mise run ci` は `dev-mode-test.spec.ts` のみ。全体は `mise run test-e2e`
 - **ディレクトリ**: `tests/e2e/`
 - **設定ファイル**: `tests/e2e/playwright.config.ts`
@@ -211,7 +211,7 @@ import { LaunchButton } from '@/renderer/components/workspace/LaunchButton';
 describe('LaunchButton', () => {
   it('should render launch label', () => {
     render(<LaunchButton onLaunch={() => {}} isLaunching={false} />);
-    expect(screen.getByRole('button')).toHaveTextContent('Launch');
+    expect(screen.getByRole('button', { name: 'Launch All' })).toBeEnabled();
   });
 });
 ```
@@ -257,7 +257,7 @@ npm run test:coverage  # カバレッジ付き実行
 
 ```bash
 # 複数コンポーネントのテストを実行
-npx vp test run tests/unit/renderer/components/MainPanel.test.tsx tests/unit/renderer/components/AppHeader.test.tsx
+npx vp test run tests/unit/renderer/components/MainPanel.test.tsx tests/unit/renderer/components/WorkspaceTabs.test.tsx
 
 # 特定のサービステスト
 npx vp test run tests/unit/main/services/ConfigService.test.ts
@@ -269,7 +269,7 @@ npx vp test run tests/unit/main/services/ConfigService.test.ts
 
 ```bash
 # 変更したコンポーネントのみlint
-npx vp lint src/renderer/components/layout/AppHeader.tsx
+npx vp lint src/renderer/components/workspace/LaunchButton.tsx
 
 # 複数ファイル
 npx vp lint src/main/services/ConfigService.ts src/main/services/LauncherService.ts
@@ -308,7 +308,9 @@ export default defineConfig({
 
 #### 開発ビルド用 (`electron.fixture.ts`)
 
-`npm run prebuild:e2e` はモックデータを無効にして型チェックとVite+ビルドを行います。フィクスチャは `dist-electron/main/index.js` をElectronで直接起動するため、開発サーバーやパッケージ済みアプリは使いません。`AGIRITY_CONFIG_DIR` を一時ディレクトリに切り替えてデータを隔離し、終了後に削除します。
+`npm run prebuild:e2e` はモックデータを無効にして型チェックとVite+ビルドを行います。フィクスチャは `dist-electron/main/index.js` をElectronで直接起動するため、開発サーバーやパッケージ済みアプリは使いません。テストごとに一時ディレクトリを作り、`AGIRITY_CONFIG_DIR` とElectronの `--user-data-dir` をそこに向けます。`workspaceSeed` オプションで起動前に `workspaces.yaml` を用意でき、終了後にディレクトリを削除します。
+
+この分離は設定とElectronプロファイルが対象で、Sentryへの送信を止めるものではありません。送信を避ける場合はmainの起動時とrendererのビルド時の両方でDSNを空にしてください（[開発標準](../development/workflow.md)参照）。
 
 パッケージ済みアプリの検証には別のフィクスチャが必要です。現行の全E2Eもパッケージ配布物の検証ではありません。
 
@@ -319,41 +321,42 @@ export default defineConfig({
 最低限の動作確認:
 
 - アプリ起動
-- コンソールエラーなし
+- リロード後のコンソールエラーとページエラーがないこと
 - メインウィンドウ表示
 - React アプリ読み込み
 
 ```typescript
-test('should launch app without console errors', async ({ app }) => {
-  const errors: string[] = [];
+test('checks renderer errors after reload', async ({ app }) => {
   const window = await app.firstWindow();
-
-  window.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
+  const errors: string[] = [];
+  window.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
   });
-
-  await window.waitForLoadState('domcontentloaded');
-
-  expect(
-    errors.filter((err) => err.includes('process.env') || err.includes('Maximum call stack'))
-  ).toHaveLength(0);
+  window.on('pageerror', (error) => errors.push(error.message));
+  await window.reload();
+  await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 ```
+
+初回ロードはリスナー登録前に完了している可能性があるため、エラー監視はリロード以降を対象にします。
 
 #### 機能テスト (`tests/e2e/functional/`)
 
 実装済みの範囲:
 
-- `workspace-crud.spec.ts`: ワークスペースの作成、名前未入力時の保存ボタン無効化、作成・編集のキャンセル、編集の保存、名前の前後空白の除去
-- `navigation.spec.ts`: Home表示、Settings / Tools Registry / MCP Serversへの遷移とHomeへの復帰、New Workspaceエディタのキャンセル
+- `workspace-crud.spec.ts`: 空状態からの作成、名前の検証、作成・編集のキャンセル、編集の保存、名前の前後空白の除去とリロード後の確認
+- `navigation.spec.ts`: ワークスペースタブの切り替え、サイドバーの開閉とショートカット、Settingsへの遷移、選択中ワークスペースの編集
+- `tool-tiles.spec.ts`: プリセット選択によるタイル表示、一括起動中の表示、長いタブ一覧のキーボード操作。一括起動ではOSのパス起動をスタブ化
+- `editor-layout.spec.ts`: 設定・エディタ・追加ダイアログの暗色背景での可読性、小さいウィンドウでのダイアログ操作
 
 未実装の範囲（今後の候補）:
 
-- アイテム追加 → 起動
+- アイテム追加から実際の外部アプリ起動までのフロー
 - 設定変更（現行はSettings画面の表示確認のみ）
 - ワークスペース削除、再起動後の永続化確認
 
-注意: functionalテストが使うセレクタの一部（`button:has-text("Home")`、`svg.lucide-menu`、`button[title="New Workspace"]`、「Tools Registry」メニューなど）は現行の `src/renderer` に見当たりません。UI刷新後に未追随の可能性があるため、`mise run test-e2e` の結果で成否を確認してから信頼してください。
+テストの存在は実行成功を意味しません。変更時は `mise run test-e2e` の結果を確認してください。
 
 ### npm scripts
 
@@ -445,7 +448,7 @@ Droid Auto Review・QAはGitHub上で無効です。YAMLの存在を実行済み
 ### テストデータ
 
 - **Unit**: インラインまたは `mocks/` ディレクトリ
-- **E2E**: `fixtures/` ディレクトリ
+- **E2E**: 共通フィクスチャは `fixtures/`、初期ワークスペースは各テストの `workspaceSeed` で指定
 
 ---
 

@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { AddItemModal } from '@/renderer/components/AddItemModal';
-import { findLightOnlyElements } from '../theme-helpers';
 
 describe('AddItemModal', () => {
   const defaultProps = {
@@ -133,19 +132,5 @@ describe('AddItemModal', () => {
     await user.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps the dialog within the viewport with a scrollable body', () => {
-    render(<AddItemModal {...defaultProps} />);
-
-    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
-    expect(dialog.className).toMatch(/max-h-\[calc\(100dvh-2rem\)\]/);
-    expect(screen.getByTestId('add-item-modal-body').className).toMatch(/overflow-y-auto/);
-    expect(screen.getByTestId('add-item-modal-body').className).toMatch(/min-h-0/);
-  });
-
-  it('uses dark theme surfaces and text', () => {
-    render(<AddItemModal {...defaultProps} />);
-    expect(findLightOnlyElements(screen.getByRole('dialog', { name: 'Add Item' }))).toEqual([]);
   });
 });

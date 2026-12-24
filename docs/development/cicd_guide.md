@@ -183,7 +183,6 @@ YAML の存在や設定済みという記録だけから実行成功を判断し
 CodeQL default setup は GitHub 側の設定です。
 
 SonarCloud は撤去済み、Aikido は不採用です。
-Snyk は開発依存に残るものの削除を様子見中で、現行の実行手順としては扱いません。
 セキュリティ用の mise タスクも未定義です。
 
 ### Dependabot
