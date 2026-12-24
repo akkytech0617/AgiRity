@@ -41,26 +41,22 @@ src/
 │   │   ├── layout/             # AppShell、WorkspaceTabs、SideDrawer、MainPanel、EmptyWorkspacePanel
 │   │   ├── workspace/          # PresetChips、LaunchItemCard、LaunchButton
 │   │   ├── WorkspaceEditor.tsx # 作成・編集の共通フォーム
-│   │   ├── WorkspaceList.tsx   # 一覧・読み込みエラー表示
 │   │   ├── ItemEditor.tsx       # アイテム編集
 │   │   ├── AddItemModal.tsx     # アイテム追加モーダル
-│   │   ├── Settings.tsx         # 設定画面
-│   │   ├── ToolsRegistry.tsx    # ツール登録画面
-│   │   └── MCPServers.tsx       # MCPサーバー画面
+│   │   └── Settings.tsx         # 設定画面
 │   ├── api/
 │   │   └── index.ts   # IPC抽象化レイヤー ⭐重要
 │   ├── data/
 │   │   └── workspaceDataSource.ts # 永続化APIとモックモードの切替
 │   ├── mocks/
 │   │   └── workspaces.ts       # モックデータ
-│   ├── utils.ts       # ユーティリティ（cn関数）
 │   └── lib/           # フロント側ユーティリティ
 │
 └── shared/            # 🔗 共通コード
     └── types.ts       # 型定義・スキーマ ⭐重要
 ```
 
-上記は主要ファイルの抜粋です。`WorkspaceDetail.tsx` など旧UIのコンポーネントも残っていますが、現在の `App.tsx` は `layout/MainPanel.tsx` を使用します。テストは `tests/unit/` と `tests/e2e/` にあります。
+上記は主要ファイルの抜粋です。テストは `tests/unit/` と `tests/e2e/` にあります。
 
 ---
 
@@ -217,7 +213,7 @@ src/
 
 ```
 WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+]
-SideDrawer: [Edit workspace] [Settings]
+SideDrawer: [Edit Workspace] [Settings]
 Content: MainPanel（またはWorkspaceEditor等）
 ```
 
@@ -225,7 +221,7 @@ Content: MainPanel（またはWorkspaceEditor等）
 
 ### MainPanel の構成
 
-- ワークスペース名・アイテム数と、右側の `Launch All` または `Launch <プリセット名>` ボタン。一括起動の進捗はボタン内にのみ表示
+- ワークスペース名・説明・アイテム数と、右側の `Launch All` または `Launch <プリセット名>` ボタン。一括起動の進捗はボタン内にのみ表示
 - プリセットがある場合のみ、件数付きの `All` と各プリセットの選択チップを表示。対象外のアイテムも薄く表示し、クリック可能
 - 起動アイテムを200px以上の自動列タイルで表示。単体クリック時は `Opening…`、成功時のみ約2秒間 `Opened` を表示
 - 待機時間は表示のみで、起動処理では待機しない。編集はサイドドロワーからのみ行う
@@ -233,17 +229,9 @@ Content: MainPanel（またはWorkspaceEditor等）
 ### View型の構成
 
 ```typescript
-type View =
-  | { type: 'home' } // 一覧・空状態
-  | { type: 'workspace'; id: string } // ワークスペース詳細
-  | { type: 'workspace-editor'; id?: string } // IDなしで新規作成
-  | { type: 'tools' } // 将来用ビュー
-  | { type: 'mcp' } // 将来用ビュー
-  | { type: 'settings' }; // アプリ設定
+type View = 'workspace' | 'create' | 'edit' | 'settings';
 ```
 
----
+選択中のワークスペース ID は画面と独立して保持します。作成や編集のキャンセル、設定の完了で選択中のワークスペースに戻ります。初期表示では先頭を選び、0 件なら空状態を表示します。読み込み中・失敗時の表示と再試行は `App.tsx` が担当します。
 
-`tools` / `mcp` のコンポーネントと遷移コードは残っていますが、サイドバーに入口はありません。
-
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-24_

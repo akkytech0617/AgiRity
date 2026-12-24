@@ -5,7 +5,7 @@ async function openEditor(window: Page) {
   await window.getByRole('button', { name: 'Toggle sidebar' }).click();
   await window
     .getByRole('navigation', { name: 'Sidebar' })
-    .getByRole('button', { name: 'ワークスペースを編集' })
+    .getByRole('button', { name: 'Edit Workspace' })
     .click();
   await expect(window.getByRole('heading', { name: 'Edit Workspace' })).toBeVisible();
 }
@@ -24,6 +24,9 @@ test.describe('Workspace CRUD', () => {
   test('creates a workspace from the empty state', async ({ app }) => {
     const window = await app.firstWindow();
     await createWorkspace(window, 'Test Workspace', 'A test workspace for E2E testing');
+    await expect(
+      window.getByText('A test workspace for E2E testing', { exact: true })
+    ).toBeVisible();
     await expect(window.getByRole('tab', { name: 'Test Workspace', exact: true })).toHaveAttribute(
       'aria-selected',
       'true'

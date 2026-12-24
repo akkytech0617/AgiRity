@@ -1,4 +1,4 @@
-import { Folder, Globe, Monitor, Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useId, useState } from 'react';
 import { WorkspaceItem } from '../../shared/types';
 
@@ -13,8 +13,7 @@ type ItemType = 'app' | 'browser' | 'folder';
 const LABEL_CLASS = 'block text-body font-medium text-text-1 mb-1';
 const SMALL_LABEL_CLASS = 'block text-sub font-medium text-text-2 mb-1';
 const HINT_CLASS = 'text-sub text-text-2 mt-1';
-const FIELD_CLASS =
-  'w-full px-3 py-2 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-ctl focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all';
+const FIELD_CLASS = 'editor-field';
 
 export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<AddItemModalProps>) {
   const [itemType, setItemType] = useState<ItemType>('app');
@@ -77,47 +76,41 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
       event.stopPropagation();
       onClose();
     }
+    if (event.key === 'Tab') {
+      const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+        'button:enabled, input:enabled, textarea:enabled, select:enabled'
+      );
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && event.target === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && event.target === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   };
 
-  const typeOptions: {
-    type: ItemType;
-    label: string;
-    icon: React.ReactNode;
-    description: string;
-  }[] = [
-    {
-      type: 'app',
-      label: 'Application',
-      icon: <Monitor className="w-5 h-5" />,
-      description: 'Launch a desktop app',
-    },
-    {
-      type: 'browser',
-      label: 'Browser URLs',
-      icon: <Globe className="w-5 h-5" />,
-      description: 'Open URLs in browser',
-    },
-    {
-      type: 'folder',
-      label: 'Folder',
-      icon: <Folder className="w-5 h-5" />,
-      description: 'Open a folder',
-    },
+  const typeOptions: { type: ItemType; label: string }[] = [
+    { type: 'app', label: 'Application' },
+    { type: 'browser', label: 'Browser URLs' },
+    { type: 'folder', label: 'Folder' },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-chrome/80 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className="flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-elevated text-text-1 shadow-2xl"
+        className="flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-content text-body text-text-1 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent"
       >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between border-b border-line bg-content px-5 py-3">
-            <h3 id={titleId} className="text-lg font-sans font-bold text-text-1">
+          <div className="flex shrink-0 items-center justify-between px-5 pt-5 pb-2">
+            <h3 id={titleId} className="text-title font-sans font-bold text-text-1">
               Add Item
             </h3>
             <button
@@ -133,40 +126,23 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
           {/* Body */}
           <div
             data-testid="add-item-modal-body"
-            className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-3"
           >
             {/* Item Type Selection */}
             <fieldset>
-              <legend className="block text-body font-medium text-text-1 mb-2">Item Type</legend>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {typeOptions.map((opt) => {
-                  const isSelected = itemType === opt.type;
-                  return (
-                    <button
-                      key={opt.type}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setItemType(opt.type);
-                      }}
-                      className={`p-3 rounded-ctl border-2 transition-all text-left ${
-                        isSelected
-                          ? 'border-accent bg-selected'
-                          : 'border-line bg-content hover:border-line-strong'
-                      }`}
-                    >
-                      <div className={`mb-1.5 ${isSelected ? 'text-accent' : 'text-text-2'}`}>
-                        {opt.icon}
-                      </div>
-                      <div
-                        className={`text-body font-medium ${isSelected ? 'text-text-1' : 'text-text-1'}`}
-                      >
-                        {opt.label}
-                      </div>
-                      <div className="text-sub text-text-2 mt-0.5">{opt.description}</div>
-                    </button>
-                  );
-                })}
+              <legend className="sr-only">Item Type</legend>
+              <div className="segments">
+                {typeOptions.map(({ type, label }) => (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={itemType === type}
+                    onClick={() => setItemType(type)}
+                    className="segment flex-1 whitespace-nowrap"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </fieldset>
 
@@ -203,7 +179,7 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                 placeholder="e.g., development, reference, communication"
                 className={FIELD_CLASS}
               />
-              <p className={HINT_CLASS}>Optional label for grouping and filtering</p>
+              <p className={HINT_CLASS}>Optional label for this item</p>
             </div>
 
             {/* Path (for app/folder) */}
@@ -299,19 +275,10 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
 
           {/* Footer */}
           <div className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-content px-5 py-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-text-1 font-medium hover:bg-hover rounded-ctl transition-colors"
-            >
+            <button type="button" onClick={onClose} className="secondary-action">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={!isValidSubmission()}
-              className="px-4 py-2 bg-accent text-chrome font-medium hover:bg-accent-hover rounded-ctl transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Plus className="w-4 h-4" />
+            <button type="submit" disabled={!isValidSubmission()} className="primary-action">
               Add Item
             </button>
           </div>

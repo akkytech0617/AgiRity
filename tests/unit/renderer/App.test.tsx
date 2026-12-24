@@ -79,10 +79,12 @@ describe('App', () => {
       await screen.findByRole('heading', { name: 'No Workspaces' });
 
       await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-      expect(screen.getByRole('button', { name: 'ワークスペースを編集' })).toBeDisabled();
-      await user.click(screen.getByRole('button', { name: '設定' }));
+      expect(screen.getByRole('button', { name: 'Edit Workspace' })).toBeDisabled();
+      await user.click(screen.getByRole('button', { name: 'Settings' }));
 
       expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.getByRole('heading', { name: 'No Workspaces' })).toBeInTheDocument();
     });
   });
 
@@ -110,7 +112,7 @@ describe('App', () => {
       await screen.findByText('Failed to Load Workspaces');
 
       await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-      await user.click(screen.getByRole('button', { name: '設定' }));
+      await user.click(screen.getByRole('button', { name: 'Settings' }));
 
       expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     });
@@ -414,11 +416,10 @@ describe('App', () => {
     load.mockResolvedValue([makeWorkspace()]);
     const user = userEvent.setup();
     render(<App />);
-    // The home list renders before the first workspace is auto-selected.
     await screen.findByRole('button', { name: 'Launch Alpha' });
 
     await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    await user.click(screen.getByRole('button', { name: 'ワークスペースを編集' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Workspace' }));
 
     expect(await screen.findByRole('heading', { name: 'Edit Workspace' })).toBeInTheDocument();
   });
@@ -429,7 +430,7 @@ describe('App', () => {
     render(<App />);
     await screen.findByRole('button', { name: 'Launch Alpha' });
     await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    await user.click(screen.getByRole('button', { name: 'ワークスペースを編集' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Workspace' }));
     expect(screen.getByRole('textbox', { name: /workspace name/i })).toHaveValue(
       'Preset Workspace'
     );
@@ -451,7 +452,7 @@ describe('App', () => {
     render(<App />);
     await screen.findByRole('button', { name: 'Launch Alpha' });
     await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    await user.click(screen.getByRole('button', { name: 'ワークスペースを編集' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Workspace' }));
     const input = screen.getByRole('textbox', { name: /workspace name/i });
     await user.clear(input);
     await user.type(input, 'Edited draft');
@@ -467,7 +468,7 @@ describe('App', () => {
     await screen.findByRole('tab', { name: 'Second' });
     await user.click(screen.getByRole('tab', { name: 'Second' }));
     await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
-    await user.click(screen.getByRole('button', { name: 'ワークスペースを編集' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Workspace' }));
     expect(await screen.findByDisplayValue('Second')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Sidebar' })).not.toBeInTheDocument();
   });
@@ -491,7 +492,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
     const closeButton = screen.getByRole('button', { name: 'Close sidebar' });
     await user.tab({ shift: true });
-    expect(screen.getByRole('button', { name: '設定' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
     await user.tab();
     expect(closeButton).toHaveFocus();
     const scrim = document.querySelector('.bg-scrim');

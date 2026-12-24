@@ -35,6 +35,11 @@ export function MainPanel({
           <h1 className="break-words font-sans text-title font-bold text-text-1">
             {workspace.name}
           </h1>
+          {workspace.description && (
+            <p className="mt-1 whitespace-pre-wrap break-words text-body text-text-2">
+              {workspace.description}
+            </p>
+          )}
           <p className="mt-1 text-sub text-text-2">
             {workspace.items.length} {workspace.items.length === 1 ? 'tool' : 'tools'} · click a
             tool to open it

@@ -29,7 +29,6 @@ const WorkspaceSchema = z.object({
   description: z.string().optional(),
   items: z.array(WorkspaceItemSchema),
   presets: z.array(WorkspacePresetSchema).optional(),
-  tags: z.array(z.string()).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -74,7 +73,7 @@ export class ProjectService implements IProjectService {
 
   async saveWorkspace(workspace: Workspace): Promise<void> {
     // Validate workspace before saving
-    WorkspaceSchema.parse(workspace);
+    const validated = WorkspaceSchema.parse(workspace);
 
     const workspaces = await this.loadWorkspaces();
     const existingIndex = workspaces.findIndex((w) => w.id === workspace.id);
@@ -82,12 +81,12 @@ export class ProjectService implements IProjectService {
     if (existingIndex >= 0) {
       // eslint-disable-next-line security/detect-object-injection
       workspaces[existingIndex] = {
-        ...workspace,
+        ...validated,
         updatedAt: new Date().toISOString(),
       };
     } else {
       workspaces.push({
-        ...workspace,
+        ...validated,
         createdAt: workspace.createdAt,
         updatedAt: new Date().toISOString(),
       });

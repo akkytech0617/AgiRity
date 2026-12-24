@@ -23,7 +23,6 @@ describe('ProjectService', () => {
         path: '/Applications/Visual Studio Code.app',
       },
     ],
-    tags: ['test'],
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',
   };
@@ -47,6 +46,16 @@ describe('ProjectService', () => {
       const workspaces = await service.loadWorkspaces();
       expect(workspaces).toHaveLength(1);
       expect(workspaces[0].name).toBe('Test Workspace');
+    });
+
+    it('loads legacy workspaces without exposing obsolete tags', async () => {
+      vi.mocked(mockFsAdapter.readFile).mockResolvedValue(
+        yaml.dump({
+          schemaVersion: 1,
+          workspaces: [{ ...mockWorkspace, tags: ['legacy'] }],
+        })
+      );
+      expect(await service.loadWorkspaces()).toEqual([mockWorkspace]);
     });
 
     it('should return empty array when file does not exist', async () => {

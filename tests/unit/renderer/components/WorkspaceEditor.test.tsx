@@ -11,7 +11,6 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
     description: 'Existing description',
     items: [],
     presets: [],
-    tags: ['dev'],
     createdAt: '2000-01-01T00:00:00.000Z',
     updatedAt: '2000-01-01T00:00:00.000Z',
     ...overrides,
@@ -44,7 +43,6 @@ describe('WorkspaceEditor', () => {
     const workspace = makeWorkspace({
       name: 'My Workspace',
       description: 'My description',
-      tags: ['dev', 'frontend'],
       items: [{ type: 'app', name: 'VS Code', path: '/Applications/VSCode.app' }],
     });
 
@@ -54,7 +52,7 @@ describe('WorkspaceEditor', () => {
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
     expect(screen.getByLabelText(/workspace name/i)).toHaveValue('My Workspace');
     expect(screen.getByLabelText(/description/i)).toHaveValue('My description');
-    expect(screen.getByLabelText(/tags/i)).toHaveValue('dev, frontend');
+    expect(screen.queryByLabelText(/tags/i)).not.toBeInTheDocument();
 
     expect(screen.getByText('VS Code')).toBeInTheDocument();
   });
@@ -77,14 +75,13 @@ describe('WorkspaceEditor', () => {
     expect(saveButton).toBeEnabled();
   });
 
-  it('allows editing name/description/tags and calls onSave with trimmed fields, filtered tags, and updated updatedAt', async () => {
+  it('allows editing name/description and calls onSave with trimmed fields, and updated updatedAt', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     const onCancel = vi.fn();
     const workspace = makeWorkspace({
       name: '  Needs Trim  ',
       description: '  Needs Trim Too  ',
-      tags: ['dev', '', 'ops'],
       updatedAt: '2000-01-01T00:00:00.000Z',
     });
 
@@ -96,12 +93,6 @@ describe('WorkspaceEditor', () => {
     await user.clear(screen.getByLabelText(/description/i));
     await user.type(screen.getByLabelText(/description/i), '  New Description  ');
 
-    // Tags input normalizes on each change; paste once to avoid intermediate normalization.
-    const tagsInput = screen.getByLabelText(/tags/i);
-    await user.clear(tagsInput);
-    await user.click(tagsInput);
-    await user.paste('dev, frontend, , ops');
-
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -109,19 +100,17 @@ describe('WorkspaceEditor', () => {
 
     expect(savedWorkspace.name).toBe('New Name');
     expect(savedWorkspace.description).toBe('New Description');
-    expect(savedWorkspace.tags).toEqual(['dev', 'frontend', 'ops']);
 
     expect(Date.parse(savedWorkspace.updatedAt)).toBeGreaterThan(Date.parse(workspace.updatedAt));
   });
 
-  it('omits description and tags when they are empty/whitespace on save', async () => {
+  it('omits description when it is empty/whitespace on save', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     const onCancel = vi.fn();
     const workspace = makeWorkspace({
       name: '  Name  ',
       description: '   ',
-      tags: [],
       updatedAt: '2000-01-01T00:00:00.000Z',
     });
 
@@ -132,7 +121,6 @@ describe('WorkspaceEditor', () => {
     const savedWorkspace = onSave.mock.calls[0][0] as Workspace;
     expect(savedWorkspace.name).toBe('Name');
     expect(savedWorkspace.description).toBeUndefined();
-    expect(savedWorkspace.tags).toBeUndefined();
   });
 
   it('opens and closes AddItemModal without adding an item', async () => {
@@ -192,9 +180,8 @@ describe('WorkspaceEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(onSave).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.click(screen.getByLabelText('Name'));
-    await user.keyboard('{Control>}a{/Control}');
-    await user.paste('Updated Item');
+    await user.clear(screen.getByLabelText('Name'));
+    await user.type(screen.getByLabelText('Name'), 'Updated Item');
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect((onSave.mock.calls[0][0] as Workspace).items).toEqual([
       { type: 'app', name: 'Updated Item', path: '/Applications/A.app', category: 'docs' },

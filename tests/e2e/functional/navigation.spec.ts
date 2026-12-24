@@ -55,14 +55,17 @@ test.describe('Workspace navigation', () => {
       'aria-selected',
       'true'
     );
+    const second = window.getByRole('tab', { name: SECOND_WORKSPACE });
+    await second.click();
     await window.getByRole('button', { name: 'New workspace', exact: true }).click();
     await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeVisible();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
     await window.getByRole('textbox', { name: 'Workspace Name' }).fill('Discarded Workspace');
     await window.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeHidden();
     await expect(window.getByRole('tab', { name: 'Discarded Workspace' })).toHaveCount(0);
     await expect(window.getByRole('tab')).toHaveCount(2);
-    await window.getByRole('tab', { name: SECOND_WORKSPACE }).click();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
     await expect(
       window.getByRole('heading', { name: SECOND_WORKSPACE, exact: true })
     ).toBeVisible();
@@ -137,9 +140,13 @@ test.describe('Workspace navigation', () => {
     await openDrawer(window);
     await window
       .getByRole('navigation', { name: 'Sidebar' })
-      .getByRole('button', { name: '設定', exact: true })
+      .getByRole('button', { name: 'Settings', exact: true })
       .click();
     await expect(window.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await expect(window.getByRole('tab', { name: FIRST_WORKSPACE })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
     await expectDrawerClosed(window);
     await window.getByRole('tab', { name: FIRST_WORKSPACE }).click();
     await expect(window.getByRole('heading', { name: FIRST_WORKSPACE, exact: true })).toBeVisible();
@@ -154,7 +161,7 @@ test.describe('Workspace navigation', () => {
     await openDrawer(window);
     await window
       .getByRole('navigation', { name: 'Sidebar' })
-      .getByRole('button', { name: 'ワークスペースを編集', exact: true })
+      .getByRole('button', { name: 'Edit Workspace', exact: true })
       .click();
     await expect(window.getByRole('heading', { name: 'Edit Workspace' })).toBeVisible();
     await expect(window.getByRole('textbox', { name: 'Workspace Name' })).toHaveValue(

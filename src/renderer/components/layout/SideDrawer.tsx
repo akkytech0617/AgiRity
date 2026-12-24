@@ -47,11 +47,11 @@ export function SideDrawer({
       <div className="space-y-1">
         <button type="button" className={row} disabled={!onEditWorkspace} onClick={onEditWorkspace}>
           <Pencil className="h-4 w-4" aria-hidden="true" />
-          ワークスペースを編集
+          Edit Workspace
         </button>
         <button type="button" className={row} onClick={onOpenSettings}>
           <Settings className="h-4 w-4" aria-hidden="true" />
-          設定
+          Settings
         </button>
       </div>
     </nav>

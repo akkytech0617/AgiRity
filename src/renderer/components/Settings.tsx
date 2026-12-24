@@ -1,51 +1,49 @@
-import { Laptop, Shield } from 'lucide-react';
-
-export function Settings() {
+export function Settings({ onDone }: Readonly<{ onDone: () => void }>) {
   return (
-    <div className="p-8 max-w-3xl mx-auto">
-      <div className="mb-8">
-        <h2 className="text-title font-bold text-text-1 mb-2">Settings</h2>
-        <p className="text-text-2">Manage application preferences and defaults.</p>
-      </div>
-
-      <div className="space-y-6">
-        <div className="bg-elevated rounded-tile border border-line shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-line bg-content">
-            <h3 className="font-semibold text-text-1 flex items-center gap-2">
-              <Laptop className="w-4 h-4" />
-              General
-            </h3>
-          </div>
-          <div className="p-6 space-y-4 opacity-60">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-medium text-text-1">Startup</div>
-                <div className="text-body text-text-2">Launch AgiRity at system startup</div>
-              </div>
-              <div className="w-10 h-6 bg-line-strong rounded-full"></div>
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-medium text-text-1">Theme</div>
-                <div className="text-body text-text-2">Appearance preference</div>
-              </div>
-              <span className="text-body text-text-2">System Default</span>
-            </div>
-          </div>
+    <>
+      <div className="page-heading">
+        <div className="min-w-0 flex-1">
+          <h1>Settings</h1>
+          <p>Application preferences and defaults</p>
         </div>
-
-        <div className="bg-elevated rounded-tile border border-line shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-line bg-content">
-            <h3 className="font-semibold text-text-1 flex items-center gap-2">
-              <Shield className="w-4 h-4" />
-              Data & Privacy
-            </h3>
-          </div>
-          <div className="p-6 text-center text-text-2 text-body">
-            Settings configuration will be available in future updates.
-          </div>
-        </div>
+        <button type="button" className="primary-action" onClick={onDone}>
+          Done
+        </button>
       </div>
-    </div>
+      <section className="px-7 py-3 text-body">
+        <h2 className="mb-2 font-semibold">General</h2>
+        <dl className="divide-y divide-line rounded-row border border-line bg-tile-surface px-4">
+          <div className="flex items-center justify-between gap-4 py-3">
+            <dt>Launch AgiRity at login</dt>
+            <dd>
+              <button
+                type="button"
+                disabled
+                role="switch"
+                aria-checked="false"
+                aria-label="Launch AgiRity at login"
+                className="flex h-5 w-9 items-center rounded-full bg-line-strong px-0.5"
+              >
+                <span className="size-4 rounded-full bg-text-2" />
+              </button>
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 py-3">
+            <dt>Appearance</dt>
+            <dd className="text-text-2">Dark</dd>
+          </div>
+        </dl>
+        <p className="mt-2 text-sub text-text-2">
+          Startup and appearance controls will be available in a future update.
+        </p>
+        <h2 className="mt-6 mb-2 font-semibold">Data &amp; Privacy</h2>
+        <dl className="rounded-row border border-line bg-tile-surface px-4">
+          <div className="flex justify-between gap-4 py-3">
+            <dt>Workspace storage</dt>
+            <dd className="text-text-2">Local YAML file</dd>
+          </div>
+        </dl>
+      </section>
+    </>
   );
 }

@@ -51,7 +51,7 @@ test('settings, workspace editor, item editor and add dialog remain readable on 
 }) => {
   const window = await app.firstWindow();
   await window.getByRole('button', { name: 'Toggle sidebar' }).click();
-  await window.getByRole('button', { name: '設定', exact: true }).click();
+  await window.getByRole('button', { name: 'Settings', exact: true }).click();
   await expectReadableOnDarkSurface(window.getByRole('heading', { name: 'General' }));
 
   await window.getByRole('button', { name: 'New workspace', exact: true }).click();
@@ -60,11 +60,14 @@ test('settings, workspace editor, item editor and add dialog remain readable on 
   await window.getByRole('button', { name: 'Cancel', exact: true }).click();
   await window.getByRole('tab', { name: workspace.name }).click();
   await window.getByRole('button', { name: 'Toggle sidebar' }).click();
-  await window.getByRole('button', { name: 'ワークスペースを編集' }).click();
-  await expectReadableOnDarkSurface(window.getByRole('heading', { name: 'Basic Information' }));
+  await window.getByRole('button', { name: 'Edit Workspace' }).click();
+  await expectReadableOnDarkSurface(window.getByRole('heading', { name: 'Edit Workspace' }));
   await expectReadableOnDarkSurface(window.getByRole('textbox', { name: 'Workspace Name' }));
 
-  await window.getByRole('button', { name: 'Edit', exact: true }).click();
+  const edit = window.getByRole('button', { name: 'Edit', exact: true });
+  await edit.focus();
+  await expect(edit.locator('..')).toHaveCSS('opacity', '1');
+  await window.keyboard.press('Enter');
   await expectReadableOnDarkSurface(window.getByRole('textbox', { name: 'Name', exact: true }));
 
   await window.getByRole('button', { name: 'Add Item', exact: true }).click();
@@ -80,7 +83,7 @@ test('add item remains scrollable and usable in a small Electron window', async 
   });
   await expect.poll(() => window.evaluate(() => globalThis.innerHeight)).toBeLessThanOrEqual(480);
   await window.getByRole('button', { name: 'Toggle sidebar' }).click();
-  await window.getByRole('button', { name: 'ワークスペースを編集' }).click();
+  await window.getByRole('button', { name: 'Edit Workspace' }).click();
   await window.getByRole('button', { name: 'Add Item', exact: true }).click();
 
   const dialog = window.getByRole('dialog', { name: 'Add Item' });

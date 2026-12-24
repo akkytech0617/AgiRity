@@ -9,7 +9,6 @@
 - **Workspace (ワークスペース)**: 特定の作業（例: "A社案件開発", "月次レポート作成"）に必要なアプリケーション、URL、フォルダ設定の集合体。
 - **Workspace Item (アイテム)**: ワークスペースを構成する個々の要素。アプリ、ブラウザURL、フォルダパスなどが含まれる。
 - **Workspace Preset (プリセット)**: ワークスペース内のアイテムをグループ化した起動設定。用途別（開発のみ、レビューのみ等）の部分起動を可能にする。
-- **Tag (タグ)**: ワークスペースを分類するラベル（例: "frontend", "design", "urgent"）。保存・編集に対応。タグによる検索・フィルタは将来要件。
 
 ### システムコンポーネント
 
@@ -34,7 +33,6 @@
 | `name`        | string            | ✅       | ワークスペースの表示名   |
 | `description` | string            |          | 概要説明                 |
 | `items`       | WorkspaceItem[]   | ✅       | 含まれるアイテムのリスト |
-| `tags`        | string[]          |          | 検索用タグ               |
 | `presets`     | WorkspacePreset[] |          | 起動プリセットのリスト   |
 | `createdAt`   | ISO8601           | ✅       | 作成日時                 |
 | `updatedAt`   | ISO8601           | ✅       | 最終更新日時             |
@@ -94,6 +92,8 @@
 | 不正なYAML構文        | エラー: YAMLパースエラー                       |
 | スキーマ不一致        | エラー: "Invalid workspace file format" + 詳細 |
 
+旧形式の `tags` を含むファイルも読み込めます。次回のファイル書き込み時に全ワークスペースからこの項目が除かれます。
+
 ### 設定ファイル例
 
 ```yaml
@@ -102,7 +102,6 @@ workspaces:
   - id: "550e8400-e29b-41d4-a716-446655440000"
     name: "Client A Development"
     description: "Frontend development environment for Client A"
-    tags: [ "work", "frontend" ]
     items:
       # 1. Docker (DB) start
       - type: "app"

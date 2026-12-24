@@ -1,21 +1,11 @@
-import {
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Folder,
-  Globe,
-  Monitor,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
-import { useId, useState } from 'react';
+import { ChevronDown, ChevronUp, Pencil, Trash2 } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 import { WorkspaceItem } from '../../shared/types';
 
 interface ItemEditorProps {
   item: WorkspaceItem;
   index: number;
   totalItems: number;
-  existingItemNames: string[];
   onUpdate: (item: WorkspaceItem) => void;
   onDelete: () => void;
   onMoveUp: () => void;
@@ -40,27 +30,9 @@ export function ItemEditor({
   const urlsId = `${baseId}-urls`;
   const waitTimeId = `${baseId}-wait-time`;
 
-  const getItemIcon = () => {
-    switch (item.type) {
-      case 'app':
-        return <Monitor className="w-4 h-4 text-accent" />;
-      case 'browser':
-        return <Globe className="w-4 h-4 text-ok" />;
-      case 'folder':
-        return <Folder className="w-4 h-4 text-warn" />;
-    }
-  };
-
-  const getTypeLabel = () => {
-    switch (item.type) {
-      case 'app':
-        return 'Application';
-      case 'browser':
-        return 'Browser';
-      case 'folder':
-        return 'Folder';
-    }
-  };
+  const editButton = useRef<HTMLButtonElement>(null);
+  const typeLabel =
+    item.type === 'app' ? 'Application' : item.type === 'browser' ? 'Browser' : 'Folder';
 
   const handleFieldChange = (
     field: keyof WorkspaceItem,
@@ -70,90 +42,55 @@ export function ItemEditor({
   };
 
   return (
-    <div className="bg-elevated border border-line rounded-lg overflow-hidden hover:border-line-strong transition-colors">
-      {/* Collapsed View */}
-      <div className="flex items-center gap-3 p-3">
-        {/* Drag Handle */}
-        <div className="flex flex-col gap-0.5">
+    <div
+      className="group rounded-ctl hover:bg-hover focus-within:bg-hover"
+      role="group"
+      aria-label={item.name}
+    >
+      <div className="flex h-9 items-center gap-3 px-2">
+        <span className="w-4 shrink-0 text-right text-sub tabular-nums text-text-2">
+          {index + 1}
+        </span>
+        <span className="max-w-[35%] truncate font-medium">{item.name}</span>
+        <span className="min-w-0 flex-1 truncate text-sub text-text-2">
+          {[
+            typeLabel,
+            item.category,
+            item.path,
+            item.urls && `${item.urls.length} URL(s)`,
+            item.waitTime != null && `${item.waitTime}s`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+        <div className="flex shrink-0 items-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 [&_button]:rounded-ctl [&_button]:p-1.5 [&_button]:text-text-2 [&_button:hover]:bg-hover [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent [&_button:disabled]:opacity-30">
           <button
             type="button"
             aria-label={`Move ${item.name} up`}
             onClick={onMoveUp}
             disabled={index === 0}
-            className="p-0.5 text-text-2 hover:text-text-1 disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <ChevronUp className="w-4 h-4" />
+            <ChevronUp className="size-4" />
           </button>
           <button
             type="button"
             aria-label={`Move ${item.name} down`}
             onClick={onMoveDown}
             disabled={index === totalItems - 1}
-            className="p-0.5 text-text-2 hover:text-text-1 disabled:opacity-30 disabled:cursor-not-allowed"
           >
-            <ChevronDown className="w-4 h-4" />
+            <ChevronDown className="size-4" />
           </button>
-        </div>
-
-        {/* Order Number */}
-        <div className="w-6 h-6 rounded-full bg-content text-text-2 text-sub font-bold flex items-center justify-center shrink-0">
-          {index + 1}
-        </div>
-
-        {/* Icon */}
-        <div className="p-1.5 bg-content rounded-ctl border border-line shrink-0">
-          {getItemIcon()}
-        </div>
-
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-text-1 truncate">{item.name}</span>
-            <span className="text-sub text-text-2 px-1.5 py-0.5 bg-content rounded-ctl">
-              {getTypeLabel()}
-            </span>
-            {item.category != null && (
-              <span
-                className="text-sub text-text-2 px-1.5 py-0.5 bg-content rounded-ctl truncate"
-                title={item.category}
-              >
-                {item.category}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-3 mt-0.5">
-            {item.waitTime != null && (
-              <span className="flex items-center gap-1 text-sub text-warn">
-                <Clock className="w-3 h-3" />
-                {item.waitTime}s
-              </span>
-            )}
-            {item.path != null && (
-              <span className="text-sub text-text-2 truncate font-mono">{item.path}</span>
-            )}
-            {item.urls && <span className="text-sub text-text-2">{item.urls.length} URL(s)</span>}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1">
           <button
+            ref={editButton}
             type="button"
-            onClick={() => {
-              setIsExpanded(!isExpanded);
-            }}
-            className="p-1.5 text-text-2 hover:text-accent hover:bg-selected rounded-ctl transition-colors"
+            onClick={() => setIsExpanded(!isExpanded)}
+            aria-expanded={isExpanded}
             title="Edit"
           >
-            <Pencil className="w-4 h-4" />
+            <Pencil className="size-4" />
           </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="p-1.5 text-text-2 hover:text-danger hover:bg-danger/10 rounded-ctl transition-colors"
-            title="Delete"
-          >
-            <Trash2 className="w-4 h-4" />
+          <button type="button" onClick={onDelete} title="Delete">
+            <Trash2 className="size-4 hover:text-danger" />
           </button>
         </div>
       </div>
@@ -161,7 +98,7 @@ export function ItemEditor({
       {/* Expanded Edit View */}
       {isExpanded && (
         <div
-          className="px-4 pb-4 pt-2 border-t border-line bg-content space-y-4"
+          className="px-4 pb-4 pt-2 space-y-3"
           onKeyDown={(event) => {
             // Item fields live inside the workspace form; Enter here must not save the workspace.
             if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
@@ -181,7 +118,7 @@ export function ItemEditor({
               onChange={(e) => {
                 handleFieldChange('name', e.target.value);
               }}
-              className="w-full px-3 py-1.5 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-row focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all text-body"
+              className="editor-field"
             />
           </div>
 
@@ -198,7 +135,7 @@ export function ItemEditor({
                 handleFieldChange('category', e.target.value || undefined);
               }}
               placeholder="e.g., development"
-              className="w-full px-3 py-1.5 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-row focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all text-body"
+              className="editor-field"
             />
           </div>
 
@@ -215,7 +152,7 @@ export function ItemEditor({
                 onChange={(e) => {
                   handleFieldChange('path', e.target.value);
                 }}
-                className="w-full px-3 py-1.5 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-row focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all text-body font-mono"
+                className="editor-field font-mono"
               />
             </div>
           )}
@@ -233,7 +170,7 @@ export function ItemEditor({
                   handleFieldChange('urls', e.target.value.split('\n').filter(Boolean));
                 }}
                 rows={3}
-                className="w-full px-3 py-1.5 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-row focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all text-body font-mono resize-none"
+                className="editor-field font-mono resize-none"
               />
             </div>
           )}
@@ -256,7 +193,7 @@ export function ItemEditor({
                   );
                 }}
                 placeholder="0"
-                className="w-full px-3 py-1.5 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-row focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all text-body"
+                className="editor-field"
               />
             </div>
           </div>
@@ -266,8 +203,9 @@ export function ItemEditor({
               type="button"
               onClick={() => {
                 setIsExpanded(false);
+                editButton.current?.focus();
               }}
-              className="px-3 py-1.5 text-body text-accent hover:bg-selected rounded-ctl transition-colors font-medium"
+              className="secondary-action"
             >
               Done
             </button>
