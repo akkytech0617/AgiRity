@@ -18,6 +18,20 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('keeps existing line breaks when extending a description', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <WorkspaceEditor
+        workspace={makeWorkspace({ description: 'One\nTwo' })}
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />
+    );
+    await user.type(screen.getByLabelText('Description'), ' more');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ description: 'One\nTwo more' }));
+  });
   it('renders correctly in create mode', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();

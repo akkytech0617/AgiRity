@@ -123,8 +123,9 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             </label>
             <label className="block">
               Description
-              <input
-                className="editor-field mt-1"
+              <textarea
+                rows={1}
+                className="editor-field mt-1 resize-y"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Shown beneath the workspace title"
