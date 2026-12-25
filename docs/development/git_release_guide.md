@@ -23,8 +23,8 @@ CI の push 対象は `main`、`develop`、`feat/**`、`fix/**` です。
 ブランチ名だけからチェック済みと判断せず、PR の Checks を確認してください。
 
 コミット前は `mise run ci` と差分確認を行い、意図したファイルだけをステージします。
-pre-commit は `mise run check`、pre-push は `mise run test` と `mise run test-e2e` です。
-後者は E2E 全体を実行し、ローカル `ci` の dev-mode 検証より範囲が広くなります。
+pre-commit は `mise run check`、pre-push は `mise run test` と `mise run e2e` です。
+E2E は dev-mode のみで、全体（`mise run test-e2e`）は別途実行します。
 GitHub CI の E2E は無効なので、hook を回避しても同等の検証にはなりません。
 
 AI エージェントがコミット・push・PR 作成を行うのはユーザーから指示された場合だけです。

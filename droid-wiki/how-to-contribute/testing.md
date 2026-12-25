@@ -103,7 +103,7 @@ import { selectItemsToLaunch } from '@/shared/lib/workspace-utils';
 - **前提:** GUI で Electron を起動できるローカル環境。上記コマンドは `prebuild:e2e` で `VITE_USE_MOCK_DATA=false` のビルドを作成
 - **コマンド:** `mise run e2e` は dev-mode のみ、`mise run test-e2e` / `npm run test:e2e` は全体
 
-`mise run ci` に含まれるのは dev-mode のみです。pre-push は単体テストの後に E2E 全体を実行します。GitHub Actions の E2E ジョブは `enable_e2e: "false"` で無効です。
+`mise run ci` に含まれるのは dev-mode のみです。pre-push も単体テストの後に dev-mode E2E のみを実行します。GitHub Actions の E2E ジョブは `enable_e2e: "false"` で無効です。
 
 フィクスチャは `dist-electron/main/index.js` を起動し、テストごとの一時ディレクトリを `AGIRITY_CONFIG_DIR` に指定します。Playwright のレポート・スクリーンショット等は `tests/results/e2e/` に出力します。
 

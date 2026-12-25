@@ -4,6 +4,8 @@
 
 Accepted
 
+2026-12-14の確認: `.vite-hooks/pre-push` は一時的に `mise run e2e`（dev-modeのみ）を実行しており、決定4の `mise run test-e2e`（E2E全体）とは異なる。E2E全体は `mise run test-e2e` で別途実行する。
+
 ## Date
 
 2026-12-12
