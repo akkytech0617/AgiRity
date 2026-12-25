@@ -58,7 +58,7 @@
 | フック     | タイミング      | 実行内容                                 |
 | ---------- | --------------- | ---------------------------------------- |
 | pre-commit | `git commit` 前 | `mise run check`                         |
-| pre-push   | `git push` 前   | `mise run test` と `mise run test-e2e`   |
+| pre-push   | `git push` 前   | `mise run test` と `mise run e2e`        |
 
 **設定ファイル:** `.vite-hooks/pre-commit`、`.vite-hooks/pre-push`
 

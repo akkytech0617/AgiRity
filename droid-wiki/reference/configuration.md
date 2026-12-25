@@ -34,7 +34,7 @@
 | `tsconfig.node.json`                 | TypeScript 設定（メインプロセス・Node.js 用） |
 | `postcss.config.js`                  | PostCSS 設定（Tailwind CSS 用）               |
 | `.vite-hooks/pre-commit`             | コミット時の `mise run check`                 |
-| `.vite-hooks/pre-push`               | プッシュ時の `mise run test` と `mise run test-e2e` |
+| `.vite-hooks/pre-push`               | プッシュ時の `mise run test` と `mise run e2e` |
 | `mise.toml`                         | Node.js 26、開発・チェック・テスト・ビルドのタスク |
 | `.github/workflows/ci.yml`           | CI パイプライン                               |
 | `.github/workflows/release.yml`      | タグ自動処理は無効。手動 dispatch は例外       |

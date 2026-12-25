@@ -59,7 +59,7 @@ mise run test-e2e    # Full Electron E2E suite (GUI required)
 mise run ci          # Checks, unit tests, dev-mode E2E, build, then clean
 ```
 
-`npm ci` runs the Vite+ setup through `prepare`. Git hooks require mise on PATH: pre-commit runs `check`; pre-push runs `test` and the full `test-e2e` suite.
+`npm ci` runs the Vite+ setup through `prepare`. Git hooks require mise on PATH: pre-commit runs `check`; pre-push runs `test` and the `e2e` dev-mode subset (temporarily narrowed from the full `test-e2e` suite).
 
 GitHub CI currently runs checks, coverage, and a macOS build; its E2E job is disabled. Tag-triggered release processing is disabled too, with manual dispatch as an exception. See the [Development workflow](docs/development/workflow.md) for setup, security checks, and review/release policy.
 

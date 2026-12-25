@@ -38,9 +38,9 @@
 | コマンド            | 内容                  |
 | ------------------- | --------------------- |
 | `mise run test`     | 単体テスト            |
-| `mise run test-e2e` | Electron E2E 全件     |
+| `mise run e2e`      | dev-mode E2E のみ     |
 
-`mise run ci` の `e2e` は dev-mode テストのみです。pre-push が実行する `test-e2e` は Electron E2E 全体なので、両者を同じ検証範囲として扱わないでください。`npm ci` / `npm install` の prepare（`vp config --no-agent`）でセットアップし、`npx vp hooks status` で有効状態を確認します。既存の `core.hooksPath` は自動で上書きしません。GUI Git クライアントでも mise に PATH が通るようにします。
+`mise run ci` の `e2e` も pre-push の `e2e` も dev-mode テストのみです。Electron E2E 全体は `mise run test-e2e` で別途実行してください。`npm ci` / `npm install` の prepare（`vp config --no-agent`）でセットアップし、`npx vp hooks status` で有効状態を確認します。既存の `core.hooksPath` は自動で上書きしません。GUI Git クライアントでも mise に PATH が通るようにします。
 
 ## CI パイプライン
 

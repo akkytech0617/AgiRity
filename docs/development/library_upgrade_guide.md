@@ -179,7 +179,7 @@ mise run check
 # ユニットテスト
 mise run test
 
-# 全Electron E2E（pre-pushと同じ）
+# 全Electron E2E
 mise run test-e2e
 ```
 
