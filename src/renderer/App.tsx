@@ -5,12 +5,10 @@ import { launcherApi } from './api';
 import { AppShell } from './components/layout/AppShell';
 import { EmptyWorkspacePanel } from './components/layout/EmptyWorkspacePanel';
 import { MainPanel } from './components/layout/MainPanel';
-import { MCPServers } from './components/MCPServers';
+import { WorkspaceLoading, WorkspaceError } from './components/layout/WorkspaceLoadState';
 import { Settings as SettingsView } from './components/Settings';
-import { ToolsRegistry } from './components/ToolsRegistry';
 import { OPENED_FEEDBACK_MS } from './components/workspace/LaunchItemCard';
 import { WorkspaceEditor } from './components/WorkspaceEditor';
-import { WorkspaceList } from './components/WorkspaceList';
 import { workspaceDataSource } from './data/workspaceDataSource';
 import { log } from './lib/logger';
 import {
@@ -19,13 +17,7 @@ import {
   printRendererPerfReport,
 } from './lib/perf';
 
-type View =
-  | { type: 'home' }
-  | { type: 'workspace'; id: string }
-  | { type: 'workspace-editor'; id?: string }
-  | { type: 'tools' }
-  | { type: 'mcp' }
-  | { type: 'settings' };
+type View = 'workspace' | 'create' | 'edit' | 'settings';
 
 type ItemLaunch =
   | { status: 'opening' }
@@ -35,7 +27,8 @@ type ItemLaunches = ReadonlyMap<Workspace, ReadonlyMap<WorkspaceItem, ItemLaunch
 const rendererPerf = initRendererPerfTracker();
 
 function App() {
-  const [activeView, setActiveView] = useState<View>({ type: 'home' });
+  const [activeView, setActiveView] = useState<View>('workspace');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +37,6 @@ function App() {
   const itemLaunchesRef = useRef<ItemLaunches>(new Map());
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const perfReported = useRef(false);
-  const hasAutoSelected = useRef(false);
 
   const loadWorkspaces = useCallback(async () => {
     try {
@@ -90,24 +82,8 @@ function App() {
     }
   }, [loading]);
 
-  // Auto-select first workspace on initial load when on home view
-  useEffect(() => {
-    if (
-      !loading &&
-      !hasAutoSelected.current &&
-      workspaces.length > 0 &&
-      activeView.type === 'home'
-    ) {
-      hasAutoSelected.current = true;
-      setActiveView({ type: 'workspace', id: workspaces[0].id });
-    }
-  }, [loading, workspaces, activeView.type]);
-
   const selectedWorkspace =
-    activeView.type === 'workspace' ||
-    (activeView.type === 'workspace-editor' && activeView.id != null)
-      ? (workspaces.find((w) => w.id === activeView.id) ?? null)
-      : null;
+    workspaces.find((workspace) => workspace.id === selectedId) ?? workspaces[0] ?? null;
 
   const handleLaunch = async (id: string, itemNames?: string[]) => {
     const workspace = workspaces.find((w) => w.id === id);
@@ -136,7 +112,9 @@ function App() {
       const data = await workspaceDataSource.load();
       setWorkspaces(data);
       setSelectedPreset(null);
-      setActiveView({ type: 'workspace', id: workspace.id });
+      setSelectedId(workspace.id);
+      setActiveView('workspace');
+      setError(null);
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown error';
       log.error('Failed to save workspace', errorMsg);
@@ -190,92 +168,49 @@ function App() {
     return success;
   };
 
-  const handleNew = () => {
-    setSelectedPreset(null);
-    setActiveView({ type: 'workspace-editor' });
-  };
+  const handleNew = () => setActiveView('create');
+  const showWorkspace = () => setActiveView('workspace');
 
   const handleSelectWorkspace = (id: string) => {
     setSelectedPreset(null);
-    setActiveView({ type: 'workspace', id });
-  };
-
-  const renderWorkspaceList = () => {
-    if (workspaces.length === 0 && error === null) {
-      return <EmptyWorkspacePanel onNew={handleNew} />;
-    }
-    return (
-      <WorkspaceList
-        workspaces={workspaces}
-        error={error}
-        onRetry={() => void loadWorkspaces()}
-        onLaunchWorkspace={(workspace) => void handleLaunch(workspace.id)}
-      />
-    );
+    setSelectedId(id);
+    showWorkspace();
   };
 
   const renderMainContent = () => {
-    if (loading) {
-      return <div className="p-8 text-center text-text-2">Loading...</div>;
+    if (loading) return <WorkspaceLoading />;
+    if (activeView === 'settings') return <SettingsView onDone={showWorkspace} />;
+    if (activeView === 'create' || activeView === 'edit') {
+      return (
+        <WorkspaceEditor
+          key={activeView}
+          workspace={activeView === 'edit' ? (selectedWorkspace ?? undefined) : undefined}
+          onSave={(workspace) => void handleSaveWorkspace(workspace)}
+          onCancel={showWorkspace}
+        />
+      );
     }
-
-    if (
-      workspaces.length === 0 &&
-      (activeView.type === 'home' || activeView.type === 'workspace')
-    ) {
-      return renderWorkspaceList();
-    }
-
-    switch (activeView.type) {
-      case 'home':
-        return renderWorkspaceList();
-      case 'workspace':
-        if (!selectedWorkspace) {
-          return <div className="p-8 text-center text-text-2">Workspace not found</div>;
+    if (error !== null) return <WorkspaceError error={error} retry={() => void loadWorkspaces()} />;
+    if (!selectedWorkspace) return <EmptyWorkspacePanel onNew={handleNew} />;
+    return (
+      <MainPanel
+        key={selectedWorkspace.id}
+        workspace={selectedWorkspace}
+        selectedPreset={selectedPreset}
+        onSelectPreset={setSelectedPreset}
+        onLaunchItem={(item) => launchSingleItem(selectedWorkspace, item)}
+        getItemLaunchStatus={(item) =>
+          itemLaunches.get(selectedWorkspace)?.get(item)?.status ?? 'idle'
         }
-        return (
-          <MainPanel
-            key={selectedWorkspace.id}
-            workspace={selectedWorkspace}
-            selectedPreset={selectedPreset}
-            onSelectPreset={setSelectedPreset}
-            onLaunchItem={(item) => launchSingleItem(selectedWorkspace, item)}
-            getItemLaunchStatus={(item) =>
-              itemLaunches.get(selectedWorkspace)?.get(item)?.status ?? 'idle'
-            }
-            onLaunch={() => {
-              void handleLaunch(
-                selectedWorkspace.id,
-                getPresetItemNames(selectedWorkspace, selectedPreset)
-              );
-            }}
-            isLaunching={isLaunching}
-          />
-        );
-      case 'tools':
-        return <ToolsRegistry />;
-      case 'mcp':
-        return <MCPServers />;
-      case 'settings':
-        return <SettingsView />;
-      case 'workspace-editor':
-        return (
-          <WorkspaceEditor
-            key={activeView.id === undefined ? 'new' : `edit:${activeView.id}`}
-            workspace={activeView.id != null ? (selectedWorkspace ?? undefined) : undefined}
-            onSave={(workspace) => void handleSaveWorkspace(workspace)}
-            onCancel={() => {
-              if (activeView.id != null) {
-                setActiveView({ type: 'workspace', id: activeView.id });
-              } else {
-                setActiveView({ type: 'home' });
-              }
-            }}
-          />
-        );
-      default:
-        return <div className="p-8 text-center text-text-2">View not found</div>;
-    }
+        onLaunch={() => {
+          void handleLaunch(
+            selectedWorkspace.id,
+            getPresetItemNames(selectedWorkspace, selectedPreset)
+          );
+        }}
+        isLaunching={isLaunching}
+      />
+    );
   };
 
   return (
@@ -283,15 +218,9 @@ function App() {
       workspaces={workspaces}
       activeWorkspace={selectedWorkspace}
       onSelectWorkspace={handleSelectWorkspace}
-      onNewWorkspace={handleNew}
-      onEditWorkspace={
-        selectedWorkspace
-          ? () => setActiveView({ type: 'workspace-editor', id: selectedWorkspace.id })
-          : undefined
-      }
-      onOpenSettings={() => {
-        setActiveView({ type: 'settings' });
-      }}
+      onNewWorkspace={loading || error !== null ? undefined : handleNew}
+      onEditWorkspace={selectedWorkspace ? () => setActiveView('edit') : undefined}
+      onOpenSettings={() => setActiveView('settings')}
     >
       {renderMainContent()}
     </AppShell>

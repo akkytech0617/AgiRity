@@ -25,7 +25,6 @@ export const WorkspaceSchema = z.object({
   description: z.string().optional(),
   items: z.array(WorkspaceItemSchema),
   presets: z.array(WorkspacePresetSchema).optional(),
-  tags: z.array(z.string()).optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

@@ -7,15 +7,15 @@ test.describe('Smoke Tests', () => {
   }) => {
     const window = await app.firstWindow();
     await expect(window).toHaveTitle(/AgiRity/);
-    await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
     await takeScreenshot(window, 'dev-app-state.png');
 
     await window.reload();
-    await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
     await window.getByRole('button', { name: 'New workspace', exact: true }).click();
-    await expect(window.getByRole('heading', { name: 'Create New Workspace' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'New Workspace' })).toBeVisible();
     await window.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
     const errors = [
       ...(await window.consoleMessages({ filter: 'all' }))
         .filter((message) => message.type() === 'error')

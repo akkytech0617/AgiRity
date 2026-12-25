@@ -7,12 +7,11 @@ describe('AddItemModal', () => {
   const defaultProps = {
     onAdd: vi.fn(),
     onClose: vi.fn(),
-    existingItemNames: [],
   };
 
   it('renders modal title', () => {
     render(<AddItemModal {...defaultProps} />);
-    expect(screen.getByRole('heading', { name: 'Add Item' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add Tool' })).toBeInTheDocument();
   });
 
   it('calls onClose when close button is clicked', async () => {
@@ -37,7 +36,7 @@ describe('AddItemModal', () => {
     const pathInput = screen.getByPlaceholderText('/Applications/App.app');
     await user.type(pathInput, '/Applications/Visual Studio Code.app');
 
-    const addButton = screen.getByRole('button', { name: 'Add Item' });
+    const addButton = screen.getByRole('button', { name: 'Add Tool' });
     await user.click(addButton);
 
     expect(onAdd).toHaveBeenCalledWith({
@@ -52,7 +51,7 @@ describe('AddItemModal', () => {
     const onAdd = vi.fn();
     render(<AddItemModal {...defaultProps} onAdd={onAdd} />);
 
-    const addButton = screen.getByRole('button', { name: 'Add Item' });
+    const addButton = screen.getByRole('button', { name: 'Add Tool' });
     await user.click(addButton);
 
     expect(onAdd).not.toHaveBeenCalled();
@@ -69,10 +68,11 @@ describe('AddItemModal', () => {
     const pathInput = screen.getByPlaceholderText('/Applications/App.app');
     await user.type(pathInput, '/Applications/Visual Studio Code.app');
 
+    await user.click(screen.getByText('Category (optional)'));
     const categoryInput = screen.getByPlaceholderText(/development, reference, communication/i);
     await user.type(categoryInput, 'Development');
 
-    const addButton = screen.getByRole('button', { name: 'Add Item' });
+    const addButton = screen.getByRole('button', { name: 'Add Tool' });
     await user.click(addButton);
 
     expect(onAdd).toHaveBeenCalledWith({
@@ -86,7 +86,7 @@ describe('AddItemModal', () => {
   it('is a labelled modal dialog that focuses the name field', () => {
     render(<AddItemModal {...defaultProps} />);
 
-    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    const dialog = screen.getByRole('dialog', { name: 'Add Tool' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByLabelText('Name')).toHaveFocus();
   });
