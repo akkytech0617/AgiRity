@@ -35,11 +35,6 @@ export function ItemEditor({
           {!!item.waitTime && (
             <span className="badge shrink-0 bg-warn/10 text-warn">{item.waitTime}s wait</span>
           )}
-          {item.dependsOn && (
-            <span className="badge truncate" title={item.dependsOn}>
-              after {item.dependsOn}
-            </span>
-          )}
           {item.category && (
             <span className="truncate text-label text-text-2">{item.category}</span>
           )}

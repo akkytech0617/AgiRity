@@ -18,6 +18,27 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('keeps legacy dependencies hidden and intact when changing wait time', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [
+        { type: 'folder', name: 'Docs', path: '/tmp/docs', dependsOn: 'Terminal', waitTime: 5 },
+      ],
+    });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
+    expect(screen.queryByText(/after Terminal/i)).not.toBeInTheDocument();
+    expect(screen.getByText('5s wait')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.queryByLabelText(/depends on/i)).not.toBeInTheDocument();
+    const wait = screen.getByRole('spinbutton', { name: 'Wait After Launch (s)' });
+    await user.clear(wait);
+    await user.type(wait, '2{Enter}');
+    expect(screen.getByText('2s wait')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave.mock.calls[0][0].items[0]).toMatchObject({ dependsOn: 'Terminal', waitTime: 2 });
+  });
+
   it('focuses Add Tool after saving via Add First Tool', async () => {
     const user = userEvent.setup();
     render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);

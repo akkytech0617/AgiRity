@@ -100,11 +100,12 @@ test('add item remains scrollable and usable in a small Electron window', async 
   await waitTime.scrollIntoViewIfNeeded();
   await expect(waitTime).toBeInViewport({ ratio: 1 });
   await waitTime.fill('2');
-  await dialog.getByRole('combobox', { name: 'Depends On' }).selectOption({ label: 'Documents' });
+  await expect(dialog.getByText('Depends On')).toHaveCount(0);
   await expect(waitTime).toHaveValue('2');
   await expect(submit).toBeInViewport({ ratio: 1 });
   await expect(submit).toBeEnabled();
   await submit.click();
   await expect(dialog).toBeHidden();
   await expect(window.getByText('Documentation', { exact: true })).toBeVisible();
+  await expect(window.getByText('2s wait')).toBeVisible();
 });

@@ -6,7 +6,6 @@ interface AddItemModalProps {
   initial?: WorkspaceItem;
   onAdd: (item: WorkspaceItem) => void;
   onClose: () => void;
-  existingItemNames: string[];
 }
 
 type ItemType = 'app' | 'browser' | 'folder';
@@ -23,12 +22,7 @@ const parseUrls = (input: string): string[] => {
     .filter(Boolean);
 };
 
-export function AddItemModal({
-  initial,
-  onAdd,
-  onClose,
-  existingItemNames,
-}: Readonly<AddItemModalProps>) {
+export function AddItemModal({ initial, onAdd, onClose }: Readonly<AddItemModalProps>) {
   const defaults: WorkspaceItem = initial ?? { type: 'app', name: '' };
   const [itemType, setItemType] = useState<ItemType>(defaults.type);
   const [name, setName] = useState(defaults.name);
@@ -36,7 +30,6 @@ export function AddItemModal({
   const [path, setPath] = useState(defaults.path ?? '');
   const [urls, setUrls] = useState(defaults.urls?.join('\n') ?? '');
   const [waitTime, setWaitTime] = useState<number | undefined>(defaults.waitTime);
-  const [dependsOn, setDependsOn] = useState(defaults.dependsOn ?? '');
 
   // Switch type immediately, but avoid invoking the system icon lookup for every keystroke.
   const [preview, setPreview] = useState<WorkspaceItem>(defaults);
@@ -54,7 +47,6 @@ export function AddItemModal({
   const pathId = `${baseId}-path`;
   const urlsId = `${baseId}-urls`;
   const waitTimeId = `${baseId}-wait-time`;
-  const dependsOnId = `${baseId}-depends-on`;
 
   const isValidSubmission = (): boolean => {
     if (!name.trim()) return false;
@@ -74,7 +66,7 @@ export function AddItemModal({
     if (itemType === 'app' || itemType === 'folder') item.path = path.trim();
     if (itemType === 'browser') item.urls = parseUrls(urls);
     if (waitTime != null && waitTime > 0) item.waitTime = waitTime;
-    if (dependsOn) item.dependsOn = dependsOn;
+    if (defaults.dependsOn !== undefined) item.dependsOn = defaults.dependsOn;
 
     return item;
   };
@@ -95,7 +87,7 @@ export function AddItemModal({
     }
     if (event.key === 'Tab') {
       const controls = event.currentTarget.querySelectorAll<HTMLElement>(
-        'summary, button:enabled, input:enabled, textarea:enabled, select:enabled'
+        'summary, button:enabled, input:enabled, textarea:enabled'
       );
       const first = controls[0];
       const last = controls[controls.length - 1];
@@ -227,51 +219,24 @@ export function AddItemModal({
               </div>
             )}
 
-            {/* Advanced Settings */}
             <div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1.6fr]">
-                {/* Wait Time */}
-                <div>
-                  <label htmlFor={waitTimeId} className={LABEL_CLASS}>
-                    Wait After Launch (s)
-                  </label>
-                  <input
-                    id={waitTimeId}
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={waitTime ?? ''}
-                    onChange={(e) => {
-                      setWaitTime(e.target.value ? Number(e.target.value) : undefined);
-                    }}
-                    placeholder="0"
-                    className={`${FIELD_CLASS} text-body`}
-                  />
-                </div>
-
-                {/* Depends On */}
-                <div>
-                  <label htmlFor={dependsOnId} className={LABEL_CLASS}>
-                    Depends On
-                  </label>
-                  <select
-                    id={dependsOnId}
-                    value={dependsOn}
-                    onChange={(e) => {
-                      setDependsOn(e.target.value);
-                    }}
-                    className={`${FIELD_CLASS} text-body`}
-                  >
-                    <option value="">None</option>
-                    {existingItemNames.map((itemName) => (
-                      <option key={itemName} value={itemName}>
-                        {itemName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <label htmlFor={waitTimeId} className={LABEL_CLASS}>
+                Wait After Launch (s)
+              </label>
+              <input
+                id={waitTimeId}
+                type="number"
+                min={0}
+                step="any"
+                value={waitTime ?? ''}
+                onChange={(e) => {
+                  setWaitTime(e.target.value ? Number(e.target.value) : undefined);
+                }}
+                placeholder="0"
+                className={`${FIELD_CLASS} text-body`}
+              />
             </div>
+
             <details open={!!defaults.category} className="text-sub text-text-2">
               <summary className="cursor-pointer">Category (optional)</summary>{' '}
               {/* Category (optional) */}

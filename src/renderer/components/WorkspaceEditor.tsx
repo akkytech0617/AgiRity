@@ -217,9 +217,6 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
           initial={rows.find((row) => row.key === modal.key)?.item}
           onAdd={saveItem}
           onClose={closeModal}
-          existingItemNames={rows
-            .filter((row) => row.key !== modal.key)
-            .map((row) => row.item.name)}
         />
       )}
     </>

@@ -49,7 +49,7 @@
 | `urls`      | string[]                       | ⚠️       | スキーマ上は任意。`browser` の起動時は1件以上必要。 |
 | `folder`    | string                         |          | `app` に引数として渡すフォルダパス。アプリごとの動作は要確認。 |
 | `waitTime`  | number                         |          | 起動後の待機時間（秒）。保存・編集はできるが、現在の起動処理では使われない（将来要件）。 |
-| `dependsOn` | string                         |          | 先に起動すべきアイテムの `name`。アイテム追加時（`AddItemModal`）に設定・保存できるが、既存値を編集するUI（`ItemEditor`）はない。現在の起動処理では使われない（将来要件）。 |
+| `dependsOn` | string                         |          | 依存先のアイテム名。起動処理では未使用。AKK-152 に沿って追加・編集画面と一覧では非表示。既存の値は編集・保存時も保持する。 |
 | `category`  | string                         |          | 分類・グルーピング用ラベル。                       |
 
 ### WorkspacePreset

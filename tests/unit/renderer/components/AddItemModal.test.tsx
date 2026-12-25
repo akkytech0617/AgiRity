@@ -7,7 +7,6 @@ describe('AddItemModal', () => {
   const defaultProps = {
     onAdd: vi.fn(),
     onClose: vi.fn(),
-    existingItemNames: [],
   };
 
   it('renders modal title', () => {
