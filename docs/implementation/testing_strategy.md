@@ -102,14 +102,14 @@ tests/
 
 - **対象**:
   - アプリ起動
-  - リロード後のコンソールエラーとページエラーの監視
+  - 起動・リロード・操作中のコンソールエラーとページエラーの確認
   - Rendererプロセス読み込み
   - 初期状態表示
 - **ツール**: PlaywrightのElectron API（現行フィクスチャはelectron-playwright-helpersを使用しない）
 - **タイミング**:
   - ローカル: `npm run test:smoke` (手動)
-  - pre-push: Unitとdev-mode E2Eのみ
-  - GitHub CI: ジョブは定義済みだが `enable_e2e: "false"` で無効
+  - pre-push: Unitと全Electron E2E
+  - GitHub CI: 各ビルドで `smoke/app-launch.spec.ts` のみ実行
 - **実装状況**:
   - ✅ Smoke Test実装
   - ✅ カスタムフィクスチャ（`takeScreenshot` ヘルパー含む）
@@ -318,28 +318,13 @@ export default defineConfig({
 
 #### Smoke テスト (`tests/e2e/smoke/`)
 
-最低限の動作確認:
+[`app-launch.spec.ts`](../../tests/e2e/smoke/app-launch.spec.ts) は、起動直後にタイトルと空のワークスペース一覧を確認します。
+再読み込み後に新規作成画面を開き、キャンセルして一覧に戻れることを検証します。
+最後に `consoleMessages` と `pageErrors` でページに記録されたエラーを確認します。
 
-- アプリ起動
-- リロード後のコンソールエラーとページエラーがないこと
-- メインウィンドウ表示
-- React アプリ読み込み
-
-```typescript
-test('checks renderer errors after reload', async ({ app }) => {
-  const window = await app.firstWindow();
-  const errors: string[] = [];
-  window.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  window.on('pageerror', (error) => errors.push(error.message));
-  await window.reload();
-  await expect(window.getByRole('heading', { name: 'No Workspaces' })).toBeVisible();
-  expect(errors).toEqual([]);
-});
-```
-
-初回ロードはリスナー登録前に完了している可能性があるため、エラー監視はリロード以降を対象にします。
+GitHub CI は各 OS の `build-ci` 出力を使い、Ubuntu では Xvfb 上で実行します。
+Playwright の既定値を `--retries=0 --trace=retain-on-failure` で上書きし、初回失敗時にレポートと trace を保存します。
+macOS で最後のウィンドウを閉じ、Dock から再表示する操作は [手動確認](../development/cicd_guide.md#electron-スモークテスト) の対象です。
 
 #### 機能テスト (`tests/e2e/functional/`)
 
@@ -403,9 +388,9 @@ it('should reject disallowed protocols', async () => {
 | 経路 | Unit | E2E | ビルド |
 | ---- | ---- | --- | ------ |
 | pre-commit | なし | なし | なし（`mise run check` のみ） |
-| pre-push | 全体 | dev-modeのみ（`e2e`） | E2E用prebuild |
+| pre-push | 全体 | 全体（`test-e2e`） | E2E用prebuild |
 | ローカル `mise run ci` | 全体 | dev-modeのみ | パッケージングあり、前後にclean |
-| GitHub CI | coverage付き | 無効 | Ubuntuと条件付きmacOSの `build-ci`（パッケージングなし） |
+| GitHub CI | coverage付き | 各OSで起動・再読み込みのスモークテスト | Ubuntuと条件付きmacOSの `build-ci`（パッケージングなし） |
 | Release手動dispatch | 全体 | なし | パッケージングあり |
 
 全PRでUbuntuを使用し、`macos` ラベル付きPR、`main` へのpush、手動実行ではmacOSでもビルドします。イベント別の対象は [CI/CDガイド](../development/cicd_guide.md#4-github-ci) を参照してください。

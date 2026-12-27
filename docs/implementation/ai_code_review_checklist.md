@@ -43,7 +43,7 @@ AIエージェントが生成したコードに対するレビュー基準。
 - [ ] `mise run check`（Vite+のOxlint / Oxfmt / 型チェック）の結果を確認したか？
 - [ ] Unitと変更箇所のテストを確認したか？ `mise run ci` のE2Eはdev-modeのみであることを踏まえ、必要な全E2E（`mise run test-e2e`）の結果も確認したか？
 - [ ] coverageレポートを確認したか？ 全体70%以上は設計目標であり、現行設定には数値閾値による自動ゲートがない。
-- [ ] GitHub CIの実行対象チェックを確認し、E2E・Droid Auto Review・QAが無効であることを未検証範囲に反映したか？ 必要時のみDroid Tagを `@droid` で依頼する。
+- [ ] GitHub CIで対象OSのスモークテスト結果を確認し、他のE2Eの実施状況とDroid Auto Review・QAが無効であることを未検証範囲に反映したか？ 必要時のみDroid Tagを `@droid` で依頼する。
 - [ ] GitHubのセキュリティ検出結果を確認したか？ Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updatesは2026-12-12時点の運用記録で有効だが、実行状況・検出結果は未確定。YAMLの有無やCI成功だけで安全と判断しない。
 
 SonarCloudは撤去済み、Aikidoは不採用。運用背景は [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) / [AKK-169](https://linear.app/akkytech0617/issue/AKK-169) を参照。

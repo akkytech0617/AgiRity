@@ -55,10 +55,10 @@ mise run test-e2e      # tests/e2e/playwright.config.ts で tests/e2e/ 配下の
 両方とも `npm run prebuild:e2e` で `VITE_USE_MOCK_DATA=false` を指定して型チェック・ビルドします。
 共通 fixture はビルド済みの `dist-electron/main/index.js` を起動し、
 `AGIRITY_CONFIG_DIR` を一時ディレクトリに向けます。
-Playwright は 1 worker、並列実行なし、retry 2 回です。
+ローカルの Playwright は 1 worker、並列実行なし、retry 2 回です。
 「E2E 全体」は配布パッケージの検証完了を意味しません。
 
-`mise run ci` と pre-push はどちらも dev-mode のみで、E2E 全体（`mise run test-e2e`）は含みません。
+`mise run ci` は dev-mode のみ、pre-push は E2E 全体（`mise run test-e2e`）を実行します。
 Electron の GUI が必要なため、ローカルは macOS の GUI セッションを前提に検証してください。
 `ci` はビルド成果物を消すため、成果物の保存や他のビルド処理と同時に実行しないでください。
 
@@ -77,7 +77,7 @@ mise run check
 
 ```sh
 mise run test
-mise run e2e
+mise run test-e2e
 ```
 
 両方とも `set -eu` で失敗時に止まり、実行前に `mise` の PATH を確認します。
@@ -96,7 +96,7 @@ git config --get core.hooksPath
 既存の `core.hooksPath` や管理ツールの設定は、影響範囲と移行方法を確認しないまま変更しないでください。
 GUI Git クライアントではシェルと PATH が違う場合があります。
 `mise` の導入先（例: `/opt/homebrew/bin`、`~/.local/bin`）をアプリが継承する PATH で確認してください。
-hook の回避を通常手順にはしません。特に CI の E2E は無効であり、リモートでの代替実行は期待できません。
+GitHub CI の E2E はスモークテストに限られるため、pre-push で全体の結果を確認してください。
 
 ## 4. GitHub CI
 
@@ -118,14 +118,32 @@ hook の回避を通常手順にはしません。特に CI の E2E は無効で
 | ------ | -------- | ---- |
 | check | Ubuntu で `mise run check`、macOS の要否を出力 | 常時 |
 | test | Ubuntu で `mise run coverage` | check 成功後 |
-| build | 上表の各 OS で `mise run build-ci` | check / test 成功後 |
-| e2e | macOS で `build-macos` を取得し `mise run e2e` | 現在無効（`enable_e2e: "false"`） |
+| build | 上表の各 OS で `mise run build-ci` → 成果物の検査・保存 → Electron スモークテスト | check / test 成功後 |
 
 各ジョブで `npm ci` を実行します。ビルドは `VITE_USE_MOCK_DATA=false` で `npm run type-check` と `vp build` を実行します。
 両 OS が対象のときは並列で実行し、片方が失敗しても他方は継続します。
 アップロード前に main（`dist-electron/main/index.js`）、preload（`dist-electron/preload/preload.js`）、
 renderer（`dist/index.html` と `dist/assets/*.js`）が存在し、空でないことを確認します。
 CI のビルドに electron-builder によるパッケージングは含みません。
+
+### Electron スモークテスト
+
+各ビルドジョブは同じ依存関係とビルド出力を使って、次のコマンドを 1 回実行します。
+Ubuntu では先頭に `xvfb-run -a` を付け、macOS では直接実行します。
+
+```bash
+node_modules/.bin/playwright test --config=tests/e2e/playwright.config.ts \
+  tests/e2e/smoke/app-launch.spec.ts --retries=0 --trace=retain-on-failure
+```
+
+起動時のタイトルと初期画面、再読み込み後のワークスペース作成画面の開閉、renderer の console / page エラーを検査します。
+初回の失敗でその OS のビルドジョブが失敗します。Actions の **Artifacts** から対象 OS の結果を取得し、
+`html/index.html`、`junit.xml`、`ss/…/trace.zip` を確認します。ウィンドウ表示前の起動失敗でも
+`node_modules/.bin/playwright show-trace <trace.zip のパス>` で `electron.launch` のエラーを調べられます。
+
+macOS で最後のウィンドウを閉じてからの再表示は手動確認の範囲です。
+最後のウィンドウを閉じてもプロセスが残り、Dock のアイコンから再度アクティブにすると
+`activate` でウィンドウが再作成され、操作できることを確認してください。
 
 ### macOS の確認手順
 
@@ -159,16 +177,15 @@ npm キャッシュの設定例:
 ```
 
 `node_modules` ではなくダウンロードキャッシュを保存し、依存関係は各ジョブの `npm ci` で復元します。
-Windows の npm キャッシュは通常 `~/.npm` ではないため、任意の Windows ジョブを有効化する際は確認が必要です。
 Actions はフル SHA pinning と対応バージョンのコメントを維持します。
 
 | Artifact | 内容 | 保持期間 |
 | -------- | ---- | -------- |
 | coverage-report | `coverage/` | 7 日 |
 | build-ubuntu / build-macos | 各 OS の `dist/`、`dist-electron/` | 7 日 |
-| e2e-results | 任意 E2E の `tests/results/e2e/`、`test-results/` | 7 日 |
+| smoke-results-ubuntu / smoke-results-macos | スモーク失敗時の `tests/results/e2e/`（HTML、JUnit、trace など） | 7 日 |
 
-任意ジョブの Artifact は、ジョブが無効なら生成されません。
+macOS の Artifact は macOS が対象の実行でのみ生成されます。
 
 ## 5. CI 以外のワークフローとセキュリティ
 
@@ -236,7 +253,7 @@ GitHub への書き込みには、この実行の OIDC トークンと交換し�
 | check が失敗 | `mise run check`、必要なら `mise run type-check` で切り分ける |
 | 自動修正で別ファイルも変わった | `git diff` で変更範囲を確認し、無関係な変更はコミットしない |
 | E2E が失敗 | GUI 環境、ビルド失敗、対象 spec を確認。同じ `mise run e2e` / `test-e2e` で再現 |
-| E2E の失敗資料が必要 | `tests/results/e2e/` の HTML / JUnit、retry 時 trace、失敗時 screenshot / video を確認 |
+| E2E の失敗資料が必要 | `tests/results/e2e/` の HTML / JUnit と trace（CI は初回失敗時、ローカルは初回 retry 時）を確認 |
 | CI が動かない | 対象イベント・ブランチ、GitHub 側の無効化、Checks を確認 |
 | CI build だけ失敗 | パッケージング付き build とは分けて `mise run build-ci` で再現 |
 | Release が進まない | タグ自動処理は無効。手動公開を試す前にリリースガイドを確認 |

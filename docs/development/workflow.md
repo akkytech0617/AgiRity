@@ -80,9 +80,9 @@ git diff
 | 入口 | 実行内容 | 注意点 |
 | ---- | -------- | ------ |
 | pre-commit | `mise run check` | ステージ済みファイルだけに限定したチェックではない |
-| pre-push | `mise run test` → `mise run e2e` | dev-mode E2E のみ（一時的に `test-e2e` から縮小）。Electron の GUI が必要 |
+| pre-push | `mise run test` → `mise run test-e2e` | Electron E2E 全体。Electron の GUI が必要 |
 | ローカル `mise run ci` | check → test → dev-mode E2E → build → clean | E2E 全体は含まない。ビルドはパッケージングを含む |
-| GitHub CI | Ubuntu で check → coverage → build-ci | 条件付きで macOS の build-ci を追加。E2E は無効 |
+| GitHub CI | Ubuntu で check → coverage → build-ci → 起動・再読み込み | 条件付きで macOS のビルドとスモークテストを追加 |
 
 CI の push 対象は `main`、`develop`、`feat/**`、`fix/**` です。全 PR の作成・更新・再オープン・ラベル追加でも実行します。
 Mac 固有の変更には `macos` ラベルを付けます。`main` への push と手動実行でも macOS ビルドを追加します。
@@ -95,7 +95,7 @@ Mac 固有の変更には `macos` ラベルを付けます。`main` への push 
 「全体」はテストの選択範囲を指し、配布パッケージの網羅的な検証を保証するものではありません。
 
 フック失敗時は同じ `mise run` コマンドを手動実行し、原因を直します。
-CI では E2E を補完できないため、フックを回避しても同等の検証になるとは扱いません。
+GitHub CI では各 OS のビルド出力でスモークテストを 1 回実行します。失敗時のレポートと trace は [CI/CD ガイド](cicd_guide.md#4-github-ci) を参照してください。
 詳細は [CI/CD ガイド](cicd_guide.md) と [品質ルール](code_quality_rules.md) を参照してください。
 
 ## 4. セキュリティと依存関係

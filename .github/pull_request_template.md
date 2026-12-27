@@ -33,7 +33,7 @@
 
 - [ ] `mise run ci` の結果を記載（ローカルE2Eはdev-modeのみ。未実施の場合は理由を記載）
 - [ ] 必要な全E2E（`mise run test-e2e`）と手動確認の結果を記載
-- [ ] 実行対象のGitHub CIを確認（E2E・Droid Auto Review・QAの自動実行は無効）
+- [ ] 対象OSのビルドとElectronスモークテストの結果を確認（Droid Auto Review・QAの自動実行は無効）
 - [ ] コミットメッセージが Conventional Commits 形式
 - [ ] 不要なコメント・デバッグコードを削除
 - [ ] ドキュメント更新（必要な場合）

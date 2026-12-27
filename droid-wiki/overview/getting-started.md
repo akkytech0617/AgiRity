@@ -63,7 +63,7 @@ mise run check-fix  # lint と format の自動修正
 
 ## Gitフック
 
-Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise run test` と `mise run e2e`）を実行します。mise が PATH に必要です。`npm ci` / `npm install` の prepare は `vp config --no-agent` です。既存の `core.hooksPath` は上書きしないため、`npx vp hooks status` で有効状態を確認し、切替が必要な場合は正本の初回準備を参照してください。
+Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise run test` と `mise run test-e2e`）を実行します。mise が PATH に必要です。`npm ci` / `npm install` の prepare は `vp config --no-agent` です。既存の `core.hooksPath` は上書きしないため、`npx vp hooks status` で有効状態を確認し、切替が必要な場合は正本の初回準備を参照してください。
 
 ## CI
 
@@ -73,7 +73,7 @@ GitHub Actions の CI は `main`、`develop`、`feat/**`、`fix/**` へのプッ
 2. **ユニットテスト** — カバレッジアップロード付き
 3. **ビルド** — Ubuntu で `mise run build-ci`。`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加
 
-E2E ジョブは現在無効です。
+各 OS のビルドで Electron の起動と再読み込みを検証します。
 
 ローカルの `mise run ci` は check → test → e2e（dev-mode のみ）→ build を実行し、終了後にビルド成果物を削除します。GitHub Actions と同一の範囲ではなく、Electron E2E 全体も含みません。
 

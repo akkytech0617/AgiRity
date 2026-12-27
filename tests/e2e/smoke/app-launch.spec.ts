@@ -1,14 +1,10 @@
 import { expect, test } from '../fixtures/electron.fixture';
 
 test.describe('Smoke Tests', () => {
-  test('starts and reloads an interactive window without renderer errors', async ({
-    app,
-    takeScreenshot,
-  }) => {
+  test('starts and reloads an interactive window without renderer errors', async ({ app }) => {
     const window = await app.firstWindow();
     await expect(window).toHaveTitle(/AgiRity/);
     await expect(window.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
-    await takeScreenshot(window, 'dev-app-state.png');
 
     await window.reload();
     await expect(window.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
