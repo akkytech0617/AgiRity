@@ -172,7 +172,7 @@ Actions はフル SHA pinning と対応バージョンのコメントを維持�
 | Droid Tag | 必要なときだけ Issue / PR のコメント等で `@droid` を指定 |
 | Droid Auto Review | YAML は残存。GitHub 上で無効 |
 | QA | YAML は残存。GitHub 上で無効 |
-| Docs Refresh | 全ブランチ push / 手動 dispatch で起動条件あり。文書更新は下記条件のみ |
+| Docs Refresh | `main` への push / 手動 dispatch。Factory 自身の更新はジョブ開始前に除外 |
 
 AI 運用と GitHub セキュリティ設定の根拠は
 [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) /
@@ -195,8 +195,23 @@ GitHub の alerts / security updates とは別の設定で、実行状況は対�
 
 ### Docs Refresh
 
-ワークフローの起動と文書更新の条件は異なります。
-エージェントへの指示では、デフォルトブランチへの push かつ実行者が `factory-droid[bot]` 以外の場合だけ更新します。
+自動実行は `main` への push ごとに 1 回です。作業ブランチや Dependabot ブランチの push では起動しません。
+`factory-droid[bot]` の push と、人が Factory の文書 PR を標準形式でマージした場合は、
+`jobs.run.if` で checkout・依存導入・Factory 認証の前にジョブをスキップします。
+
+push の最終コミットのメッセージが `Merge pull request #` で始まり、
+` from <リポジトリ所有者>/droid/docs-` を含む場合に文書 PR のマージと判定します。
+Squash・rebase・メッセージ編集でこの形式が失われると実行されます。
+同じ形式を使う別の PR や、対象のマージを最後に含む複数コミットの push はまとめてスキップされる場合があります。
+
+手動実行はこの除外条件を通さず、選択した ref の先端コミットと第 1 親の差分を調べます。
+必要な更新が止まった場合は Actions の Docs Refresh → Run workflow で `main` を選び、
+対象の差分が反映されたか確認します。取りこぼしが続く場合は PR で起動条件を戻します。
+
+このワークフローは [Factory Automations から導入](https://github.com/akkytech0617/AgiRity/pull/50) されました。
+[Factory の GitHub 連携](https://docs.factory.com/automations/custom) はリポジトリ内の YAML を読み、変更を PR で提案します。
+再生成時は `factory-automation` の ID、`push.branches`、`jobs.run.if`、手動実行の指示を差分で確認してください。
+
 変更で不正確・不完全になった文書を最小限更新し、更新不要なら終了します。
 既存の bot 文書 PR があればそのブランチを再利用し、なければ droid/docs-<short-sha> から PR を作ります。
 コード・テスト・CI 設定の編集、マージ、force-push は行いません。

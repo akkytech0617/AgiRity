@@ -71,7 +71,7 @@
 | Droid Auto Review | [droid-review.yml](../../.github/workflows/droid-review.yml) | YAML は残存、GitHub 上で無効 |
 | Droid Tag    | [droid.yml](../../.github/workflows/droid.yml) | 必要時のみ `@droid` で依頼。Wiki 生成ではない |
 | QA           | [qa.yml](../../.github/workflows/qa.yml) | YAML は残存、GitHub 上で無効 |
-| Docs Refresh | [factory-docs-refresh.yml](../../.github/workflows/factory-docs-refresh.yml) | 文書同期の定義。プロンプトは default branch の非bot pushに限定 |
+| Docs Refresh | [factory-docs-refresh.yml](../../.github/workflows/factory-docs-refresh.yml) | `main` への push / 手動 dispatch で文書を同期。[自己更新の除外条件](../../docs/development/cicd_guide.md#docs-refresh) |
 
 YAML の存在・トリガー定義と GitHub 上の有効状態は別です。Auto Review / QA の無効化は運用記録に基づきます。
 

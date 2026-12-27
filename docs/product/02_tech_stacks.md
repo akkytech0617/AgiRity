@@ -238,7 +238,7 @@ GitHub Actionsの設定は `.github/workflows/` を参照する。以下は2026-
 | Release | タグpushの自動処理は `ENABLE_RELEASE=false` で停止。手動 `workflow_dispatch` は例外として通り、`dry_run` の既定値はtrue |
 | Droid Tag | 必要なときだけ `@droid` で依頼する |
 | Droid Auto Review / QA | YAMLは残るが、GitHub上では無効 |
-| Docs Refresh | 全ブランチpush / 手動dispatchで起動する定義。エージェントはデフォルトブランチへのpushかつ実行者が `factory-droid[bot]` 以外の場合のみ更新する指示 |
+| Docs Refresh | `main` へのpush / 手動dispatch。Factory自身の更新を除外する条件は[CI/CDガイド](../development/cicd_guide.md#docs-refresh)を参照 |
 
 CIにSonarCloudのジョブはない。`FACTORY_API_KEY` はDroid関連の認証に使用する。Docs RefreshのGitHub書込みはFactory GitHub Appのトークン取得に依存する。
 

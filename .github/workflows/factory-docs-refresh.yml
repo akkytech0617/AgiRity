@@ -4,12 +4,18 @@ name: Docs Refresh
   workflow_dispatch: {}
   push:
     branches:
-      - "**"
+      - main
 permissions:
   contents: read
   id-token: write
 jobs:
   run:
+    # A human can merge the bot's docs PR, as in #68.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor != 'factory-droid[bot]' &&
+       !(startsWith(github.event.head_commit.message, 'Merge pull request #') &&
+         contains(github.event.head_commit.message, format(' from {0}/droid/docs-', github.repository_owner))))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -33,12 +39,12 @@ jobs:
       - name: Write automation prompt
         env:
           FACTORY_AUTOMATION_PROMPT: |-
-            Commits were just pushed. Keep the documentation checked into this repository in step with them.
+            Keep the documentation checked into this repository in step with the changes below.
 
-            The event is available as `$GITHUB_EVENT_PATH` (JSON) and the pushed ref as `$GITHUB_REF_NAME`. Use `gh` for GitHub and `git` for branches; both are already authenticated.
+            Read the event name from `$GITHUB_EVENT_NAME` and the JSON payload from `$GITHUB_EVENT_PATH`. Use `gh` for GitHub and `git` for branches.
 
-            1. Stop without acting unless the push was to the repository's default branch and the pushing actor was not factory-droid[bot] (that is your own docs pull request landing).
-            2. List the files changed by the pushed commits. Identify documentation that describes them: README sections, files under `docs/` (or wherever this repository keeps its docs), AGENTS.md, CHANGELOG, and API references.
+            1. For `push`, review the pushed commits on the default branch. For `workflow_dispatch`, review the selected commit (`$GITHUB_SHA`) against its first parent using `gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA"`; manual events have no push payload.
+            2. List the files changed by those commits. Identify documentation that describes them: README sections, files under `docs/` (or wherever this repository keeps its docs), AGENTS.md, CHANGELOG, and API references.
             3. Update only what the commits made inaccurate or incomplete: renamed flags, changed defaults, new commands, removed features. Do not rewrite style or reorganize.
             4. If nothing needs updating, stop. If a docs pull request from factory-droid[bot] is already open, push to its branch instead. Otherwise create a branch `droid/docs-<short-sha>`, commit, and open one pull request `docs: <what changed>` whose body lists the commits it reflects.
 
@@ -98,6 +104,8 @@ jobs:
           # credential helper. Drop it so pushes authenticate as the Factory app.
           git config --local --unset-all "http.$GITHUB_SERVER_URL/.extraheader" || true
           git config --local --replace-all credential.helper ''
+          # Git's helper must expand GH_TOKEN at invocation time, never store its value in config.
+          # shellcheck disable=SC2016
           git config --local --add credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
           git config user.name >/dev/null || git config --local user.name 'factory-droid[bot]'
           git config user.email >/dev/null || git config --local user.email '138933559+factory-droid[bot]@users.noreply.github.com'
