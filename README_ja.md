@@ -61,7 +61,7 @@ mise run ci          # check・unit・dev-mode E2E・build後にclean
 
 `npm ci` の `prepare` でVite+の設定を行います。Git hooksにもmiseのPATHが必要です。pre-commitは `check`、pre-pushは `test` とdev-mode E2Eのみの `e2e` を実行します（E2E全体の `test-e2e` から一時的に縮小）。
 
-GitHub CIはチェック・カバレッジ・macOSビルドを実行し、E2Eジョブは無効です。タグ起点のリリース処理も無効ですが、手動dispatchは例外です。セットアップ、セキュリティ確認、レビュー・リリース方針は[開発ワークフロー](docs/development/workflow.md)を参照してください。
+GitHub CIは全PRでUbuntu上のチェック・カバレッジ・ビルドを実行します。`macos` ラベル付きPR、`main` へのpush、手動実行ではmacOSでもビルドします。E2Eジョブは無効です。タグ起点のリリース処理も無効ですが、手動dispatchは例外です。セットアップ、セキュリティ確認、レビュー・リリース方針は[開発ワークフロー](docs/development/workflow.md)を参照してください。
 
 ## ロードマップ
 

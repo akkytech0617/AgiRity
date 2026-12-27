@@ -233,8 +233,8 @@ GitHub Actionsの設定は `.github/workflows/` を参照する。以下は2026-
 
 | ワークフロー | 設定・運用 |
 | ------------ | ---------- |
-| CI | main / develop / `feat/**` / `fix/**`へのpush、main / develop向けPR。check、coverage付きtest、macOSの `build-ci` を実行 |
-| CIの任意ジョブ | `enable_multi_os_build=false`、`enable_e2e=false`。Linux / WindowsビルドとE2Eは無効 |
+| CI | main / develop / `feat/**` / `fix/**`へのpush、全PR、手動実行。Ubuntuでcheck、coverage付きtest、`build-ci` を実行 |
+| CIの任意ジョブ | `macos` ラベル付きPR、mainへのpush、手動実行はmacOSでもビルド。E2Eは無効 |
 | Release | タグpushの自動処理は `ENABLE_RELEASE=false` で停止。手動 `workflow_dispatch` は例外として通り、`dry_run` の既定値はtrue |
 | Droid Tag | 必要なときだけ `@droid` で依頼する |
 | Droid Auto Review / QA | YAMLは残るが、GitHub上では無効 |
@@ -309,7 +309,7 @@ tests/
 
 ## 対応OS・アーキテクチャ
 
-以下はPhase別の対応計画。CIで常時検証しているビルド対象はmacOSのみ。
+以下はPhase別の対応計画。CIではUbuntuを常時、macOSを条件付きでビルドする。
 
 | OS              | Phase 1 | Phase 2 | Phase 3 |
 | --------------- | ------- | ------- | ------- |

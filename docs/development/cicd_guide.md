@@ -104,35 +104,42 @@ hook の回避を通常手順にはしません。特に CI の E2E は無効で
 
 `.github/workflows/ci.yml` の対象:
 
-| イベント | 対象 |
-| -------- | ---- |
-| push | `main`、`develop`、`feat/**`、`fix/**` |
-| pull_request | `main`、`develop` |
+| イベント | 対象 | ビルド OS |
+| -------- | ---- | --------- |
+| pull_request | 全 PR の opened / synchronize / reopened / labeled | Ubuntu。イベント時点で `macos` ラベルがあれば macOS も追加 |
+| push | `main` | Ubuntu、macOS |
+| push | `develop`、`feat/**`、`fix/**` | Ubuntu |
+| workflow_dispatch | 手動で選んだ ref | Ubuntu、macOS |
 
 `feature/**` と `feat/**` は異なります。`docs/**` なども push だけでは CI の対象外です。
-PR の Checks で実行の有無と結果を確認します。同じ ref の新しい実行は古い実行をキャンセルします。
+同じイベント種別・ref の新しい実行が古い実行をキャンセルします。`main` の push と手動実行は並行できます。
 
 | ジョブ | 実行内容 | 条件 |
 | ------ | -------- | ---- |
-| setup | フラグを出力 | 常時 |
-| check | `npm ci` → `mise run check` | 常時 |
-| test | `npm ci` → `mise run coverage` | check 成功後 |
-| build | macOS で `mise run build-ci` | check / test 成功後 |
-| build-multi-os | Ubuntu / Windows で build-ci | 現在無効 |
-| e2e | macOS で `mise run e2e` | 現在無効 |
+| check | Ubuntu で `mise run check`、macOS の要否を出力 | 常時 |
+| test | Ubuntu で `mise run coverage` | check 成功後 |
+| build | 上表の各 OS で `mise run build-ci` | check / test 成功後 |
+| e2e | macOS で `build-macos` を取得し `mise run e2e` | 現在無効（`enable_e2e: "false"`） |
 
-現在のフラグは次のとおりです。
+各ジョブで `npm ci` を実行します。ビルドは `VITE_USE_MOCK_DATA=false` で `npm run type-check` と `vp build` を実行します。
+両 OS が対象のときは並列で実行し、片方が失敗しても他方は継続します。
+アップロード前に main（`dist-electron/main/index.js`）、preload（`dist-electron/preload/preload.js`）、
+renderer（`dist/index.html` と `dist/assets/*.js`）が存在し、空でないことを確認します。
+CI のビルドに electron-builder によるパッケージングは含みません。
 
-```yaml
-outputs:
-  enable_multi_os_build: "false"
-  enable_e2e: "false"
-```
+### macOS の確認手順
 
-E2E は有効化しても PR または main に限定され、dev-mode のみを実行します。
-SonarCloud ジョブとそのフラグは撤去済みです。
-ローカルの `mise run ci` と違い、通常の CI は E2E・electron-builder を実行せず、
-Unit テストではカバレッジを生成します。
+1. Mac 固有の変更がある PR では、右側の **Labels** から `macos` を付けます。変更パスや依存差分による自動判定はありません。
+2. PR の **Checks** で最新の実行に `Build (ubuntu)` と `Build (macos)` が表示され、両方成功することを確認します。
+   必須チェックの設定がないため、macOS の完了前や失敗時にもマージできます。ラベルを付け忘れると、最初の macOS 検証は通常 `main` へのマージ後です。
+3. 手動実行は **Actions → CI → Run workflow** で対象ブランチを選び、**Run workflow** を押します。
+   手動起動にはデフォルトブランチに `workflow_dispatch` の定義が必要です。
+
+他のラベルを追加しても CI は再実行されます。`macos` を外す操作では再実行もキャンセルもされず、次回の PR 更新から反映されます。
+Actions の `GITHUB_TOKEN` でラベルを付けても `labeled` による実行は始まりません。必要に応じて手動実行してください。
+
+移行時は通常 PR、ラベルの後付け、ラベル付き PR の更新、`main` への push、手動実行を上表と照合し、両 OS の成果物で上記の出力を確認します。
+通常 PR の 20 実行または 2 週間を目安に、CI 所要時間の中央値・p90、再実行率、macOS の利用分数、`main` で初めて検出した不具合を記録します。
 
 ### キャッシュと成果物
 
@@ -158,8 +165,7 @@ Actions はフル SHA pinning と対応バージョンのコメントを維持�
 | Artifact | 内容 | 保持期間 |
 | -------- | ---- | -------- |
 | coverage-report | `coverage/` | 7 日 |
-| build-macos | `dist/`、`dist-electron/` | 7 日 |
-| build-ubuntu-latest / build-windows-latest | 任意ジョブのビルド | 7 日 |
+| build-ubuntu / build-macos | 各 OS の `dist/`、`dist-electron/` | 7 日 |
 | e2e-results | 任意 E2E の `tests/results/e2e/`、`test-results/` | 7 日 |
 
 任意ジョブの Artifact は、ジョブが無効なら生成されません。

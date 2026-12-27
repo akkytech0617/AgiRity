@@ -146,7 +146,7 @@ gh pr view <PR番号> --json statusCheckRollup
 
 ### 2.4 実行されない経路の確認
 
-- CIの常設検証は静的チェック、カバレッジ付きUnit、macOSの `build-ci`（パッケージングなし）。E2EとLinux/Windowsビルドはfeature flagで無効です。
+- CIはUbuntuで静的チェック、カバレッジ付きUnit、`build-ci` を実行します。`macos` ラベル付きPR、mainへのpush、手動実行はmacOSでもビルドします。E2Eは無効です。
 - Releaseはタグpushによる自動処理が無効ですが、`workflow_dispatch` は例外として検証・ビルドが可能です。`dry_run` の既定値はtrueで、falseの場合のみ手動実行からのRelease作成に進みます。検証のために不用意にdispatchしないでください。
 - Droid Tagは必要時の `@droid` メンションで利用します。Droid Auto ReviewとQAはGitHub上で無効です（YAMLは残存）。
 - Secret scanning / Push protection、CodeQL default setup、Dependabot alerts / security updatesは2026-12-12時点の運用記録で有効ですが、実行状況・検出結果は未確定です。CodeQLのYAMLがないことだけで未導入と判断しないでください。

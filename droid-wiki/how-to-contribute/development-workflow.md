@@ -56,7 +56,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で以下のステップが実行�
 | カバレッジ           | v8 カバレッジレポート      |
 | ビルド               | `npm run type-check && vp build` |
 
-macOS ビルドは `mise run build-ci`（事前に clean、パッケージングなし）です。E2E と Linux/Windows ビルドは現在無効です。
+Ubuntu で `mise run build-ci` を実行し、`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加します。E2E は現在無効です。
 
 SonarCloud は撤去済みです。Droid Tag の `@droid` は必要時のみ使用します。Droid Auto Review と QA は YAML が残っていますが GitHub 上では無効です。設定と運用状態の違いは [ツール](tooling.md) を参照してください。
 

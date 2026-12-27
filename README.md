@@ -61,7 +61,7 @@ mise run ci          # Checks, unit tests, dev-mode E2E, build, then clean
 
 `npm ci` runs the Vite+ setup through `prepare`. Git hooks require mise on PATH: pre-commit runs `check`; pre-push runs `test` and the `e2e` dev-mode subset (temporarily narrowed from the full `test-e2e` suite).
 
-GitHub CI currently runs checks, coverage, and a macOS build; its E2E job is disabled. Tag-triggered release processing is disabled too, with manual dispatch as an exception. See the [Development workflow](docs/development/workflow.md) for setup, security checks, and review/release policy.
+GitHub CI runs checks, coverage, and a build on Ubuntu for every PR. PRs labeled `macos`, pushes to `main`, and manual runs also build on macOS. The CI E2E job is disabled. Tag-triggered release processing is disabled too, with manual dispatch as an exception. See the [Development workflow](docs/development/workflow.md) for setup, security checks, and review/release policy.
 
 ## Roadmap
 

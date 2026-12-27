@@ -82,9 +82,11 @@ git diff
 | pre-commit | `mise run check` | ステージ済みファイルだけに限定したチェックではない |
 | pre-push | `mise run test` → `mise run e2e` | dev-mode E2E のみ（一時的に `test-e2e` から縮小）。Electron の GUI が必要 |
 | ローカル `mise run ci` | check → test → dev-mode E2E → build → clean | E2E 全体は含まない。ビルドはパッケージングを含む |
-| GitHub CI | check → coverage → macOS の build-ci | E2E と Linux/Windows ビルドはフラグで無効 |
+| GitHub CI | Ubuntu で check → coverage → build-ci | 条件付きで macOS の build-ci を追加。E2E は無効 |
 
-CI の push 対象は `main`、`develop`、`feat/**`、`fix/**`、PR 対象は `main` / `develop` です。
+CI の push 対象は `main`、`develop`、`feat/**`、`fix/**` です。全 PR の作成・更新・再オープン・ラベル追加でも実行します。
+Mac 固有の変更には `macos` ラベルを付けます。`main` への push と手動実行でも macOS ビルドを追加します。
+操作手順は [CI/CD ガイド](cicd_guide.md#macos-の確認手順) を参照してください。
 `feature/**` や `docs/**` の push だけでは CI の対象になりません。PR の実行結果を確認してください。
 
 `mise run e2e` は `tests/e2e/dev-mode-test.spec.ts` だけを実行します。

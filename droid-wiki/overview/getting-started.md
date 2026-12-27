@@ -67,12 +67,13 @@ Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise r
 
 ## CI
 
-GitHub Actions の CI は `main`、`develop`、`feat/**`、`fix/**` へのプッシュおよび `main`/`develop` へのPRで実行されます。現在の構成：
+GitHub Actions の CI は `main`、`develop`、`feat/**`、`fix/**` へのプッシュ、全 PR、手動実行に対応しています。
 
 1. **チェック** — 型チェック、フォーマット、リント
 2. **ユニットテスト** — カバレッジアップロード付き
-3. **ビルド** — macOSの `mise run build-ci`（パッケージングなし）
-4. Linux/WindowsビルドとE2Eジョブはフィーチャーフラグで無効
+3. **ビルド** — Ubuntu で `mise run build-ci`。`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加
+
+E2E ジョブは現在無効です。
 
 ローカルの `mise run ci` は check → test → e2e（dev-mode のみ）→ build を実行し、終了後にビルド成果物を削除します。GitHub Actions と同一の範囲ではなく、Electron E2E 全体も含みません。
 

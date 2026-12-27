@@ -405,10 +405,10 @@ it('should reject disallowed protocols', async () => {
 | pre-commit | なし | なし | なし（`mise run check` のみ） |
 | pre-push | 全体 | dev-modeのみ（`e2e`） | E2E用prebuild |
 | ローカル `mise run ci` | 全体 | dev-modeのみ | パッケージングあり、前後にclean |
-| GitHub CI | coverage付き | 無効 | macOSの `build-ci`（パッケージングなし） |
+| GitHub CI | coverage付き | 無効 | Ubuntuと条件付きmacOSの `build-ci`（パッケージングなし） |
 | Release手動dispatch | 全体 | なし | パッケージングあり |
 
-CIのpush対象は `main` / `develop` / `feat/**` / `fix/**`、PR対象は `main` / `develop` です。ローカル `mise run ci` とGitHub CIは同一ではありません。Linux / Windowsビルドもfeature flagで無効です。
+全PRでUbuntuを使用し、`macos` ラベル付きPR、`main` へのpush、手動実行ではmacOSでもビルドします。イベント別の対象は [CI/CDガイド](../development/cicd_guide.md#4-github-ci) を参照してください。
 
 Releaseはタグpushによる自動処理が無効ですが、手動 `workflow_dispatch` は例外です。既定の `dry_run: true` ではReleaseを作成せず、falseの場合は作成処理に進みます。
 

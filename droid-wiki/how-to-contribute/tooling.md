@@ -66,7 +66,7 @@
 
 | ワークフロー | ファイル                             | 内容                                               |
 | ------------ | ------------------------------------ | -------------------------------------------------- |
-| CI           | [ci.yml](../../.github/workflows/ci.yml) | check、coverage、macOS build-ci。E2E・マルチOSは無効 |
+| CI           | [ci.yml](../../.github/workflows/ci.yml) | Ubuntu で check、coverage、build-ci。macOS ビルドは条件付き。E2E は無効 |
 | Release      | [release.yml](../../.github/workflows/release.yml) | タグ自動処理は無効。手動 dispatch は例外 |
 | Droid Auto Review | [droid-review.yml](../../.github/workflows/droid-review.yml) | YAML は残存、GitHub 上で無効 |
 | Droid Tag    | [droid.yml](../../.github/workflows/droid.yml) | 必要時のみ `@droid` で依頼。Wiki 生成ではない |

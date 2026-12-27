@@ -19,7 +19,7 @@ main への直接 push ではなく、目的ごとのブランチから PR を�
 | chore/ | 保守 | chore/update-dependencies |
 
 CI の push 対象は `main`、`develop`、`feat/**`、`fix/**` です。
-`feature/**` や `docs/**` は push だけでは CI の対象外ですが、`main` / `develop` 向けの PR は対象です。
+`feature/**` や `docs/**` は push だけでは CI の対象外ですが、全 PR が対象です。Mac 固有の変更には `macos` ラベルを付けてください。
 ブランチ名だけからチェック済みと判断せず、PR の Checks を確認してください。
 
 コミット前は `mise run ci` と差分確認を行い、意図したファイルだけをステージします。
