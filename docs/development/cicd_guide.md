@@ -114,14 +114,17 @@ GitHub CI の E2E はスモークテストに限られるため、pre-push で�
 `feature/**` と `feat/**` は異なります。`docs/**` なども push だけでは CI の対象外です。
 同じイベント種別・ref の新しい実行が古い実行をキャンセルします。`main` の push と手動実行は並行できます。
 
-| ジョブ | 実行内容 | 条件 |
-| ------ | -------- | ---- |
-| check | Ubuntu で `mise run check`、macOS の要否を出力 | 常時 |
-| test | Ubuntu で `mise run coverage` | check 成功後 |
-| build | 上表の各 OS で `mise run build-ci` → 成果物の検査・保存 → Electron スモークテスト | check / test 成功後 |
+| ジョブ | `npm ci` 後の実行順 | 条件 |
+| ------ | --------------------- | ---- |
+| Build (ubuntu) | `mise run check` → `mise run coverage` → coverage 保存 → `mise run build-ci` → 成果物の検査・保存 → Electron スモークテスト | 常時 |
+| Build (macos) | `mise run build-ci` → 成果物の検査・保存 → Electron スモークテスト | 上表の macOS 対象時 |
 
-各ジョブで `npm ci` を実行します。ビルドは `VITE_USE_MOCK_DATA=false` で `npm run type-check` と `vp build` を実行します。
-両 OS が対象のときは並列で実行し、片方が失敗しても他方は継続します。
+各 OS で `npm ci` は 1 回です。Actions のジョブを開くと失敗したステップ名を確認できます。
+Ubuntu の静的検査が失敗すると同じジョブの Unit 以降、Unit が失敗するとビルド以降をスキップします。
+両 OS が対象のときは並列で実行します（`fail-fast: false`）。Ubuntu の検査が失敗しても macOS の実行分数は発生します。
+各ジョブの上限は 40 分、インストールと静的検査は各 10 分、Unit とビルドは各 15 分、スモークテストは 5 分です。
+
+`VITE_USE_MOCK_DATA=false` はビルドとスモークテストのステップに指定します。ビルドでは `npm run type-check` と `vp build` を実行します。
 アップロード前に main（`dist-electron/main/index.js`）、preload（`dist-electron/preload/preload.js`）、
 renderer（`dist/index.html` と `dist/assets/*.js`）が存在し、空でないことを確認します。
 CI のビルドに electron-builder によるパッケージングは含みません。
@@ -158,6 +161,34 @@ Actions の `GITHUB_TOKEN` でラベルを付けても `labeled` による実行
 
 移行時は通常 PR、ラベルの後付け、ラベル付き PR の更新、`main` への push、手動実行を上表と照合し、両 OS の成果物で上記の出力を確認します。
 通常 PR の 20 実行または 2 週間を目安に、CI 所要時間の中央値・p90、再実行率、macOS の利用分数、`main` で初めて検出した不具合を記録します。
+
+### Ubuntu ジョブの統合判断（AKK-207）
+
+通常の Ubuntu 検査を 1 ジョブに統合しました。依存インストールを 3 回から 1 回に減らし、コマンド合計の中央値が cold で 19.865 秒、warm で 18.224 秒短縮しました。
+
+[計測 run](https://github.com/akkytech0617/AgiRity/actions/runs/52122172464) は [480f1ac](https://github.com/akkytech0617/AgiRity/commit/480f1ac5dcebc1ccc74746d22f32b976e61ca769) を全 24 ジョブで使用しました。
+`ubuntu-latest` で各構成・キャッシュ条件を 3 回計測しました。各欄は **分割 / 統合** の秒数です。p90 は nearest-rank 法で、3 件中の最大値です。
+
+| npm | 試行 1 | 試行 2 | 試行 3 | 中央値 | p90 |
+| --- | ------ | ------ | ------ | ------ | --- |
+| cold | 47.321 / 30.622 | 50.487 / 34.813 | 55.499 / 25.269 | 50.487 / 30.622 | 55.499 / 34.813 |
+| warm | 52.923 / 23.495 | 42.423 / 30.702 | 40.867 / 24.199 | 42.423 / 24.199 | 52.923 / 30.702 |
+
+各ジョブのログの `BENCHMARK` 行には、コマンド起動直前から終了までを単調時計で測り、秒単位で小数第 3 位に丸めた値があります。
+同一条件・試行番号の独立したランナーを対応付け、以下の合計を比較しました。
+
+- 分割は `split-check`（npm ci + check）、`split-unit`（npm ci + coverage）、`split-build`（npm ci + build-ci + Xvfb smoke）の 3 ジョブの和です。
+- 統合は `single`（npm ci + check + coverage + build-ci + Xvfb smoke）の 1 ジョブです。
+
+キュー、checkout、mise 準備、キャッシュ準備、成果物の検査・転送は集計外です。smoke は Electron の初回取得を含みます。
+cold は各ジョブで空の npm キャッシュから開始し、warm は同じロックファイルで別ディレクトリに事前インストールしてダウンロードキャッシュを用意しました。
+本番の分割構成では最初のジョブが保存したキャッシュを後続ランナーで復元できるため、全ジョブ cold はキャッシュミスが続く場合の比較です。
+
+**失敗時の再実行** では、成功したコマンドの計測値を使って再実行 1 回で成功する場合を見積もりました。
+分割時に Unit から最後まで実行する中央値は cold 43.084 秒、warm 36.860 秒、ビルドからの場合は 22.080 秒、23.214 秒です。
+統合後は失敗箇所にかかわらず対象 OS の先頭から再実行します。Ubuntu のビルド失敗後に再実行する場合、中央値の差は cold で 8.542 秒、warm で 0.985 秒の増加です。
+ランナー差を考慮し、統合時に繰り返す静的検査と Unit だけを合計しても中央値は 8.273 秒、8.485 秒で、通常時の短縮分を下回りました。
+少数サンプルでの判断のため、運用時には上記の所要時間と再実行率を確認します。
 
 ### キャッシュと成果物
 
