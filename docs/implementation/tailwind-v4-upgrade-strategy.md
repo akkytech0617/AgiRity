@@ -1,10 +1,10 @@
 # Tailwind CSS v4 アップグレード戦略
 
-## 現行との差分（2026-12-14確認）
+## 現行との差分（2026-12-14確認、AKK-203 の依存削除を反映）
 
 この文書はv3からv4への移行計画の記録。以下の「現状」「予定」、コマンド、ロールバック例は計画当時のものであり、現在の開発手順や未完了タスクを示さない。
 
-- `package.json` は `tailwindcss` / `@tailwindcss/postcss` ^4.3.5、`tailwind-merge` ^3.7.3を指定しており、v4 / v3への更新は反映済み。
+- `package.json` は `tailwindcss` / `@tailwindcss/postcss` ^4.3.5を指定している。`tailwind-merge` と `clsx` は直接依存から削除済みで、旧 `cn()` ユーティリティも削除済み。
 - 現行は `postcss.config.js` の `@tailwindcss/postcss` 経由。本文の `@tailwindcss/vite` 案は採用されていない。
 - `src/renderer/index.css` は `@import "tailwindcss"`、`@import "@heroui/styles"` と `@theme` を使用する。
 - ビルド・テストはVite+へ移行した。設定は `vite.config.ts`、標準手順は[開発ワークフロー](../development/workflow.md)を参照する。

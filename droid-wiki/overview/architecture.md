@@ -107,17 +107,14 @@ sequenceDiagram
 
 - **AppShell** (`src/renderer/components/layout/AppShell.tsx`) — 最上位のflexコンテナ
 - **AppHeader** (`src/renderer/components/layout/AppHeader.tsx`) — ロゴ、ワークスペーススイッチャー、起動ボタン、設定メニューを備えた44px固定ヘッダー
-- **MainPanel** (`src/renderer/components/layout/MainPanel.tsx`) — ワークスペース名、プリセットチップ、アイテムカードグリッド
+- **MainPanel** (`src/renderer/components/layout/MainPanel.tsx`) — ワークスペース名と任意の説明、プリセットチップ、アイテムカードグリッド
 
-ビュールーティングは `src/renderer/App.tsx` で判別可能なユニオン型 `View` を使用しています：
+`src/renderer/App.tsx` は `View` と選択中のワークスペース ID を別々に保持します：
 
 | ビュー種別         | コンポーネント             |
 | ------------------ | -------------------------- |
-| `home`             | `WorkspaceList`            |
-| `workspace`        | `MainPanel`                |
-| `workspace-editor` | `WorkspaceEditor`          |
-| `tools`            | `ToolsRegistry`（Phase 2） |
-| `mcp`              | `MCPServers`（Phase 2）    |
+| `workspace`        | `MainPanel`（0件なら `EmptyWorkspacePanel`、読み込み失敗時は `WorkspaceError`） |
+| `create` / `edit`  | `WorkspaceEditor`          |
 | `settings`         | `Settings`                 |
 
 ## 主要ソースファイル

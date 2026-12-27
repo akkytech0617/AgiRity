@@ -315,14 +315,11 @@ src/
 │   ├── App.tsx                     # ルートコンポーネント
 │   ├── index.css                   # グローバルスタイル
 │   ├── components/                 # UI コンポーネント
-│   │   ├── layout/                 # AppShell、WorkspaceTabs、SideDrawer、MainPanel、EmptyWorkspacePanel
+│   │   ├── layout/                 # AppShell、WorkspaceTabs、SideDrawer、MainPanel、EmptyWorkspacePanel、WorkspaceLoadState
 │   │   ├── workspace/              # PresetChips、LaunchItemCard、LaunchButton
 │   │   ├── WorkspaceEditor.tsx     # ワークスペース作成・編集
-│   │   ├── WorkspaceList.tsx       # 一覧・エラー表示
-│   │   ├── ItemEditor.tsx          # アイテム編集
-│   │   ├── AddItemModal.tsx        # アイテム追加モーダル
-│   │   ├── ToolsRegistry.tsx       # ツールレジストリ (Phase 2)
-│   │   ├── MCPServers.tsx          # MCP サーバー設定 (Phase 2)
+│   │   ├── ItemEditor.tsx          # アイテム行の操作
+│   │   ├── AddItemModal.tsx        # アイテム追加・編集モーダル
 │   │   └── Settings.tsx            # アプリ設定
 │   ├── api/                        # IPC 抽象化レイヤー
 │   │   └── index.ts                # launcherApi / workspaceApi
@@ -350,33 +347,29 @@ The active UI uses `AppShell`, workspace tabs, a side drawer, and `MainPanel`:
 
 ```text
 WorkspaceTabs: [Toggle sidebar] [Workspace tabs] [+]
-SideDrawer: [Edit workspace] [Settings]
+SideDrawer: [Edit Workspace] [Settings]
 MainPanel:
-  Workspace name / item count                 [Launch All / Launch <preset>]
+  Workspace name / optional description / item count  [Launch All / Launch <preset>]
   PresetChips (when presets exist)
   LaunchItemCard grid (automatic columns, minimum 200px)
 ```
 
 `WorkspaceTabs` selects workspaces and starts creation; it has no launch button. `MainPanel` shows All and each preset with item counts only when presets exist. Items outside the selected preset remain visible, dimmed, and clickable. The right-side button launches all items or the selected preset; batch progress appears only on that button. Clicking a tile launches one item, showing `Opening…` and, only on success, `Opened` for about two seconds. Any wait time shown is informational; launching does not wait.
 
-`AppShell` overlays the side drawer on the main content; Toggle sidebar or ⌘B (Ctrl+B on Windows/Linux) opens or closes it, while Escape or clicking the backdrop closes it. The shortcut is disabled while typing. The drawer is the only entry point for editing and also contains settings; workspace search and filtering are not implemented. Tools Registry and MCP components/routes remain for future work but have no menu entries.
-
-The old `WorkspaceDetail` / `PresetCard` / `ToolCard` components remain in the tree; they are not the current detail view mounted by `App.tsx`.
+`AppShell` overlays the side drawer on the main content; Toggle sidebar or ⌘B (Ctrl+B on Windows/Linux) opens or closes it, while Escape or clicking the backdrop closes it. The shortcut is disabled while typing. The drawer is the only entry point for editing and also contains settings; workspace search and filtering are not implemented.
 
 ### 8.2 View Types
 
-Navigation is handled via a discriminated union `View` type:
+`App.tsx` stores the active `View` separately from the selected workspace ID:
 
 | View Type            | Description                                     |
 | -------------------- | ----------------------------------------------- |
-| `home`               | Workspace list, empty state, or load error/retry |
-| `workspace`          | Workspace detail view with presets and items    |
-| `workspace-editor`   | Shared create/edit form; optional workspace ID  |
-| `tools`              | Tools Registry (Phase 2 placeholder)            |
-| `mcp`                | MCP Servers configuration (Phase 2 placeholder) |
+| `workspace`          | Workspace detail, empty state, or load error    |
+| `create`             | `WorkspaceEditor` for a new workspace           |
+| `edit`               | `WorkspaceEditor` for the selected workspace   |
 | `settings`           | Static Startup/Theme display and a future-updates notice; no setting changes or persistence |
 
-On initial load, the first loaded workspace is selected (no fixed ID). An empty list shows a creation prompt. A load failure shows an error with retry. Workspace deletion has backend/data-source support only, not a current UI action.
+On initial load, the first loaded workspace is selected (no fixed ID). An empty list shows a creation prompt. Create, edit, and settings keep the selected tab highlighted; Cancel or Done returns to the workspace view. During loading, `WorkspaceLoadState.tsx` shows a spinner and skeleton tiles. A failed load shows a retry action and expandable error details; the new-workspace tab button is hidden while loading or after a load error. Workspace deletion has backend/data-source support only, not a current UI action.
 
 ### 8.3 Component Responsibilities
 
