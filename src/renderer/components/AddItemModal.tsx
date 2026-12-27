@@ -1,30 +1,45 @@
-import { Folder, Globe, Monitor, Plus, X } from 'lucide-react';
-import { type FormEvent, type KeyboardEvent, useId, useState } from 'react';
+import { X } from 'lucide-react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { WorkspaceItem } from '../../shared/types';
-
+import { ItemIcon } from './workspace/LaunchItemCard';
 interface AddItemModalProps {
+  initial?: WorkspaceItem;
   onAdd: (item: WorkspaceItem) => void;
   onClose: () => void;
-  existingItemNames: string[];
 }
 
 type ItemType = 'app' | 'browser' | 'folder';
 
-const LABEL_CLASS = 'block text-body font-medium text-text-1 mb-1';
-const SMALL_LABEL_CLASS = 'block text-sub font-medium text-text-2 mb-1';
+const LABEL_CLASS = 'block text-sub font-medium text-text-2 mb-1';
+
 const HINT_CLASS = 'text-sub text-text-2 mt-1';
-const FIELD_CLASS =
-  'w-full px-3 py-2 bg-content text-text-1 placeholder:text-text-3 border border-line rounded-ctl focus:ring-2 focus:ring-accent focus:border-accent outline-hidden transition-all';
+const FIELD_CLASS = 'editor-field';
 
-export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<AddItemModalProps>) {
-  const [itemType, setItemType] = useState<ItemType>('app');
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('');
-  const [path, setPath] = useState('');
-  const [urls, setUrls] = useState('');
-  const [waitTime, setWaitTime] = useState<number | undefined>(undefined);
-  const [dependsOn, setDependsOn] = useState('');
+const parseUrls = (input: string): string[] => {
+  return input
+    .split('\n')
+    .map((u) => u.trim())
+    .filter(Boolean);
+};
 
+export function AddItemModal({ initial, onAdd, onClose }: Readonly<AddItemModalProps>) {
+  const defaults: WorkspaceItem = initial ?? { type: 'app', name: '' };
+  const [itemType, setItemType] = useState<ItemType>(defaults.type);
+  const [name, setName] = useState(defaults.name);
+  const [category, setCategory] = useState(defaults.category ?? '');
+  const [path, setPath] = useState(defaults.path ?? '');
+  const [urls, setUrls] = useState(defaults.urls?.join('\n') ?? '');
+  const [waitTime, setWaitTime] = useState<number | undefined>(defaults.waitTime);
+
+  // Switch type immediately, but avoid invoking the system icon lookup for every keystroke.
+  const [preview, setPreview] = useState<WorkspaceItem>(defaults);
+  useEffect(() => {
+    const timeout = setTimeout(
+      () => setPreview({ type: itemType, name, path: path.trim(), urls: parseUrls(urls) }),
+      200
+    );
+    return () => clearTimeout(timeout);
+  }, [itemType, name, path, urls]);
   const baseId = useId();
   const titleId = `${baseId}-title`;
   const nameId = `${baseId}-name`;
@@ -32,14 +47,6 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
   const pathId = `${baseId}-path`;
   const urlsId = `${baseId}-urls`;
   const waitTimeId = `${baseId}-wait-time`;
-  const dependsOnId = `${baseId}-depends-on`;
-
-  const parseUrls = (input: string): string[] => {
-    return input
-      .split('\n')
-      .map((u) => u.trim())
-      .filter(Boolean);
-  };
 
   const isValidSubmission = (): boolean => {
     if (!name.trim()) return false;
@@ -51,14 +58,15 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
   const buildWorkspaceItem = (): WorkspaceItem => {
     const item: WorkspaceItem = {
       type: itemType,
-      name: name.trim(),
+      name: name === defaults.name ? name : name.trim(),
     };
 
+    if (itemType === 'app' && defaults.folder) item.folder = defaults.folder;
     if (category.trim()) item.category = category.trim();
     if (itemType === 'app' || itemType === 'folder') item.path = path.trim();
     if (itemType === 'browser') item.urls = parseUrls(urls);
     if (waitTime != null && waitTime > 0) item.waitTime = waitTime;
-    if (dependsOn) item.dependsOn = dependsOn;
+    if (defaults.dependsOn !== undefined) item.dependsOn = defaults.dependsOn;
 
     return item;
   };
@@ -77,48 +85,46 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
       event.stopPropagation();
       onClose();
     }
+    if (event.key === 'Tab') {
+      const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+        'summary, button:enabled, input:enabled, textarea:enabled'
+      );
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (event.shiftKey && event.target === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && event.target === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   };
 
-  const typeOptions: {
-    type: ItemType;
-    label: string;
-    icon: React.ReactNode;
-    description: string;
-  }[] = [
-    {
-      type: 'app',
-      label: 'Application',
-      icon: <Monitor className="w-5 h-5" />,
-      description: 'Launch a desktop app',
-    },
-    {
-      type: 'browser',
-      label: 'Browser URLs',
-      icon: <Globe className="w-5 h-5" />,
-      description: 'Open URLs in browser',
-    },
-    {
-      type: 'folder',
-      label: 'Folder',
-      icon: <Folder className="w-5 h-5" />,
-      description: 'Open a folder',
-    },
+  const typeOptions: { type: ItemType; label: string }[] = [
+    { type: 'app', label: 'Application' },
+    { type: 'browser', label: 'Browser URLs' },
+    { type: 'folder', label: 'Folder' },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-chrome/80 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onKeyDown={handleKeyDown}
-        className="flex w-full max-w-lg max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-elevated text-text-1 shadow-2xl"
+        className="flex w-full max-w-[480px] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-tile border border-line bg-content text-body text-text-1 [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-accent"
       >
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between border-b border-line bg-content px-5 py-3">
-            <h3 id={titleId} className="text-lg font-sans font-bold text-text-1">
-              Add Item
+          <div className="flex shrink-0 items-center justify-between px-5 py-3.5 border-b border-line">
+            <h3
+              id={titleId}
+              className="flex items-center gap-2.5 text-base font-semibold text-text-1"
+            >
+              <ItemIcon item={preview} compact />
+              {initial ? 'Edit Tool' : 'Add Tool'}
             </h3>
             <button
               type="button"
@@ -133,40 +139,26 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
           {/* Body */}
           <div
             data-testid="add-item-modal-body"
-            className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-3"
           >
             {/* Item Type Selection */}
             <fieldset>
-              <legend className="block text-body font-medium text-text-1 mb-2">Item Type</legend>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {typeOptions.map((opt) => {
-                  const isSelected = itemType === opt.type;
-                  return (
-                    <button
-                      key={opt.type}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => {
-                        setItemType(opt.type);
-                      }}
-                      className={`p-3 rounded-ctl border-2 transition-all text-left ${
-                        isSelected
-                          ? 'border-accent bg-selected'
-                          : 'border-line bg-content hover:border-line-strong'
-                      }`}
-                    >
-                      <div className={`mb-1.5 ${isSelected ? 'text-accent' : 'text-text-2'}`}>
-                        {opt.icon}
-                      </div>
-                      <div
-                        className={`text-body font-medium ${isSelected ? 'text-text-1' : 'text-text-1'}`}
-                      >
-                        {opt.label}
-                      </div>
-                      <div className="text-sub text-text-2 mt-0.5">{opt.description}</div>
-                    </button>
-                  );
-                })}
+              <legend className={LABEL_CLASS}>Type</legend>
+              <div className="segments">
+                {typeOptions.map(({ type, label }) => (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={itemType === type}
+                    onClick={() => {
+                      setItemType(type);
+                      setPreview({ type, name });
+                    }}
+                    className="segment flex-1 whitespace-nowrap"
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </fieldset>
 
@@ -188,24 +180,6 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
               />
             </div>
 
-            {/* Category (optional) */}
-            <div>
-              <label htmlFor={categoryId} className={LABEL_CLASS}>
-                Category
-              </label>
-              <input
-                id={categoryId}
-                type="text"
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                }}
-                placeholder="e.g., development, reference, communication"
-                className={FIELD_CLASS}
-              />
-              <p className={HINT_CLASS}>Optional label for grouping and filtering</p>
-            </div>
-
             {/* Path (for app/folder) */}
             {(itemType === 'app' || itemType === 'folder') && (
               <div>
@@ -222,11 +196,6 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
                   placeholder={itemType === 'app' ? '/Applications/App.app' : '~/workspace/project'}
                   className={`${FIELD_CLASS} font-mono text-body`}
                 />
-                <p className={HINT_CLASS}>
-                  {itemType === 'app'
-                    ? 'Full path to the application'
-                    : 'Path to the folder to open'}
-                </p>
               </div>
             )}
 
@@ -250,69 +219,52 @@ export function AddItemModal({ onAdd, onClose, existingItemNames }: Readonly<Add
               </div>
             )}
 
-            {/* Advanced Settings */}
-            <div className="pt-4 border-t border-line">
-              <h4 className="text-body font-medium text-text-1 mb-3">Launch Settings</h4>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {/* Wait Time */}
-                <div>
-                  <label htmlFor={waitTimeId} className={SMALL_LABEL_CLASS}>
-                    Wait Time (seconds)
-                  </label>
-                  <input
-                    id={waitTimeId}
-                    type="number"
-                    min={0}
-                    value={waitTime ?? ''}
-                    onChange={(e) => {
-                      setWaitTime(e.target.value ? Number(e.target.value) : undefined);
-                    }}
-                    placeholder="0"
-                    className={`${FIELD_CLASS} text-body`}
-                  />
-                </div>
-
-                {/* Depends On */}
-                <div>
-                  <label htmlFor={dependsOnId} className={SMALL_LABEL_CLASS}>
-                    Depends On
-                  </label>
-                  <select
-                    id={dependsOnId}
-                    value={dependsOn}
-                    onChange={(e) => {
-                      setDependsOn(e.target.value);
-                    }}
-                    className={`${FIELD_CLASS} text-body`}
-                  >
-                    <option value="">None</option>
-                    {existingItemNames.map((itemName) => (
-                      <option key={itemName} value={itemName}>
-                        {itemName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+            <div>
+              <label htmlFor={waitTimeId} className={LABEL_CLASS}>
+                Wait After Launch (s)
+              </label>
+              <input
+                id={waitTimeId}
+                type="number"
+                min={0}
+                step="any"
+                value={waitTime ?? ''}
+                onChange={(e) => {
+                  setWaitTime(e.target.value ? Number(e.target.value) : undefined);
+                }}
+                placeholder="0"
+                className={`${FIELD_CLASS} text-body`}
+              />
             </div>
+
+            <details open={!!defaults.category} className="text-sub text-text-2">
+              <summary className="cursor-pointer">Category (optional)</summary>{' '}
+              {/* Category (optional) */}
+              <div>
+                <label htmlFor={categoryId} className={LABEL_CLASS}>
+                  Category
+                </label>
+                <input
+                  id={categoryId}
+                  type="text"
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                  }}
+                  placeholder="e.g., development, reference, communication"
+                  className={FIELD_CLASS}
+                />
+              </div>
+            </details>
           </div>
 
           {/* Footer */}
           <div className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-content px-5 py-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-text-1 font-medium hover:bg-hover rounded-ctl transition-colors"
-            >
+            <button type="button" onClick={onClose} className="secondary-action">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={!isValidSubmission()}
-              className="px-4 py-2 bg-accent text-chrome font-medium hover:bg-accent-hover rounded-ctl transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Plus className="w-4 h-4" />
-              Add Item
+            <button type="submit" disabled={!isValidSubmission()} className="primary-action">
+              {initial ? 'Save Tool' : 'Add Tool'}
             </button>
           </div>
         </form>

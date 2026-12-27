@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { WorkspaceEditor } from '@/renderer/components/WorkspaceEditor';
@@ -11,7 +11,6 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
     description: 'Existing description',
     items: [],
     presets: [],
-    tags: ['dev'],
     createdAt: '2000-01-01T00:00:00.000Z',
     updatedAt: '2000-01-01T00:00:00.000Z',
     ...overrides,
@@ -19,6 +18,79 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('keeps legacy dependencies hidden and intact when changing wait time', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [
+        { type: 'folder', name: 'Docs', path: '/tmp/docs', dependsOn: 'Terminal', waitTime: 5 },
+      ],
+    });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
+    expect(screen.queryByText(/after Terminal/i)).not.toBeInTheDocument();
+    expect(screen.getByText('5s wait')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.queryByLabelText(/depends on/i)).not.toBeInTheDocument();
+    const wait = screen.getByRole('spinbutton', { name: 'Wait After Launch (s)' });
+    await user.clear(wait);
+    await user.type(wait, '2{Enter}');
+    expect(screen.getByText('2s wait')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave.mock.calls[0][0].items[0]).toMatchObject({ dependsOn: 'Terminal', waitTime: 2 });
+  });
+
+  it('focuses Add Tool after saving via Add First Tool', async () => {
+    const user = userEvent.setup();
+    render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Add First Tool' }));
+    await user.type(within(screen.getByRole('dialog')).getByLabelText('Name'), 'A');
+    await user.type(screen.getByLabelText('Application Path'), '/Applications/A.app{Enter}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add Tool' })).toHaveFocus());
+  });
+  it('restores both tools in order after two quick deletions', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [
+        { type: 'folder', name: 'A', path: '/tmp/a' },
+        { type: 'folder', name: 'B', path: '/tmp/b' },
+      ],
+    });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
+    await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave.mock.calls[0][0].items).toEqual(workspace.items);
+  });
+  it('retains the exact preset member name when changing a category', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [{ type: 'folder', name: 'Docs ', path: '/tmp/docs', category: 'a' }],
+      presets: [{ name: 'Work', itemNames: ['Docs '] }],
+    });
+    render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.type(screen.getByLabelText('Category'), 'b{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave.mock.calls[0][0].items[0]).toMatchObject({ name: 'Docs ', category: 'ab' });
+  });
+  it('keeps existing line breaks when extending a description', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <WorkspaceEditor
+        workspace={makeWorkspace({ description: 'One\nTwo' })}
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />
+    );
+    await user.type(screen.getByLabelText('Description'), ' more');
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ description: 'One\nTwo more' }));
+  });
   it('renders correctly in create mode', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
@@ -27,7 +99,7 @@ describe('WorkspaceEditor', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'Create New Workspace',
+        name: 'New Workspace',
       })
     ).toBeInTheDocument();
 
@@ -44,7 +116,6 @@ describe('WorkspaceEditor', () => {
     const workspace = makeWorkspace({
       name: 'My Workspace',
       description: 'My description',
-      tags: ['dev', 'frontend'],
       items: [{ type: 'app', name: 'VS Code', path: '/Applications/VSCode.app' }],
     });
 
@@ -54,7 +125,7 @@ describe('WorkspaceEditor', () => {
     expect(screen.getByRole('button', { name: 'Save Changes' })).toBeInTheDocument();
     expect(screen.getByLabelText(/workspace name/i)).toHaveValue('My Workspace');
     expect(screen.getByLabelText(/description/i)).toHaveValue('My description');
-    expect(screen.getByLabelText(/tags/i)).toHaveValue('dev, frontend');
+    expect(screen.queryByLabelText(/tags/i)).not.toBeInTheDocument();
 
     expect(screen.getByText('VS Code')).toBeInTheDocument();
   });
@@ -77,14 +148,13 @@ describe('WorkspaceEditor', () => {
     expect(saveButton).toBeEnabled();
   });
 
-  it('allows editing name/description/tags and calls onSave with trimmed fields, filtered tags, and updated updatedAt', async () => {
+  it('allows editing name/description and calls onSave with trimmed fields, and updated updatedAt', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     const onCancel = vi.fn();
     const workspace = makeWorkspace({
       name: '  Needs Trim  ',
       description: '  Needs Trim Too  ',
-      tags: ['dev', '', 'ops'],
       updatedAt: '2000-01-01T00:00:00.000Z',
     });
 
@@ -96,12 +166,6 @@ describe('WorkspaceEditor', () => {
     await user.clear(screen.getByLabelText(/description/i));
     await user.type(screen.getByLabelText(/description/i), '  New Description  ');
 
-    // Tags input normalizes on each change; paste once to avoid intermediate normalization.
-    const tagsInput = screen.getByLabelText(/tags/i);
-    await user.clear(tagsInput);
-    await user.click(tagsInput);
-    await user.paste('dev, frontend, , ops');
-
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -109,19 +173,17 @@ describe('WorkspaceEditor', () => {
 
     expect(savedWorkspace.name).toBe('New Name');
     expect(savedWorkspace.description).toBe('New Description');
-    expect(savedWorkspace.tags).toEqual(['dev', 'frontend', 'ops']);
 
     expect(Date.parse(savedWorkspace.updatedAt)).toBeGreaterThan(Date.parse(workspace.updatedAt));
   });
 
-  it('omits description and tags when they are empty/whitespace on save', async () => {
+  it('omits description when it is empty/whitespace on save', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     const onCancel = vi.fn();
     const workspace = makeWorkspace({
       name: '  Name  ',
       description: '   ',
-      tags: [],
       updatedAt: '2000-01-01T00:00:00.000Z',
     });
 
@@ -132,20 +194,19 @@ describe('WorkspaceEditor', () => {
     const savedWorkspace = onSave.mock.calls[0][0] as Workspace;
     expect(savedWorkspace.name).toBe('Name');
     expect(savedWorkspace.description).toBeUndefined();
-    expect(savedWorkspace.tags).toBeUndefined();
   });
 
   it('opens and closes AddItemModal without adding an item', async () => {
     const user = userEvent.setup();
     render(<WorkspaceEditor onSave={vi.fn()} onCancel={vi.fn()} />);
 
-    await user.click(screen.getByRole('button', { name: 'Add Item' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    await user.click(screen.getByRole('button', { name: 'Add Tool' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Tool' });
     expect(within(dialog).getByLabelText('Name')).toHaveFocus();
     expect(screen.getByTestId('workspace-editor-content')).toHaveAttribute('inert');
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument();
-    expect(screen.getByText('No items yet')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Add Tool' })).not.toBeInTheDocument();
+    expect(screen.getByText('No tools in this workspace yet.')).toBeInTheDocument();
     expect(screen.getByTestId('workspace-editor-content')).not.toHaveAttribute('inert');
   });
 
@@ -155,17 +216,17 @@ describe('WorkspaceEditor', () => {
     const onCancel = vi.fn();
     render(<WorkspaceEditor workspace={makeWorkspace()} onSave={onSave} onCancel={onCancel} />);
 
-    await user.click(screen.getByRole('button', { name: 'Add Item' }));
-    const dialog = screen.getByRole('dialog', { name: 'Add Item' });
+    await user.click(screen.getByRole('button', { name: 'Add Tool' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Tool' });
     await user.type(within(dialog).getByLabelText('Name'), 'New App');
     await user.type(
       within(dialog).getByLabelText('Application Path'),
       '/Applications/New.app{Enter}'
     );
 
-    expect(screen.queryByRole('dialog', { name: 'Add Item' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Add Tool' })).not.toBeInTheDocument();
     expect(screen.getByText('New App')).toBeInTheDocument();
-    expect(screen.queryByText('No items yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No tools in this workspace yet.')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Edit Workspace' })).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
@@ -186,24 +247,24 @@ describe('WorkspaceEditor', () => {
     render(<WorkspaceEditor workspace={workspace} onSave={onSave} onCancel={vi.fn()} />);
 
     await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByText('Category (optional)'));
     await user.type(screen.getByLabelText('Category'), 'docs{Enter}');
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Category')).toHaveValue('docs');
-    await user.click(screen.getByRole('button', { name: 'Done' }));
-    expect(onSave).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.click(screen.getByLabelText('Name'));
-    await user.keyboard('{Control>}a{/Control}');
-    await user.paste('Updated Item');
+    await user.clear(within(screen.getByRole('dialog')).getByLabelText('Name'));
+    await user.type(within(screen.getByRole('dialog')).getByLabelText('Name'), 'Updated Item');
+    await user.click(screen.getByRole('button', { name: 'Save Tool' }));
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect((onSave.mock.calls[0][0] as Workspace).items).toEqual([
       { type: 'app', name: 'Updated Item', path: '/Applications/A.app', category: 'docs' },
     ]);
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.getByText('No items yet')).toBeInTheDocument();
+    expect(screen.getByText('No tools in this workspace yet.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save Changes' }));
     expect((onSave.mock.calls[1][0] as Workspace).items).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText('Updated Item')).toBeInTheDocument();
   });
 
   it('moves items up and down and disables moves at the boundaries', async () => {

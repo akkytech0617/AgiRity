@@ -30,7 +30,7 @@ function getFallbackIcon(type: WorkspaceItem['type']) {
   }
 }
 
-function ItemIcon({ item }: { item: WorkspaceItem }) {
+export function ItemIcon({ item, compact = false }: { item: WorkspaceItem; compact?: boolean }) {
   const [iconSrc, setIconSrc] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -66,6 +66,25 @@ function ItemIcon({ item }: { item: WorkspaceItem }) {
     };
   }, [item]);
 
+  if (compact) {
+    const gradient = {
+      app: 'from-accent to-blue-700',
+      browser: 'from-tab-purple to-indigo-600',
+      folder: 'from-tab-cyan to-accent',
+    };
+    return (
+      <span
+        aria-hidden="true"
+        className={`grid size-8 shrink-0 place-items-center rounded-ctl bg-linear-to-br [&_svg]:size-4 [&_svg]:text-on-accent ${iconSrc ? '' : gradient[item.type]}`}
+      >
+        {iconSrc ? (
+          <img src={iconSrc} alt="" className="size-8 object-contain" />
+        ) : (
+          getFallbackIcon(item.type)
+        )}
+      </span>
+    );
+  }
   if (isLoading) return <div className="opacity-50">{getFallbackIcon(item.type)}</div>;
   if (iconSrc) {
     return <img src={iconSrc} alt={item.name} className="w-12 h-12 object-contain" />;
@@ -73,7 +92,7 @@ function ItemIcon({ item }: { item: WorkspaceItem }) {
   return getFallbackIcon(item.type);
 }
 
-function getItemDetail(item: WorkspaceItem): string {
+export function getItemDetail(item: WorkspaceItem): string {
   if (item.path) return item.path;
   if (item.urls && item.urls.length > 0) return item.urls.join(' · ');
   if (item.folder) return item.folder;

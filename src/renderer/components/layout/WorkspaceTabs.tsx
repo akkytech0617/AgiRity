@@ -7,7 +7,7 @@ interface WorkspaceTabsProps {
   workspaces: Workspace[];
   activeWorkspace: Workspace | null;
   onSelectWorkspace: (id: string) => void;
-  onNewWorkspace: () => void;
+  onNewWorkspace: (() => void) | undefined;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
 }
@@ -101,14 +101,16 @@ export function WorkspaceTabs({
             );
           })}
         </div>
-        <button
-          type="button"
-          aria-label="New workspace"
-          onClick={onNewWorkspace}
-          className="flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-ctl text-text-2 hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
+        {onNewWorkspace && (
+          <button
+            type="button"
+            aria-label="New workspace"
+            onClick={onNewWorkspace}
+            className="flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-ctl text-text-2 hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </header>
   );

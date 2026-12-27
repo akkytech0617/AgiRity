@@ -8,7 +8,7 @@ import type { Workspace } from '@/shared/types';
 const workspace: Workspace = {
   id: 'ws-1',
   name: 'Panel Workspace',
-  description: 'Hidden description',
+  description: 'Project documentation',
   items: [
     { type: 'folder', name: 'Docs', folder: '/docs' },
     { type: 'folder', name: 'Browser', folder: '/browser' },
@@ -39,7 +39,7 @@ describe('MainPanel', () => {
     }
     render(<Panel />);
     expect(screen.getByText('2 tools · click a tool to open it')).toBeInTheDocument();
-    expect(screen.queryByText('Hidden description')).not.toBeInTheDocument();
+    expect(screen.getByText('Project documentation')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit workspace' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Browse' }));

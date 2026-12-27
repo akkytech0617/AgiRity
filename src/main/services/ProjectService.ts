@@ -29,14 +29,14 @@ const WorkspaceSchema = z.object({
   description: z.string().optional(),
   items: z.array(WorkspaceItemSchema),
   presets: z.array(WorkspacePresetSchema).optional(),
-  tags: z.array(z.string()).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
 
 const WorkspacesFileSchema = z.object({
   schemaVersion: z.number(),
-  workspaces: z.array(WorkspaceSchema),
+  // Preserve legacy metadata on disk, but keep it out of IPC and new workspaces.
+  workspaces: z.array(WorkspaceSchema.extend({ tags: z.array(z.string()).optional() })),
 });
 
 type WorkspacesFile = z.infer<typeof WorkspacesFileSchema>;
@@ -48,6 +48,11 @@ export class ProjectService implements IProjectService {
   ) {}
 
   async loadWorkspaces(): Promise<Workspace[]> {
+    const records = await this.readWorkspaces();
+    return records.map(({ tags: _tags, ...workspace }) => workspace);
+  }
+
+  private async readWorkspaces(): Promise<WorkspacesFile['workspaces']> {
     await this.configService.ensureConfigDir();
     const filePath = this.configService.getWorkspacesFilePath();
 
@@ -74,20 +79,22 @@ export class ProjectService implements IProjectService {
 
   async saveWorkspace(workspace: Workspace): Promise<void> {
     // Validate workspace before saving
-    WorkspaceSchema.parse(workspace);
+    const validated = WorkspaceSchema.parse(workspace);
 
-    const workspaces = await this.loadWorkspaces();
+    const workspaces = await this.readWorkspaces();
     const existingIndex = workspaces.findIndex((w) => w.id === workspace.id);
 
     if (existingIndex >= 0) {
       // eslint-disable-next-line security/detect-object-injection
-      workspaces[existingIndex] = {
-        ...workspace,
+      const { tags } = workspaces[existingIndex];
+      workspaces.splice(existingIndex, 1, {
+        tags,
+        ...validated,
         updatedAt: new Date().toISOString(),
-      };
+      });
     } else {
       workspaces.push({
-        ...workspace,
+        ...validated,
         createdAt: workspace.createdAt,
         updatedAt: new Date().toISOString(),
       });
@@ -97,7 +104,7 @@ export class ProjectService implements IProjectService {
   }
 
   async deleteWorkspace(id: string): Promise<boolean> {
-    const workspaces = await this.loadWorkspaces();
+    const workspaces = await this.readWorkspaces();
     const filtered = workspaces.filter((w) => w.id !== id);
 
     if (filtered.length === workspaces.length) {

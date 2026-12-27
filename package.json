@@ -34,7 +34,6 @@
   },
   "dependencies": {
     "@sentry/electron": "^8.4.0",
-    "clsx": "^2.1.1",
     "dotenv": "^18.0.10",
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.12",
@@ -60,7 +59,6 @@
     "electron-playwright-helpers": "^3.1.2",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.33",
-    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
