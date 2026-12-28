@@ -33,7 +33,7 @@
     "prepare": "vp config --no-agent"
   },
   "dependencies": {
-    "@sentry/electron": "^8.4.0",
+    "@sentry/electron": "^8.6.0",
     "dotenv": "^18.0.10",
     "electron-log": "^5.4.4",
     "electron-updater": "^6.8.12",
