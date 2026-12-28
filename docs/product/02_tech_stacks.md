@@ -78,7 +78,7 @@ Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-ve
 
 | テストレベル | ツール | 対象 | 実行 |
 | ------------ | ------ | ---- | ---- |
-| E2E | Playwright for Electron | 重要フロー | ローカル。CIでは無効 |
+| E2E | Playwright for Electron | 重要フロー | ローカルで全体、CIで起動・再読み込み |
 | Integration | Vitest + React Testing Library | コンポーネント統合 | ローカル、CI |
 | Unit | Vitest | 関数・ロジック | ローカル、CI |
 
@@ -91,7 +91,7 @@ Node.js・Electron・TypeScriptの現行方針は[ADR-005](../adr/005-library-ve
 
 Vitest設定は `vite.config.ts` の `test`、セットアップは `tests/unit/setup.ts`、対象は `tests/**/*.test.ts(x)`。E2E設定は `tests/e2e/playwright.config.ts` にあり、1 workerで実行する。
 
-`mise run e2e` とローカル `mise run ci` のE2Eは `dev-mode-test.spec.ts` のみ。pre-pushも `mise run test` の後に `mise run e2e` を実行する（E2E全体の `mise run test-e2e` からの一時的な縮小）。コマンドの使い分けは[開発ワークフロー](../development/workflow.md)を参照する。
+`mise run e2e` とローカル `mise run ci` のE2Eは `dev-mode-test.spec.ts` のみ。pre-pushは `mise run test` の後に `mise run test-e2e` で全体を実行する。コマンドの使い分けは[開発ワークフロー](../development/workflow.md)を参照する。
 
 ---
 
@@ -118,7 +118,7 @@ Vite+ にビルド・テスト・静的チェックを集約する。採用の�
 | Format | Oxfmt。`vite.config.ts` の `fmt` で指定。Markdown / YAML は対象外 |
 | 型チェック | `npm run type-check` は `tsconfig.app.json` / `tsconfig.node.json` を別々に検査 |
 | 統合チェック | `mise run check` → `vp check` |
-| Git hooks | Vite+ の `.vite-hooks/`。pre-commitは `check`、pre-pushは `test` と `e2e`（dev-modeのみ） |
+| Git hooks | Vite+ の `.vite-hooks/`。pre-commitは `check`、pre-pushは `test` と `test-e2e`（全体） |
 
 ESLint / Prettier、Husky / lint-staged、Lefthookの旧セットアップは使用しない。`eslint/*` のようなルール名はOxlint側の名前空間であり、ESLint本体を起動する意味ではない。
 
@@ -233,12 +233,12 @@ GitHub Actionsの設定は `.github/workflows/` を参照する。以下は2026-
 
 | ワークフロー | 設定・運用 |
 | ------------ | ---------- |
-| CI | main / develop / `feat/**` / `fix/**`へのpush、main / develop向けPR。check、coverage付きtest、macOSの `build-ci` を実行 |
-| CIの任意ジョブ | `enable_multi_os_build=false`、`enable_e2e=false`。Linux / WindowsビルドとE2Eは無効 |
+| CI | main / develop / `feat/**` / `fix/**`へのpush、全PR、手動実行。Ubuntuでcheck、coverage付きtest、`build-ci`、スモークテストを実行 |
+| CIの任意ジョブ | `macos` ラベル付きPR、mainへのpush、手動実行はmacOSでもビルドとスモークテストを実行 |
 | Release | タグpushの自動処理は `ENABLE_RELEASE=false` で停止。手動 `workflow_dispatch` は例外として通り、`dry_run` の既定値はtrue |
 | Droid Tag | 必要なときだけ `@droid` で依頼する |
 | Droid Auto Review / QA | YAMLは残るが、GitHub上では無効 |
-| Docs Refresh | 全ブランチpush / 手動dispatchで起動する定義。エージェントはデフォルトブランチへのpushかつ実行者が `factory-droid[bot]` 以外の場合のみ更新する指示 |
+| Docs Refresh | `main` へのpush / 手動dispatch。Factory自身の更新を除外する条件は[CI/CDガイド](../development/cicd_guide.md#docs-refresh)を参照 |
 
 CIにSonarCloudのジョブはない。`FACTORY_API_KEY` はDroid関連の認証に使用する。Docs RefreshのGitHub書込みはFactory GitHub Appのトークン取得に依存する。
 
@@ -309,7 +309,7 @@ tests/
 
 ## 対応OS・アーキテクチャ
 
-以下はPhase別の対応計画。CIで常時検証しているビルド対象はmacOSのみ。
+以下はPhase別の対応計画。CIではUbuntuを常時、macOSを条件付きでビルドする。
 
 | OS              | Phase 1 | Phase 2 | Phase 3 |
 | --------------- | ------- | ------- | ------- |

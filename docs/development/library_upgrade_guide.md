@@ -183,7 +183,7 @@ mise run test
 mise run test-e2e
 ```
 
-`mise run ci` は静的チェック、Unit、dev-mode E2E、パッケージングを含むビルド、終了後のcleanを実行します。`mise run e2e` / `npm run test:e2e:dev` はdev-modeのみで、全E2Eの代替にはなりません。GitHub CIのE2Eジョブは現在無効なので、ローカル結果をPRに記載してください。
+`mise run ci` は静的チェック、Unit、dev-mode E2E、パッケージングを含むビルド、終了後のcleanを実行します。`mise run e2e` / `npm run test:e2e:dev` はdev-modeのみで、全E2Eの代替にはなりません。GitHub CIで実行するE2Eはスモークテストのみなので、ローカル結果をPRに記載してください。
 
 確認項目：
 

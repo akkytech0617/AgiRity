@@ -38,9 +38,9 @@
 | コマンド            | 内容                  |
 | ------------------- | --------------------- |
 | `mise run test`     | 単体テスト            |
-| `mise run e2e`      | dev-mode E2E のみ     |
+| `mise run test-e2e` | Electron E2E 全体     |
 
-`mise run ci` の `e2e` も pre-push の `e2e` も dev-mode テストのみです。Electron E2E 全体は `mise run test-e2e` で別途実行してください。`npm ci` / `npm install` の prepare（`vp config --no-agent`）でセットアップし、`npx vp hooks status` で有効状態を確認します。既存の `core.hooksPath` は自動で上書きしません。GUI Git クライアントでも mise に PATH が通るようにします。
+`mise run ci` の `e2e` は dev-mode テストのみです。`npm ci` / `npm install` の prepare（`vp config --no-agent`）でセットアップし、`npx vp hooks status` で有効状態を確認します。既存の `core.hooksPath` は自動で上書きしません。GUI Git クライアントでも mise に PATH が通るようにします。
 
 ## CI パイプライン
 
@@ -56,7 +56,7 @@ GitHub Actions（`.github/workflows/ci.yml`）で以下のステップが実行�
 | カバレッジ           | v8 カバレッジレポート      |
 | ビルド               | `npm run type-check && vp build` |
 
-macOS ビルドは `mise run build-ci`（事前に clean、パッケージングなし）です。E2E と Linux/Windows ビルドは現在無効です。
+Ubuntu で `mise run build-ci` を実行し、`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加します。各 OS で Electron の起動と再読み込みを検証します。
 
 SonarCloud は撤去済みです。Droid Tag の `@droid` は必要時のみ使用します。Droid Auto Review と QA は YAML が残っていますが GitHub 上では無効です。設定と運用状態の違いは [ツール](tooling.md) を参照してください。
 

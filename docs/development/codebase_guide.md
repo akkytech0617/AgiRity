@@ -201,7 +201,7 @@ src/
 
 ## 開発コマンド
 
-[開発ワークフロー](workflow.md)を正本とします。静的検証は `mise run check`、ユニットテストは `mise run test` です。`mise run e2e` / `mise run ci` はdev-mode E2Eのみで、pre-pushも `mise run test` の後に `mise run e2e` を実行します。Electron E2E全体は `mise run test-e2e` です。
+[開発ワークフロー](workflow.md)を正本とします。静的検証は `mise run check`、ユニットテストは `mise run test` です。`mise run e2e` / `mise run ci` はdev-mode E2Eのみで、pre-pushは `mise run test` の後に `mise run test-e2e` でElectron E2E全体を実行します。
 
 ---
 
