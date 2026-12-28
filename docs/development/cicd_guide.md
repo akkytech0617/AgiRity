@@ -55,10 +55,10 @@ mise run test-e2e      # tests/e2e/playwright.config.ts で tests/e2e/ 配下の
 両方とも `npm run prebuild:e2e` で `VITE_USE_MOCK_DATA=false` を指定して型チェック・ビルドします。
 共通 fixture はビルド済みの `dist-electron/main/index.js` を起動し、
 `AGIRITY_CONFIG_DIR` を一時ディレクトリに向けます。
-Playwright は 1 worker、並列実行なし、retry 2 回です。
+ローカルの Playwright は 1 worker、並列実行なし、retry 2 回です。
 「E2E 全体」は配布パッケージの検証完了を意味しません。
 
-`mise run ci` と pre-push はどちらも dev-mode のみで、E2E 全体（`mise run test-e2e`）は含みません。
+`mise run ci` は dev-mode のみ、pre-push は E2E 全体（`mise run test-e2e`）を実行します。
 Electron の GUI が必要なため、ローカルは macOS の GUI セッションを前提に検証してください。
 `ci` はビルド成果物を消すため、成果物の保存や他のビルド処理と同時に実行しないでください。
 
@@ -77,7 +77,7 @@ mise run check
 
 ```sh
 mise run test
-mise run e2e
+mise run test-e2e
 ```
 
 両方とも `set -eu` で失敗時に止まり、実行前に `mise` の PATH を確認します。
@@ -96,7 +96,7 @@ git config --get core.hooksPath
 既存の `core.hooksPath` や管理ツールの設定は、影響範囲と移行方法を確認しないまま変更しないでください。
 GUI Git クライアントではシェルと PATH が違う場合があります。
 `mise` の導入先（例: `/opt/homebrew/bin`、`~/.local/bin`）をアプリが継承する PATH で確認してください。
-hook の回避を通常手順にはしません。特に CI の E2E は無効であり、リモートでの代替実行は期待できません。
+GitHub CI の E2E はスモークテストに限られるため、pre-push で全体の結果を確認してください。
 
 ## 4. GitHub CI
 
@@ -104,35 +104,91 @@ hook の回避を通常手順にはしません。特に CI の E2E は無効で
 
 `.github/workflows/ci.yml` の対象:
 
-| イベント | 対象 |
-| -------- | ---- |
-| push | `main`、`develop`、`feat/**`、`fix/**` |
-| pull_request | `main`、`develop` |
+| イベント | 対象 | ビルド OS |
+| -------- | ---- | --------- |
+| pull_request | 全 PR の opened / synchronize / reopened / labeled | Ubuntu。イベント時点で `macos` ラベルがあれば macOS も追加 |
+| push | `main` | Ubuntu、macOS |
+| push | `develop`、`feat/**`、`fix/**` | Ubuntu |
+| workflow_dispatch | 手動で選んだ ref | Ubuntu、macOS |
 
 `feature/**` と `feat/**` は異なります。`docs/**` なども push だけでは CI の対象外です。
-PR の Checks で実行の有無と結果を確認します。同じ ref の新しい実行は古い実行をキャンセルします。
+同じイベント種別・ref の新しい実行が古い実行をキャンセルします。`main` の push と手動実行は並行できます。
 
-| ジョブ | 実行内容 | 条件 |
-| ------ | -------- | ---- |
-| setup | フラグを出力 | 常時 |
-| check | `npm ci` → `mise run check` | 常時 |
-| test | `npm ci` → `mise run coverage` | check 成功後 |
-| build | macOS で `mise run build-ci` | check / test 成功後 |
-| build-multi-os | Ubuntu / Windows で build-ci | 現在無効 |
-| e2e | macOS で `mise run e2e` | 現在無効 |
+| ジョブ | `npm ci` 後の実行順 | 条件 |
+| ------ | --------------------- | ---- |
+| Build (ubuntu) | `mise run check` → `mise run coverage` → coverage 保存 → `mise run build-ci` → 成果物の検査・保存 → Electron スモークテスト | 常時 |
+| Build (macos) | `mise run build-ci` → 成果物の検査・保存 → Electron スモークテスト | 上表の macOS 対象時 |
 
-現在のフラグは次のとおりです。
+各 OS で `npm ci` は 1 回です。Actions のジョブを開くと失敗したステップ名を確認できます。
+Ubuntu の静的検査が失敗すると同じジョブの Unit 以降、Unit が失敗するとビルド以降をスキップします。
+両 OS が対象のときは並列で実行します（`fail-fast: false`）。Ubuntu の検査が失敗しても macOS の実行分数は発生します。
+各ジョブの上限は 40 分、インストールと静的検査は各 10 分、Unit とビルドは各 15 分、スモークテストは 5 分です。
 
-```yaml
-outputs:
-  enable_multi_os_build: "false"
-  enable_e2e: "false"
+`VITE_USE_MOCK_DATA=false` はビルドとスモークテストのステップに指定します。ビルドでは `npm run type-check` と `vp build` を実行します。
+アップロード前に main（`dist-electron/main/index.js`）、preload（`dist-electron/preload/preload.js`）、
+renderer（`dist/index.html` と `dist/assets/*.js`）が存在し、空でないことを確認します。
+CI のビルドに electron-builder によるパッケージングは含みません。
+
+### Electron スモークテスト
+
+各ビルドジョブは同じ依存関係とビルド出力を使って、次のコマンドを 1 回実行します。
+Ubuntu では先頭に `xvfb-run -a` を付け、macOS では直接実行します。
+
+```bash
+node_modules/.bin/playwright test --config=tests/e2e/playwright.config.ts \
+  tests/e2e/smoke/app-launch.spec.ts --retries=0 --trace=retain-on-failure
 ```
 
-E2E は有効化しても PR または main に限定され、dev-mode のみを実行します。
-SonarCloud ジョブとそのフラグは撤去済みです。
-ローカルの `mise run ci` と違い、通常の CI は E2E・electron-builder を実行せず、
-Unit テストではカバレッジを生成します。
+起動時のタイトルと初期画面、再読み込み後のワークスペース作成画面の開閉、renderer の console / page エラーを検査します。
+初回の失敗でその OS のビルドジョブが失敗します。Actions の **Artifacts** から対象 OS の結果を取得し、
+`html/index.html`、`junit.xml`、`ss/…/trace.zip` を確認します。ウィンドウ表示前の起動失敗でも
+`node_modules/.bin/playwright show-trace <trace.zip のパス>` で `electron.launch` のエラーを調べられます。
+
+macOS で最後のウィンドウを閉じてからの再表示は手動確認の範囲です。
+最後のウィンドウを閉じてもプロセスが残り、Dock のアイコンから再度アクティブにすると
+`activate` でウィンドウが再作成され、操作できることを確認してください。
+
+### macOS の確認手順
+
+1. Mac 固有の変更がある PR では、右側の **Labels** から `macos` を付けます。変更パスや依存差分による自動判定はありません。
+2. PR の **Checks** で最新の実行に `Build (ubuntu)` と `Build (macos)` が表示され、両方成功することを確認します。
+   必須チェックの設定がないため、macOS の完了前や失敗時にもマージできます。ラベルを付け忘れると、最初の macOS 検証は通常 `main` へのマージ後です。
+3. 手動実行は **Actions → CI → Run workflow** で対象ブランチを選び、**Run workflow** を押します。
+   手動起動にはデフォルトブランチに `workflow_dispatch` の定義が必要です。
+
+他のラベルを追加しても CI は再実行されます。`macos` を外す操作では再実行もキャンセルもされず、次回の PR 更新から反映されます。
+Actions の `GITHUB_TOKEN` でラベルを付けても `labeled` による実行は始まりません。必要に応じて手動実行してください。
+
+移行時は通常 PR、ラベルの後付け、ラベル付き PR の更新、`main` への push、手動実行を上表と照合し、両 OS の成果物で上記の出力を確認します。
+通常 PR の 20 実行または 2 週間を目安に、CI 所要時間の中央値・p90、再実行率、macOS の利用分数、`main` で初めて検出した不具合を記録します。
+
+### Ubuntu ジョブの統合判断（AKK-207）
+
+通常の Ubuntu 検査を 1 ジョブに統合しました。依存インストールを 3 回から 1 回に減らし、コマンド合計の中央値が cold で 19.865 秒、warm で 18.224 秒短縮しました。
+
+[計測 run](https://github.com/akkytech0617/AgiRity/actions/runs/52122172464) は [480f1ac](https://github.com/akkytech0617/AgiRity/commit/480f1ac5dcebc1ccc74746d22f32b976e61ca769) を全 24 ジョブで使用しました。
+`ubuntu-latest` で各構成・キャッシュ条件を 3 回計測しました。各欄は **分割 / 統合** の秒数です。p90 は nearest-rank 法で、3 件中の最大値です。
+
+| npm | 試行 1 | 試行 2 | 試行 3 | 中央値 | p90 |
+| --- | ------ | ------ | ------ | ------ | --- |
+| cold | 47.321 / 30.622 | 50.487 / 34.813 | 55.499 / 25.269 | 50.487 / 30.622 | 55.499 / 34.813 |
+| warm | 52.923 / 23.495 | 42.423 / 30.702 | 40.867 / 24.199 | 42.423 / 24.199 | 52.923 / 30.702 |
+
+各ジョブのログの `BENCHMARK` 行には、コマンド起動直前から終了までを単調時計で測り、秒単位で小数第 3 位に丸めた値があります。
+同一条件・試行番号の独立したランナーを対応付け、以下の合計を比較しました。
+
+- 分割は `split-check`（npm ci + check）、`split-unit`（npm ci + coverage）、`split-build`（npm ci + build-ci + Xvfb smoke）の 3 ジョブの和です。
+- 統合は `single`（npm ci + check + coverage + build-ci + Xvfb smoke）の 1 ジョブです。
+
+キュー、checkout、mise 準備、キャッシュ準備、成果物の検査・転送は集計外です。smoke は Electron の初回取得を含みます。
+cold は各ジョブで空の npm キャッシュから開始し、warm は同じロックファイルで別ディレクトリに事前インストールしてダウンロードキャッシュを用意しました。
+本番の分割構成では最初のジョブが保存したキャッシュを後続ランナーで復元できるため、全ジョブ cold はキャッシュミスが続く場合の比較です。
+
+**失敗時の再実行** では、成功したコマンドの計測値を使って再実行 1 回で成功する場合を見積もりました。
+分割時に Unit から最後まで実行する中央値は cold 43.084 秒、warm 36.860 秒、ビルドからの場合は 22.080 秒、23.214 秒です。
+統合後は失敗箇所にかかわらず対象 OS の先頭から再実行します。Ubuntu のビルド失敗後に再実行する場合、中央値の差は cold で 8.542 秒、warm で 0.985 秒の増加です。
+ランナー差を考慮し、統合時に繰り返す静的検査と Unit だけを合計しても中央値は 8.273 秒、8.485 秒で、通常時の短縮分を下回りました。
+少数サンプルでの判断のため、運用時には上記の所要時間と再実行率を確認します。
 
 ### キャッシュと成果物
 
@@ -152,17 +208,15 @@ npm キャッシュの設定例:
 ```
 
 `node_modules` ではなくダウンロードキャッシュを保存し、依存関係は各ジョブの `npm ci` で復元します。
-Windows の npm キャッシュは通常 `~/.npm` ではないため、任意の Windows ジョブを有効化する際は確認が必要です。
 Actions はフル SHA pinning と対応バージョンのコメントを維持します。
 
 | Artifact | 内容 | 保持期間 |
 | -------- | ---- | -------- |
 | coverage-report | `coverage/` | 7 日 |
-| build-macos | `dist/`、`dist-electron/` | 7 日 |
-| build-ubuntu-latest / build-windows-latest | 任意ジョブのビルド | 7 日 |
-| e2e-results | 任意 E2E の `tests/results/e2e/`、`test-results/` | 7 日 |
+| build-ubuntu / build-macos | 各 OS の `dist/`、`dist-electron/` | 7 日 |
+| smoke-results-ubuntu / smoke-results-macos | スモーク失敗時の `tests/results/e2e/`（HTML、JUnit、trace など） | 7 日 |
 
-任意ジョブの Artifact は、ジョブが無効なら生成されません。
+macOS の Artifact は macOS が対象の実行でのみ生成されます。
 
 ## 5. CI 以外のワークフローとセキュリティ
 
@@ -172,7 +226,7 @@ Actions はフル SHA pinning と対応バージョンのコメントを維持�
 | Droid Tag | 必要なときだけ Issue / PR のコメント等で `@droid` を指定 |
 | Droid Auto Review | YAML は残存。GitHub 上で無効 |
 | QA | YAML は残存。GitHub 上で無効 |
-| Docs Refresh | 全ブランチ push / 手動 dispatch で起動条件あり。文書更新は下記条件のみ |
+| Docs Refresh | `main` への push / 手動 dispatch。Factory 自身の更新はジョブ開始前に除外 |
 
 AI 運用と GitHub セキュリティ設定の根拠は
 [AKK-160](https://linear.app/akkytech0617/issue/AKK-160) /
@@ -195,8 +249,23 @@ GitHub の alerts / security updates とは別の設定で、実行状況は対�
 
 ### Docs Refresh
 
-ワークフローの起動と文書更新の条件は異なります。
-エージェントへの指示では、デフォルトブランチへの push かつ実行者が `factory-droid[bot]` 以外の場合だけ更新します。
+自動実行は `main` への push ごとに 1 回です。作業ブランチや Dependabot ブランチの push では起動しません。
+`factory-droid[bot]` の push と、人が Factory の文書 PR を標準形式でマージした場合は、
+`jobs.run.if` で checkout・依存導入・Factory 認証の前にジョブをスキップします。
+
+push の最終コミットのメッセージが `Merge pull request #` で始まり、
+` from <リポジトリ所有者>/droid/docs-` を含む場合に文書 PR のマージと判定します。
+Squash・rebase・メッセージ編集でこの形式が失われると実行されます。
+同じ形式を使う別の PR や、対象のマージを最後に含む複数コミットの push はまとめてスキップされる場合があります。
+
+手動実行はこの除外条件を通さず、選択した ref の先端コミットと第 1 親の差分を調べます。
+必要な更新が止まった場合は Actions の Docs Refresh → Run workflow で `main` を選び、
+対象の差分が反映されたか確認します。取りこぼしが続く場合は PR で起動条件を戻します。
+
+このワークフローは [Factory Automations から導入](https://github.com/akkytech0617/AgiRity/pull/50) されました。
+[Factory の GitHub 連携](https://docs.factory.com/automations/custom) はリポジトリ内の YAML を読み、変更を PR で提案します。
+再生成時は `factory-automation` の ID、`push.branches`、`jobs.run.if`、手動実行の指示を差分で確認してください。
+
 変更で不正確・不完全になった文書を最小限更新し、更新不要なら終了します。
 既存の bot 文書 PR があればそのブランチを再利用し、なければ droid/docs-<short-sha> から PR を作ります。
 コード・テスト・CI 設定の編集、マージ、force-push は行いません。
@@ -215,7 +284,7 @@ GitHub への書き込みには、この実行の OIDC トークンと交換し�
 | check が失敗 | `mise run check`、必要なら `mise run type-check` で切り分ける |
 | 自動修正で別ファイルも変わった | `git diff` で変更範囲を確認し、無関係な変更はコミットしない |
 | E2E が失敗 | GUI 環境、ビルド失敗、対象 spec を確認。同じ `mise run e2e` / `test-e2e` で再現 |
-| E2E の失敗資料が必要 | `tests/results/e2e/` の HTML / JUnit、retry 時 trace、失敗時 screenshot / video を確認 |
+| E2E の失敗資料が必要 | `tests/results/e2e/` の HTML / JUnit と trace（CI は初回失敗時、ローカルは初回 retry 時）を確認 |
 | CI が動かない | 対象イベント・ブランチ、GitHub 側の無効化、Checks を確認 |
 | CI build だけ失敗 | パッケージング付き build とは分けて `mise run build-ci` で再現 |
 | Release が進まない | タグ自動処理は無効。手動公開を試す前にリリースガイドを確認 |

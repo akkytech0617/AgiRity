@@ -58,7 +58,7 @@
 | フック     | タイミング      | 実行内容                                 |
 | ---------- | --------------- | ---------------------------------------- |
 | pre-commit | `git commit` 前 | `mise run check`                         |
-| pre-push   | `git push` 前   | `mise run test` と `mise run e2e`        |
+| pre-push   | `git push` 前   | `mise run test` と `mise run test-e2e`        |
 
 **設定ファイル:** `.vite-hooks/pre-commit`、`.vite-hooks/pre-push`
 
@@ -66,12 +66,12 @@
 
 | ワークフロー | ファイル                             | 内容                                               |
 | ------------ | ------------------------------------ | -------------------------------------------------- |
-| CI           | [ci.yml](../../.github/workflows/ci.yml) | check、coverage、macOS build-ci。E2E・マルチOSは無効 |
+| CI           | [ci.yml](../../.github/workflows/ci.yml) | Ubuntu で check、coverage、build-ci。macOS ビルドは条件付き。各ビルドで Electron スモークテスト |
 | Release      | [release.yml](../../.github/workflows/release.yml) | タグ自動処理は無効。手動 dispatch は例外 |
 | Droid Auto Review | [droid-review.yml](../../.github/workflows/droid-review.yml) | YAML は残存、GitHub 上で無効 |
 | Droid Tag    | [droid.yml](../../.github/workflows/droid.yml) | 必要時のみ `@droid` で依頼。Wiki 生成ではない |
 | QA           | [qa.yml](../../.github/workflows/qa.yml) | YAML は残存、GitHub 上で無効 |
-| Docs Refresh | [factory-docs-refresh.yml](../../.github/workflows/factory-docs-refresh.yml) | 文書同期の定義。プロンプトは default branch の非bot pushに限定 |
+| Docs Refresh | [factory-docs-refresh.yml](../../.github/workflows/factory-docs-refresh.yml) | `main` への push / 手動 dispatch で文書を同期。[自己更新の除外条件](../../docs/development/cicd_guide.md#docs-refresh) |
 
 YAML の存在・トリガー定義と GitHub 上の有効状態は別です。Auto Review / QA の無効化は運用記録に基づきます。
 

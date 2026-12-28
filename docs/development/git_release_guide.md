@@ -19,13 +19,13 @@ main への直接 push ではなく、目的ごとのブランチから PR を�
 | chore/ | 保守 | chore/update-dependencies |
 
 CI の push 対象は `main`、`develop`、`feat/**`、`fix/**` です。
-`feature/**` や `docs/**` は push だけでは CI の対象外ですが、`main` / `develop` 向けの PR は対象です。
+`feature/**` や `docs/**` は push だけでは CI の対象外ですが、全 PR が対象です。Mac 固有の変更には `macos` ラベルを付けてください。
 ブランチ名だけからチェック済みと判断せず、PR の Checks を確認してください。
 
 コミット前は `mise run ci` と差分確認を行い、意図したファイルだけをステージします。
-pre-commit は `mise run check`、pre-push は `mise run test` と `mise run e2e` です。
-E2E は dev-mode のみで、全体（`mise run test-e2e`）は別途実行します。
-GitHub CI の E2E は無効なので、hook を回避しても同等の検証にはなりません。
+pre-commit は `mise run check`、pre-push は `mise run test` と `mise run test-e2e` です。
+pre-push は Electron E2E 全体を実行します。
+GitHub CI の E2E は起動と再読み込みのスモークテストに限られます。
 
 AI エージェントがコミット・push・PR 作成を行うのはユーザーから指示された場合だけです。
 Git の author / committer 設定は勝手に変更しません。
