@@ -49,12 +49,12 @@ GitHub Actions（`.github/workflows/ci.yml`）で以下のステップが実行�
 | ステップ             | 内容                       |
 | -------------------- | -------------------------- |
 | 依存関係インストール | `npm ci`                   |
-| リント               | Oxlint（`vp check`）       |
-| 型チェック           | `vp check` と `tsc`        |
-| フォーマット         | Oxfmt（`vp check`）        |
-| 単体テスト           | Vitest 実行                |
-| カバレッジ           | v8 カバレッジレポート      |
-| ビルド               | `npm run type-check && vp build` |
+| リント               | Ubuntu のみ: Oxlint（`vp check`） |
+| 型チェック           | `vp check` は Ubuntu のみ。`build-ci` の `tsc` は各対象 OS で実行 |
+| フォーマット         | Ubuntu のみ: Oxfmt（`vp check`） |
+| 単体テスト           | Ubuntu のみ: Vitest 実行 |
+| カバレッジ           | Ubuntu のみ: v8 カバレッジレポート |
+| ビルド               | 各対象 OS で `npm run type-check && vp build` |
 
 Ubuntu で `mise run build-ci` を実行し、`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加します。各 OS で Electron の起動と再読み込みを検証します。
 

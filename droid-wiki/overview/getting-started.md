@@ -69,9 +69,9 @@ Vite+ のフックが `pre-commit`（`mise run check`）と `pre-push`（`mise r
 
 GitHub Actions の CI は `main`、`develop`、`feat/**`、`fix/**` へのプッシュ、全 PR、手動実行に対応しています。
 
-1. **チェック** — 型チェック、フォーマット、リント
-2. **ユニットテスト** — カバレッジアップロード付き
-3. **ビルド** — Ubuntu で `mise run build-ci`。`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加
+1. **チェック（Ubuntu のみ）** — `vp check` で型チェック、フォーマット、リント
+2. **ユニットテスト（Ubuntu のみ）** — カバレッジアップロード付き
+3. **ビルド** — Ubuntu で `mise run build-ci`。`macos` ラベル付き PR、`main` への push、手動実行では macOS も追加。各対象 OS の `build-ci` で `tsc` による型チェックを実行
 
 各 OS のビルドで Electron の起動と再読み込みを検証します。
 

@@ -77,7 +77,6 @@ interface WorkspaceResult {
 
 - **Tailwind CSS v4** + `@tailwindcss/postcss`
 - **HeroUI** コンポーネントライブラリ（ダークモード対応）
-- **tailwind-merge** でクラス名のマージ（`clsx` + `twMerge`）
 - **カラートークン:** `text-text-primary`, `text-text-secondary`, `bg-surface`, `border-border` 等
 
 ## 命名規約

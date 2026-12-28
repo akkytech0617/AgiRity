@@ -341,7 +341,7 @@ workspaces:
         name: "VS Code"
         path: "/Applications/Visual Studio Code.app"
         folder: "~/projects/client-a"
-        dependsOn: "Rancher Desktop"
+        dependsOn: "Rancher Desktop" # 既存値は保持するが、編集画面と起動処理では未使用
         category: "development"
 
       - type: "browser"
@@ -364,7 +364,6 @@ workspaces:
         description: "PRレビュー時"
         itemNames: [ "Reference Links" ]
 
-    tags: [ "frontend", "react", "client-work" ]
     createdAt: "2025-01-01T00:00:00Z"
     updatedAt: "2025-01-15T00:00:00Z"
 ```

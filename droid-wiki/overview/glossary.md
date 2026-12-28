@@ -9,7 +9,6 @@ AgiRityコードベースとドキュメントで使用される用語。
 | **ワークスペース**         | アプリ、URL、フォルダーの集合体。プロジェクトやタスクのコンテキストを表す。`~/.agirity/workspaces.yaml` に保存。        |
 | **ワークスペースアイテム** | ワークスペース内の個別の起動対象。`type`（app、browser、folder）、名前、タイプ固有フィールドを持つ。                    |
 | **プリセット**             | ワークスペース内のアイテム名のグループ。部分起動を可能にする（例: "Code Only"、"Full Dev"）。`WorkspacePreset` で定義。 |
-| **タグ**                   | ワークスペースの分類・検索用ラベル。                                                                                    |
 | **起動（Launch）**         | ワークスペース内の全アイテム（またはプリセットのサブセット）を順番に起動すること。                                      |
 
 ## システムコンポーネント
@@ -30,7 +29,7 @@ AgiRityコードベースとドキュメントで使用される用語。
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `WorkspaceItem`   | Zod検証付き: `{ type: 'app' \| 'browser' \| 'folder', name, path?, urls?, folder?, waitTime?, dependsOn?, category? }` |
 | `WorkspacePreset` | `{ name, description?, itemNames: string[] }` — アイテムを名前で参照。                                                 |
-| `Workspace`       | `{ id (UUID), name, description?, items[], presets?, tags?, createdAt, updatedAt }`                                    |
+| `Workspace`       | `{ id (UUID), name, description?, items[], presets?, createdAt, updatedAt }`                                           |
 | `LaunchResult`    | `{ success: boolean, error?: string }` — 全IPC起動呼び出しの戻り値。                                                   |
 | `WorkspaceResult` | `{ success: boolean, data?: Workspace \| Workspace[] \| null \| boolean, error?: string }` — IPC結果ラッパー。 |
 | `IconResult`      | `{ success: boolean, data?: string (base64 PNGまたはフォールバック名), error?: string }`                               |

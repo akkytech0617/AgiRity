@@ -1,6 +1,6 @@
 # 依存関係
 
-2026-12-14の [package.json](../../package.json) の宣言範囲です。インストール済み・解決済みのバージョンとは区別し、解決結果は `package-lock.json` を参照してください。
+2026-12-14の [package.json](../../package.json) の宣言範囲です（AKK-203 で削除された直接依存を除く）。インストール済み・解決済みのバージョンとは区別し、解決結果は `package-lock.json` を参照してください。
 
 ## ランタイム依存
 
@@ -9,7 +9,6 @@
 | `@heroui/react`    | ^3.2.9 | HeroUI React コンポーネントライブラリ     |
 | `@heroui/styles`   | ^3.2.7 | HeroUI スタイリングユーティリティ         |
 | `@sentry/electron` | ^8.4.0 | Sentry Electron 向けエラー追跡            |
-| `clsx`             | ^2.1.1 | 条件付き CSS クラス名ユーティリティ       |
 | `dotenv`           | ^18.0.10 | 環境変数ファイル（`.env`）の読み込み      |
 | `electron-log`     | ^5.4.4 | Electron ログライブラリ                   |
 | `electron-updater` | ^6.8.12 | Electron 自動アップデーター               |
@@ -41,7 +40,6 @@
 | `jsdom`                         | ^31.0.1 | ブラウザ環境シミュレーター（テスト用）   |
 | `postcss`                       | ^8.5.33 | CSS 変換 |
 | `vite`                          | npm:@voidzero-dev/vite-plus-core@8.4.2000 | `@voidzero-dev/vite-plus-core` の alias  |
-| `tailwind-merge`                | ^3.7.3 | Tailwind CSS クラス名マージユーティリティ |
 | `tailwindcss`                   | ^4.3.5 | CSS ユーティリティフレームワーク         |
 | `typescript`                    | ^7.0.2 | TypeScript コンパイラ                    |
 | `vite-plugin-electron`          | ^1.2.0 | Vite Electron 統合プラグイン             |

@@ -20,31 +20,25 @@ src/renderer/
 │   │   ├── AppShell.tsx       # アプリ全体のレイアウト枠
 │   │   ├── AppHeader.tsx      # ヘッダーバー
 │   │   ├── MainPanel.tsx      # ワークスペース詳細パネル
+│   │   ├── WorkspaceLoadState.tsx # 読み込み中・失敗時の表示
 │   │   └── EmptyWorkspacePanel.tsx  # ワークスペースなし時
 │   ├── workspace/
 │   │   ├── LaunchButton.tsx   # 起動ボタン
 │   │   ├── LaunchItemCard.tsx # 起動アイテムカード
 │   │   ├── PresetChips.tsx    # プリセット選択チップ
 │   │   └── WorkspaceSwitcher.tsx  # ワークスペース切替
-│   ├── WorkspaceList.tsx      # ワークスペース一覧
-│   ├── WorkspaceDetail.tsx    # ワークスペース詳細
 │   ├── WorkspaceEditor.tsx    # ワークスペース編集
-│   ├── ItemEditor.tsx         # アイテムエディタ
-│   ├── AddItemModal.tsx       # アイテム追加モーダル
-│   ├── PresetCard.tsx         # プリセットカード
-│   ├── ToolCard.tsx           # ツールカード
-│   ├── ToolsRegistry.tsx      # ツールレジストリ
-│   ├── MCPServers.tsx         # MCPサーバー一覧
+│   ├── ItemEditor.tsx         # アイテム行の操作
+│   ├── AddItemModal.tsx       # アイテム追加・編集モーダル
 │   └── Settings.tsx           # 設定画面
 ├── data/
 │   └── workspaceDataSource.ts  # データ層（モック/リアル切替）
 ├── mocks/
 │   └── workspaces.ts         # モックデータ
-├── lib/
-│   ├── logger.ts             # レンダラーロガー
-│   ├── perf.ts               # レンダラーパフォーマンス計測
-│   └── sentry.ts             # レンダラーSentry統合
-└── utils.ts                  # ユーティリティ
+└── lib/
+    ├── logger.ts             # レンダラーロガー
+    ├── perf.ts               # レンダラーパフォーマンス計測
+    └── sentry.ts             # レンダラーSentry統合
 ```
 
 ## 主要抽象化
@@ -52,13 +46,7 @@ src/renderer/
 ### View型（ビュールーティング）
 
 ```typescript
-type View =
-  | { type: 'home' }
-  | { type: 'workspace'; id: string }
-  | { type: 'workspace-editor'; id?: string }
-  | { type: 'tools' }
-  | { type: 'mcp' }
-  | { type: 'settings' };
+type View = 'workspace' | 'create' | 'edit' | 'settings';
 ```
 
 ### workspaceDataSource（データ層）
@@ -78,19 +66,18 @@ graph TD
     SHELL --> HEADER[AppHeader]
     HEADER --> WS[WorkspaceSwitcher]
     HEADER --> LB[LaunchButton]
-    SHELL --> |activeView.type| ROUTER{ビュー切替}
-    ROUTER --> |home / workspace かつ workspaces.length === 0| EMPTY[EmptyWorkspacePanel]
-    ROUTER --> |home| WL[WorkspaceList]
-    ROUTER --> |workspace| MP[MainPanel]
-    ROUTER --> |workspace-editor| WE[WorkspaceEditor]
-    ROUTER --> |tools| TR[ToolsRegistry]
-    ROUTER --> |mcp| MCP[MCPServers]
+    SHELL --> ROUTER{読み込み状態・activeView}
+    ROUTER --> |読み込み中| LOAD[WorkspaceLoading]
+    ROUTER --> |workspace・読み込み失敗| ERR[WorkspaceError]
+    ROUTER --> |workspace・0件| EMPTY[EmptyWorkspacePanel]
+    ROUTER --> |workspace・選択あり| MP[MainPanel]
+    ROUTER --> |create / edit| WE[WorkspaceEditor]
     ROUTER --> |settings| SET[Settings]
     MP --> LIC[LaunchItemCard]
     MP --> PC[PresetChips]
 ```
 
-ワークスペースが0件の場合の `EmptyWorkspacePanel` は `home` / `workspace` ビューでのみ表示されます。`workspace-editor` と `settings` は0件でも使用できます。`tools` / `mcp` はビュー定義が残っていますが、現在のヘッダーメニューには入口がありません。`MainPanel` の編集ボタン（`onEditWorkspace`）から既存ワークスペースの `workspace-editor` ビューへ遷移します。
+選択中のワークスペース ID はビューと独立して保持します。編集操作は `edit` に遷移し、作成・編集の `Cancel` や設定の `Done` でワークスペースビューに戻ります。読み込み中またはエラー時はタブバーの新規作成ボタンを表示しません。
 
 ## 起動フロー
 
@@ -117,4 +104,4 @@ graph TD
 | `src/renderer/components/layout/AppShell.tsx`  | アプリ全体レイアウト                             |
 | `src/renderer/components/layout/MainPanel.tsx` | ワークスペース詳細パネル                         |
 | `src/renderer/components/WorkspaceEditor.tsx`  | ワークスペース編集フォーム                       |
-| `src/renderer/components/WorkspaceList.tsx`    | ワークスペース一覧表示                           |
+| `src/renderer/components/layout/WorkspaceLoadState.tsx` | 読み込み中のスケルトンと、失敗時の詳細・再試行 |

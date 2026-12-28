@@ -13,7 +13,6 @@ IPC 用の共有スキーマは `src/shared/types.ts` で Zod を用いて定義
 | `description` | `string`            | -    | ワークスペースの説明       |
 | `items`       | `WorkspaceItem[]`   | ✅   | 起動アイテムの配列         |
 | `presets`     | `WorkspacePreset[]` | -    | プリセット定義の配列       |
-| `tags`        | `string[]`          | -    | タグ配列                   |
 | `createdAt`   | `string` (ISO 8601) | ✅   | 作成日時                   |
 | `updatedAt`   | `string` (ISO 8601) | ✅   | 更新日時                   |
 
@@ -28,7 +27,7 @@ IPC 用の共有スキーマは `src/shared/types.ts` で Zod を用いて定義
 | `urls`      | `string[]` (URL)                 | -    | ブラウザアイテムの URL 配列 |
 | `folder`    | `string`                         | -    | アプリ起動時の作業フォルダ  |
 | `waitTime`  | `number`（0以上）                | -    | UI では秒として表示・保存。起動時の待機は未実装 |
-| `dependsOn` | `string`                         | -    | 依存先アイテム名。起動時の依存解決は未実装 |
+| `dependsOn` | `string`                         | -    | 依存先アイテム名。UI には表示せず、既存値は編集時も保持。起動時の依存解決は未実装 |
 
 現在の `App.handleLaunch()` は `items` の配列順に各 IPC を await します。`waitTime` / `dependsOn` は保存できますが、`LauncherService` を含む起動処理では参照されません。アプリの準備完了まで待つ保証もありません。
 
@@ -67,6 +66,8 @@ IPC 用の共有スキーマは `src/shared/types.ts` で Zod を用いて定義
 
 ## YAML 保存形式
 
+旧形式の `tags`（`string[]`）は既存の YAML レコードでのみ保持します。IPC の `Workspace` には含まれず、新規保存では書き込みません。
+
 ```yaml
 schemaVersion: 1
 workspaces:
@@ -91,9 +92,6 @@ workspaces:
         itemNames:
           - "VS Code"
           - "Localhost"
-    tags:
-      - "frontend"
-      - "react"
     createdAt: "2025-01-01T00:00:00.000Z"
     updatedAt: "2025-06-01T12:00:00.000Z"
 ```
