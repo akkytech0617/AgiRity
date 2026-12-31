@@ -3,15 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { Workspace, WorkspaceItem } from '@/shared/types';
 
-const { load, save, launchItem, getItemIcon } = vi.hoisted(() => ({
+const { load, save, deleteWorkspace, launchItem, getItemIcon } = vi.hoisted(() => ({
   load: vi.fn(),
   save: vi.fn(),
+  deleteWorkspace: vi.fn(),
   launchItem: vi.fn(),
   getItemIcon: vi.fn(),
 }));
 
 vi.mock('@/renderer/data/workspaceDataSource', () => ({
-  workspaceDataSource: { load, save, get: vi.fn(), delete: vi.fn() },
+  workspaceDataSource: { load, save, get: vi.fn(), delete: deleteWorkspace },
 }));
 
 vi.mock('@/renderer/api', () => ({
@@ -57,6 +58,7 @@ describe('App', () => {
   beforeEach(() => {
     load.mockResolvedValue([]);
     save.mockResolvedValue(undefined);
+    deleteWorkspace.mockResolvedValue(undefined);
     launchItem.mockResolvedValue({ success: true });
     getItemIcon.mockResolvedValue({ success: true, data: 'folder' });
   });
@@ -115,6 +117,199 @@ describe('App', () => {
       await user.click(screen.getByRole('button', { name: 'Settings' }));
 
       expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    });
+  });
+
+  describe('workspace deletion', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function openEditor(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
+      await user.click(screen.getByRole('button', { name: 'Edit Workspace' }));
+    }
+
+    it.each([
+      ['First', 'ws-1', 'Middle'],
+      ['Middle', 'ws-2', 'Last'],
+      ['Last', 'ws-3', 'Middle'],
+    ])('deletes %s (%s) and selects %s with its default preset', async (target, id, next) => {
+      load.mockResolvedValue([
+        makeWorkspace({ name: 'First' }),
+        makeWorkspace({ id: 'ws-2', name: 'Middle' }),
+        makeWorkspace({ id: 'ws-3', name: 'Last' }),
+      ]);
+      const user = userEvent.setup();
+      render(<App />);
+      await user.click(await screen.findByRole('tab', { name: target }));
+      await user.click(screen.getByRole('button', { name: 'Alpha Only' }));
+      await openEditor(user);
+      await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+      const dialog = screen.getByRole('dialog', { name: `Delete "${target}"?` });
+      expect(dialog).toHaveTextContent('its 3 tools');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete Workspace' }));
+
+      expect(deleteWorkspace).toHaveBeenCalledWith(id);
+      expect(screen.queryByRole('tab', { name: target })).not.toBeInTheDocument();
+      expect(screen.getAllByRole('tab')).toHaveLength(2);
+      expect(screen.getByRole('tab', { name: next })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('heading', { name: next })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('status')).toHaveTextContent(`Deleted "${target}"`);
+      await openEditor(user);
+      expect(screen.getByLabelText('Workspace Name')).toHaveValue(next);
+    });
+
+    it('shows the empty state and a three-second toast after deleting the last workspace', async () => {
+      const request = Promise.withResolvers<void>();
+      deleteWorkspace.mockReturnValueOnce(request.promise);
+      load.mockResolvedValue([makeWorkspace()]);
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Preset Workspace' });
+      await openEditor(user);
+      await user.type(screen.getByLabelText('Workspace Name'), ' draft');
+      await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+      await user.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete Workspace' })
+      );
+      vi.useFakeTimers();
+      try {
+        await act(async () => {
+          request.resolve();
+          await request.promise;
+        });
+        expect(screen.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        act(() => {
+          vi.advanceTimersByTime(2999);
+        });
+        expect(screen.getByRole('status')).toHaveTextContent('Deleted "Preset Workspace"');
+        act(() => {
+          vi.advanceTimersByTime(1);
+        });
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+      await user.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
+      expect(screen.getByRole('button', { name: 'Edit Workspace' })).toBeDisabled();
+    });
+
+    it('keeps the workspace and the dialog on failure and lets the user retry', async () => {
+      const alert = vi.fn();
+      vi.stubGlobal('alert', alert);
+      load.mockResolvedValue([makeWorkspace()]);
+      deleteWorkspace.mockRejectedValueOnce(new Error('Workspace not found'));
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Preset Workspace' });
+      await openEditor(user);
+      await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+      const dialog = screen.getByRole('dialog');
+      const confirm = within(dialog).getByRole('button', { name: 'Delete Workspace' });
+      await user.click(confirm);
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'Failed to delete workspace: Workspace not found'
+      );
+      expect(alert).not.toHaveBeenCalled();
+      expect(screen.getByRole('tab', { name: 'Preset Workspace' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      await user.click(confirm);
+      expect(screen.getByRole('heading', { name: 'No Workspaces Yet' })).toBeVisible();
+      expect(deleteWorkspace).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports duplicate visible IDs inline and keeps both tabs without requesting deletion', async () => {
+      load.mockResolvedValue([makeWorkspace({ name: 'First' }), makeWorkspace({ name: 'Second' })]);
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('tab', { name: 'First' });
+      await openEditor(user);
+      await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+      const dialog = screen.getByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete Workspace' }));
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(
+        'Multiple workspaces share this ID'
+      );
+      expect(deleteWorkspace).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      expect(screen.getByRole('tab', { name: 'First', selected: true })).toBeVisible();
+      expect(screen.getByRole('tab', { name: 'Second', selected: false })).toBeVisible();
+    });
+
+    it('confirms the saved edits even if the post-save reload fails', async () => {
+      const alert = vi.fn();
+      vi.stubGlobal('alert', alert);
+      load.mockResolvedValueOnce([makeWorkspace()]).mockRejectedValueOnce(new Error('Read failed'));
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Preset Workspace' });
+      await openEditor(user);
+      const name = screen.getByLabelText('Workspace Name');
+      await user.clear(name);
+      await user.type(name, 'Saved edit');
+      await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(alert).toHaveBeenCalledWith(expect.stringContaining('Read failed'));
+
+      await user.type(name, ' draft');
+      await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+      await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+      const dialog = screen.getByRole('dialog', { name: 'Delete "Saved edit"?' });
+      expect(dialog).toHaveAccessibleDescription(expect.stringContaining('its 2 tools'));
+    });
+
+    it('confirms the previous saved workspace when the write fails', async () => {
+      vi.stubGlobal('alert', vi.fn());
+      load.mockResolvedValue([makeWorkspace()]);
+      save.mockRejectedValueOnce(new Error('Write failed'));
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Preset Workspace' });
+      await openEditor(user);
+      await user.type(screen.getByLabelText('Workspace Name'), ' draft');
+      await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(save).toHaveBeenCalledOnce();
+      await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+      const dialog = screen.getByRole('dialog', { name: 'Delete "Preset Workspace"?' });
+      expect(dialog).toHaveAccessibleDescription(expect.stringContaining('its 3 tools'));
+    });
+
+    it('blocks deletion across editor remounts until saving and reloading finish', async () => {
+      const saving = Promise.withResolvers<void>();
+      const reloading = Promise.withResolvers<Workspace[]>();
+      const workspaces = [makeWorkspace(), makeWorkspace({ id: 'ws-2', name: 'Second' })];
+      load.mockResolvedValueOnce(workspaces).mockReturnValueOnce(reloading.promise);
+      save.mockReturnValueOnce(saving.promise);
+      const user = userEvent.setup();
+      render(<App />);
+      await screen.findByRole('tab', { name: 'Second' });
+      await openEditor(user);
+      await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(screen.getByRole('button', { name: 'Delete Workspace' })).toBeDisabled();
+      await user.click(screen.getByRole('tab', { name: 'Second' }));
+      await openEditor(user);
+      const trigger = screen.getByRole('button', { name: 'Delete Workspace' });
+      expect(trigger).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+      await act(async () => {
+        saving.resolve();
+        await saving.promise;
+      });
+      expect(trigger).toBeDisabled();
+      await act(async () => {
+        reloading.resolve(workspaces);
+        await reloading.promise;
+      });
+      await openEditor(user);
+      expect(screen.getByRole('button', { name: 'Delete Workspace' })).toBeEnabled();
     });
   });
 

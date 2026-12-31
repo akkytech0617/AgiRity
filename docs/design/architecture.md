@@ -152,7 +152,7 @@ We use **Two-way IPC (invoke/handle)** for all operations.
 | `workspace:load` | Invoke | - | `WorkspaceResult` | `data`: workspace array |
 | `workspace:get` | Invoke | `id: string` | `WorkspaceResult` | `data`: workspace or null |
 | `workspace:save` | Invoke | `Workspace` | `WorkspaceResult` | Create or update; no data |
-| `workspace:delete` | Invoke | `id: string` | `WorkspaceResult` | `data`: deletion boolean (no current UI) |
+| `workspace:delete` | Invoke | `id: string` | `WorkspaceResult` | `data`: deletion boolean (`false` if missing) |
 
 ### Result Types
 
@@ -376,7 +376,7 @@ Navigation is handled via a discriminated union `View` type:
 | `mcp`                | MCP Servers configuration (Phase 2 placeholder) |
 | `settings`           | Static Startup/Theme display and a future-updates notice; no setting changes or persistence |
 
-On initial load, the first loaded workspace is selected (no fixed ID). An empty list shows a creation prompt. A load failure shows an error with retry. Workspace deletion has backend/data-source support only, not a current UI action.
+On initial load, the first loaded workspace is selected (no fixed ID). An empty list shows a creation prompt. A load failure shows an error with retry. After a confirmed deletion in Edit Workspace, the app selects the tab to the right, falling back to the left or the creation prompt. A failed deletion keeps the confirmation dialog open for retry or cancellation.
 
 ### 8.3 Component Responsibilities
 

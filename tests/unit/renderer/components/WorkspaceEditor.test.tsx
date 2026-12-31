@@ -1,4 +1,4 @@
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { act, render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { WorkspaceEditor } from '@/renderer/components/WorkspaceEditor';
@@ -18,6 +18,91 @@ function makeWorkspace(overrides: Partial<Workspace> = {}): Workspace {
 }
 
 describe('WorkspaceEditor', () => {
+  it('confirms the saved name and tool count and restores the draft on cancellation', async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    const onSave = vi.fn();
+    const workspace = makeWorkspace({
+      items: [{ type: 'folder', name: 'Docs', path: '/tmp/docs' }],
+    });
+    render(
+      <WorkspaceEditor
+        workspace={workspace}
+        onSave={onSave}
+        onDelete={onDelete}
+        onCancel={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('heading', { name: 'DANGER ZONE' })).toBeVisible();
+    const name = screen.getByLabelText('Workspace Name');
+    await user.clear(name);
+    await user.type(name, 'Draft');
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    const trigger = screen.getByRole('button', { name: 'Delete Workspace' });
+    await user.click(trigger);
+
+    const dialog = screen.getByRole('dialog', { name: 'Delete "Existing Workspace"?' });
+    expect(dialog).toHaveAccessibleDescription(
+      "This removes the workspace and its 1 tool from AgiRity. Your apps and files are not affected. This can't be undone."
+    );
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    expect(cancel).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(within(dialog).getByRole('button', { name: 'Delete Workspace' })).toHaveFocus();
+    await user.tab();
+    expect(cancel).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(name).toHaveValue('Draft');
+    expect(screen.getByText('No tools in this workspace yet.')).toBeVisible();
+
+    await user.click(trigger);
+    await user.click(screen.getByRole('dialog'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('locks the dialog during deletion and restores keyboard controls after failure', async () => {
+    const user = userEvent.setup();
+    const request = Promise.withResolvers<void>();
+    const onDelete = vi.fn().mockReturnValue(request.promise);
+    render(
+      <WorkspaceEditor
+        workspace={makeWorkspace()}
+        onSave={vi.fn()}
+        onDelete={onDelete}
+        onCancel={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete Workspace' }));
+    const dialog = screen.getByRole('dialog');
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Delete Workspace' }));
+    expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+    expect(cancel).toBeDisabled();
+    await user.click(dialog);
+    await user.keyboard('{Escape}');
+    await user.tab();
+    expect(dialog).toBeVisible();
+    expect(document.activeElement?.closest('dialog')).toBe(dialog);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      request.reject(new Error('Permission denied'));
+      await Promise.resolve();
+    });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Permission denied');
+    expect(cancel).toHaveFocus();
+    await user.tab();
+    expect(within(dialog).getByRole('button', { name: 'Delete Workspace' })).toHaveFocus();
+    await user.tab();
+    expect(cancel).toHaveFocus();
+    await user.click(cancel);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Workspace Name')).toHaveValue('Existing Workspace');
+  });
+
   it('keeps legacy dependencies hidden and intact when changing wait time', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
@@ -95,7 +180,9 @@ describe('WorkspaceEditor', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();
 
-    render(<WorkspaceEditor onSave={onSave} onCancel={onCancel} />);
+    render(<WorkspaceEditor onSave={onSave} onCancel={onCancel} onDelete={vi.fn()} />);
+    expect(screen.queryByText('DANGER ZONE')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Workspace' })).not.toBeInTheDocument();
 
     expect(
       screen.getByRole('heading', {

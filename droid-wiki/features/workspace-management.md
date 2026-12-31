@@ -4,7 +4,7 @@
 
 ## 概要
 
-ワークスペース管理は AgiRity の中核機能であり、プロジェクト作業に必要な複数アプリをグループ化して管理・起動します。YAML ファイルによる永続化、Zod スキーマによる検証、React UI を使用します。作成・読込・編集は UI と接続されていますが、ワークスペース削除は API / サービス側にあり、現在の `App.tsx` から呼ぶ UI はありません。
+ワークスペース管理は AgiRity の中核機能であり、プロジェクト作業に必要な複数アプリをグループ化して管理・起動します。YAML ファイルによる永続化、Zod スキーマによる検証、React UI を使用します。作成・読込・編集・削除を UI から行えます。削除時は編集画面下部の Danger Zone から `DeleteWorkspaceModal` を開いて確認します。
 
 ## CRUD ライフサイクル
 
@@ -13,7 +13,7 @@
 | **Create** | UI → `WorkspaceEditor` → `workspaceDataSource.save()` → IPC → `ProjectService.saveWorkspace()` | 新規 YAML エントリ     |
 | **Read**   | アプリ起動 → `workspaceDataSource.load()` → IPC → `ProjectService.loadWorkspaces()`            | `Workspace[]`          |
 | **Update** | UI → `WorkspaceEditor` → `workspaceDataSource.save()` → IPC → `ProjectService.saveWorkspace()` | 更新済み YAML エントリ |
-| **Delete** | `workspaceDataSource.delete()` → IPC → `ProjectService.deleteWorkspace()`（現在 UI 未接続）   | YAML エントリ削除      |
+| **Delete** | `DeleteWorkspaceModal` → `App` → `workspaceDataSource.delete()` → IPC → `ProjectService.deleteWorkspace()` | YAML エントリ削除      |
 
 ## 主要コンポーネント
 

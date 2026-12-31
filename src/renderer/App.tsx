@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getPresetItemNames, selectItemsToLaunch } from '@/shared/lib/workspace-utils';
+import {
+  findWorkspaceDeletionIndex,
+  getPresetItemNames,
+  selectItemsToLaunch,
+} from '@/shared/lib/workspace-utils';
 import { Workspace, WorkspaceItem } from '../shared/types';
 import { launcherApi } from './api';
 import { AppShell } from './components/layout/AppShell';
@@ -32,11 +36,19 @@ function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletedWorkspace, setDeletedWorkspace] = useState<Workspace | null>(null);
   const [isLaunching, setIsLaunching] = useState(false);
   const [itemLaunches, setItemLaunches] = useState<ItemLaunches>(new Map());
   const itemLaunchesRef = useRef<ItemLaunches>(new Map());
   const [selectedPreset, setSelectedPreset] = useState<string | null>(null);
   const perfReported = useRef(false);
+
+  useEffect(() => {
+    if (!deletedWorkspace) return;
+    const timer = setTimeout(() => setDeletedWorkspace(null), 3000);
+    return () => clearTimeout(timer);
+  }, [deletedWorkspace]);
 
   const loadWorkspaces = useCallback(async () => {
     try {
@@ -104,8 +116,17 @@ function App() {
   };
 
   const handleSaveWorkspace = async (workspace: Workspace) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    let saved = false;
     try {
       await workspaceDataSource.save(workspace);
+      saved = true;
+      // Keep the saved edit available for confirmation even if reloading fails.
+      setWorkspaces((current) => {
+        const index = current.findIndex((entry) => entry.id === workspace.id);
+        return index < 0 ? current : current.with(index, workspace);
+      });
       log.info(`Workspace saved: ${workspace.name}`);
 
       // Reload workspaces and navigate on success
@@ -117,8 +138,13 @@ function App() {
       setError(null);
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Unknown error';
-      log.error('Failed to save workspace', errorMsg);
-      alert(`Failed to save workspace: ${errorMsg}`);
+      const message = saved
+        ? 'Workspace saved, but failed to reload workspaces'
+        : 'Failed to save workspace';
+      log.error(message, errorMsg);
+      alert(`${message}: ${errorMsg}`);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -171,10 +197,22 @@ function App() {
   const handleNew = () => setActiveView('create');
   const showWorkspace = () => setActiveView('workspace');
 
-  const handleSelectWorkspace = (id: string) => {
+  const handleSelectWorkspace = (id: string | null) => {
     setSelectedPreset(null);
     setSelectedId(id);
     showWorkspace();
+  };
+
+  const handleDeleteWorkspace = async (workspace: Workspace) => {
+    const index = findWorkspaceDeletionIndex(workspaces, workspace.id);
+    if (index < 0) throw new Error('Workspace not found');
+    await workspaceDataSource.delete(workspace.id);
+    const remaining = workspaces.toSpliced(index, 1);
+    // The right neighbor moves into the deleted tab's position.
+    const next = remaining.at(index) ?? remaining.at(-1);
+    setWorkspaces(remaining);
+    handleSelectWorkspace(next?.id ?? null);
+    setDeletedWorkspace(workspace);
   };
 
   const renderMainContent = () => {
@@ -185,7 +223,9 @@ function App() {
         <WorkspaceEditor
           key={activeView}
           workspace={activeView === 'edit' ? (selectedWorkspace ?? undefined) : undefined}
+          isSaving={isSaving}
           onSave={(workspace) => void handleSaveWorkspace(workspace)}
+          onDelete={handleDeleteWorkspace}
           onCancel={showWorkspace}
         />
       );
@@ -223,6 +263,14 @@ function App() {
       onOpenSettings={() => setActiveView('settings')}
     >
       {renderMainContent()}
+      {deletedWorkspace && activeView === 'workspace' && (
+        <div
+          role="status"
+          className="pointer-events-none fixed bottom-5 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-row border border-line-strong bg-toast px-4 py-2 text-body shadow-lg"
+        >
+          Deleted "{deletedWorkspace.name}"
+        </div>
+      )}
     </AppShell>
   );
 }

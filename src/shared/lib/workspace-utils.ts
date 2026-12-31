@@ -1,5 +1,17 @@
 import type { Workspace, WorkspaceItem } from '@/shared/types';
 
+/** Keep legacy files readable, but never delete an ambiguous workspace. */
+export function findWorkspaceDeletionIndex(workspaces: readonly Workspace[], id: string): number {
+  const matches = (workspace: Workspace) => workspace.id === id;
+  const index = workspaces.findIndex(matches);
+  if (index !== workspaces.findLastIndex(matches)) {
+    throw new Error(
+      'Multiple workspaces share this ID. Assign each workspace a unique ID before deleting.'
+    );
+  }
+  return index;
+}
+
 export const selectItemsToLaunch = (
   workspace: Workspace,
   itemNames?: string[]

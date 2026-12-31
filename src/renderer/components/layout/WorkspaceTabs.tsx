@@ -30,6 +30,8 @@ export function WorkspaceTabs({
   onToggleSidebar,
 }: Readonly<WorkspaceTabsProps>) {
   const tabListRef = useRef<HTMLDivElement>(null);
+  // Legacy files may repeat an ID. Keep each tab mounted while reporting the conflict.
+  const idOccurrences = new Map<string, number>();
   const activeId = activeWorkspace?.id;
   const focusId = workspaces.some((workspace) => workspace.id === activeId)
     ? activeId
@@ -81,14 +83,16 @@ export function WorkspaceTabs({
           className="-mx-0.5 flex min-w-0 items-center gap-1 overflow-x-auto overflow-y-hidden p-0.5 [scrollbar-width:none]"
         >
           {workspaces.map((workspace, index) => {
-            const selected = workspace.id === activeId;
+            const occurrence = idOccurrences.get(workspace.id) ?? 0;
+            idOccurrences.set(workspace.id, occurrence + 1);
+            const selected = occurrence === 0 && workspace.id === activeId;
             return (
               <button
-                key={workspace.id}
+                key={`${workspace.id}:${occurrence}`}
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                tabIndex={workspace.id === focusId ? 0 : -1}
+                tabIndex={occurrence === 0 && workspace.id === focusId ? 0 : -1}
                 onClick={() => onSelectWorkspace(workspace.id)}
                 className={`flex h-[30px] max-w-[220px] shrink-0 scroll-mx-0.5 cursor-pointer items-center gap-2 rounded-tab px-3 text-body font-medium focus-visible:outline-2 focus-visible:outline-accent ${selected ? 'bg-content text-text-1 shadow-[0_0_0_1px_var(--color-line-strong)]' : 'text-text-2 hover:bg-hover'}`}
               >
