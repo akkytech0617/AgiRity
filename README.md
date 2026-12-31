@@ -21,7 +21,9 @@ AgiRity is a workspace management tool that lets you define workspaces for each 
 - **Multiple URL Opening** - Open multiple URLs in your default browser
 - **Folder Opening** - Open folders with the OS default application
 
-Workspace deletion is available through the backend API, but not the current UI. `waitTime` and `dependsOn` are stored settings only; delays and dependency-aware launching are not implemented. App-specific folder arguments need verification; see [Supported apps](docs/implementation/supported_apps.md).
+To delete a workspace, open **Edit Workspace** from the sidebar and choose **Delete Workspace** under **Danger Zone**. Your apps and files are not affected.
+
+`waitTime` and `dependsOn` are stored settings only; delays and dependency-aware launching are not implemented. App-specific folder arguments need verification; see [Supported apps](docs/implementation/supported_apps.md).
 
 ## Quick Start
 

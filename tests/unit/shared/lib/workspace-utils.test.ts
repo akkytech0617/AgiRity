@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { getPresetItemNames, selectItemsToLaunch } from '@/shared/lib/workspace-utils';
+import {
+  findWorkspaceDeletionIndex,
+  getPresetItemNames,
+  selectItemsToLaunch,
+} from '@/shared/lib/workspace-utils';
 import type { Workspace } from '@/shared/types';
 
 const createWorkspace = (overrides?: Partial<Workspace>): Workspace => ({
@@ -14,6 +18,22 @@ const createWorkspace = (overrides?: Partial<Workspace>): Workspace => ({
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
   ...overrides,
+});
+
+describe('findWorkspaceDeletionIndex', () => {
+  it('only rejects duplicates of the requested ID, even when separated by other workspaces', () => {
+    const workspaces = [
+      createWorkspace({ id: 'shared' }),
+      createWorkspace({ id: 'unique' }),
+      createWorkspace({ id: 'shared' }),
+    ];
+
+    expect(findWorkspaceDeletionIndex(workspaces, 'unique')).toBe(1);
+    expect(findWorkspaceDeletionIndex(workspaces, 'missing')).toBe(-1);
+    expect(() => findWorkspaceDeletionIndex(workspaces, 'shared')).toThrow(
+      'Multiple workspaces share this ID'
+    );
+  });
 });
 
 describe('selectItemsToLaunch', () => {

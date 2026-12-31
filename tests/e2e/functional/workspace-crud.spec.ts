@@ -112,3 +112,50 @@ test.describe('Workspace CRUD', () => {
     );
   });
 });
+
+test.describe('Workspace deletion', () => {
+  const timestamp = '2026-01-01T00:00:00.000Z';
+  const workspaces = [
+    { id: '11111111-1111-4111-8111-111111111111', name: 'AgiRity Development' },
+    { id: '22222222-2222-4222-8222-222222222222', name: 'Morning Routine' },
+  ].map((workspace) => ({ ...workspace, items: [], createdAt: timestamp, updatedAt: timestamp }));
+  test.use({ workspaceSeed: JSON.stringify({ schemaVersion: 1, workspaces }) });
+
+  test('deletes only the confirmed workspace and keeps it deleted after reload', async ({
+    app,
+  }) => {
+    const window = await app.firstWindow();
+    await expect(window.getByRole('heading', { name: 'AgiRity Development' })).toBeVisible();
+    const trigger = window.getByRole('button', { name: 'Delete Workspace' });
+    await expect(trigger).toHaveCount(0);
+    await window.keyboard.press('ControlOrMeta+b');
+    const sidebar = window.getByRole('navigation', { name: 'Sidebar' });
+    await expect(sidebar).toBeVisible();
+    await expect(sidebar.getByRole('button', { name: 'Delete Workspace' })).toHaveCount(0);
+    await sidebar.getByRole('button', { name: 'Edit Workspace' }).click();
+    await trigger.click();
+    const dialog = window.getByRole('dialog', { name: 'Delete "AgiRity Development"?' });
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    const confirm = dialog.getByRole('button', { name: 'Delete Workspace' });
+    await expect(cancel).toBeFocused();
+    await window.keyboard.press('Shift+Tab');
+    await expect(confirm).toBeFocused();
+    await window.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await window.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await confirm.click();
+    await expect(window.getByRole('status')).toHaveText('Deleted "AgiRity Development"');
+    await expect(window.getByRole('tab', { name: 'Morning Routine' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+
+    await window.reload();
+    await expect(window.getByRole('heading', { name: 'Morning Routine' })).toBeVisible();
+    await expect(window.getByRole('tab')).toHaveCount(1);
+    await expect(window.getByRole('tab', { name: 'AgiRity Development' })).toHaveCount(0);
+  });
+});

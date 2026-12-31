@@ -155,7 +155,7 @@ Main ProcessとRenderer Process間の通信に使用するチャンネル定義�
 | `workspace:load`      | Renderer → Main | 全ワークスペースを読み込み        |
 | `workspace:get`       | Renderer → Main | IDで単一ワークスペースを取得      |
 | `workspace:save`      | Renderer → Main | ワークスペースを保存（追加/更新） |
-| `workspace:delete`    | Renderer → Main | ワークスペースを削除（現行UIに削除操作はない） |
+| `workspace:delete`    | Renderer → Main | 編集画面で確認後にワークスペースを削除 |
 
 ### 型定義
 

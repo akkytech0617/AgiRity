@@ -1,5 +1,6 @@
 import * as yaml from 'js-yaml';
 import { z } from 'zod';
+import { findWorkspaceDeletionIndex } from '../../shared/lib/workspace-utils';
 import type { Workspace } from '../../shared/types';
 import type { IFileSystemAdapter } from '../adapters/interfaces';
 import type { IConfigService, IProjectService } from './interfaces';
@@ -105,13 +106,10 @@ export class ProjectService implements IProjectService {
 
   async deleteWorkspace(id: string): Promise<boolean> {
     const workspaces = await this.readWorkspaces();
-    const filtered = workspaces.filter((w) => w.id !== id);
+    const index = findWorkspaceDeletionIndex(workspaces, id);
+    if (index < 0) return false;
 
-    if (filtered.length === workspaces.length) {
-      return false;
-    }
-
-    await this.writeWorkspaces(filtered);
+    await this.writeWorkspaces(workspaces.toSpliced(index, 1));
     return true;
   }
 

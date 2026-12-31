@@ -1,3 +1,4 @@
+import { findWorkspaceDeletionIndex } from '../../shared/lib/workspace-utils';
 import { Workspace } from '../../shared/types';
 import { workspaceApi } from '../api';
 import { MOCK_WORKSPACES } from '../mocks/workspaces';
@@ -52,12 +53,17 @@ export const workspaceDataSource = {
 
   delete: async (id: string): Promise<void> => {
     if (useMock) {
-      mockWorkspaces = mockWorkspaces.filter((w) => w.id !== id);
+      const index = findWorkspaceDeletionIndex(mockWorkspaces, id);
+      if (index < 0) throw new Error('Workspace not found');
+      mockWorkspaces = mockWorkspaces.toSpliced(index, 1);
       return;
     }
     const result = await workspaceApi.delete(id);
     if (!result.success) {
-      throw new Error(result.error ?? 'Failed to delete workspace');
+      throw new Error(result.error || 'Unknown error');
+    }
+    if (result.data !== true) {
+      throw new Error('Workspace not found');
     }
   },
 };

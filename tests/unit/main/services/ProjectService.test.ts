@@ -173,6 +173,21 @@ describe('ProjectService', () => {
   });
 
   describe('deleteWorkspace', () => {
+    it('keeps duplicate IDs readable but rejects ambiguous deletion before writing', async () => {
+      vi.mocked(mockFsAdapter.readFile).mockResolvedValue(
+        yaml.dump({
+          schemaVersion: 1,
+          workspaces: [mockWorkspace, { ...mockWorkspace, name: 'Second workspace' }],
+        })
+      );
+
+      expect(await service.loadWorkspaces()).toHaveLength(2);
+      await expect(service.deleteWorkspace(mockWorkspace.id)).rejects.toThrow(
+        'Multiple workspaces share this ID'
+      );
+      expect(mockFsAdapter.writeFile).not.toHaveBeenCalled();
+    });
+
     it('should delete existing workspace', async () => {
       vi.mocked(mockFsAdapter.readFile).mockResolvedValue(yaml.dump(mockWorkspacesFile));
       const result = await service.deleteWorkspace('550e8400-e29b-41d4-a716-446655440000');
@@ -186,6 +201,7 @@ describe('ProjectService', () => {
       vi.mocked(mockFsAdapter.readFile).mockResolvedValue(yaml.dump(mockWorkspacesFile));
       const result = await service.deleteWorkspace('non-existent-id');
       expect(result).toBe(false);
+      expect(mockFsAdapter.writeFile).not.toHaveBeenCalled();
     });
   });
 });

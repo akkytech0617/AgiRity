@@ -1,22 +1,35 @@
 /* eslint-disable security/detect-object-injection */
 
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Workspace, WorkspaceItem } from '../../shared/types';
 import { AddItemModal } from './AddItemModal';
+import { DeleteWorkspaceModal } from './DeleteWorkspaceModal';
 import { ItemEditor } from './ItemEditor';
 
 interface WorkspaceEditorProps {
   workspace?: Workspace;
+  isSaving?: boolean;
   onSave: (workspace: Workspace) => void;
+  onDelete?: (workspace: Workspace) => Promise<void>;
   onCancel: () => void;
 }
+
+type EditorModal =
+  | { kind: 'tool'; key?: string; trigger: HTMLButtonElement }
+  | { kind: 'delete'; trigger: HTMLButtonElement };
 
 /**
  * Unified Workspace Editor component for creating new workspaces or editing existing ones.
  * Handles form validation, item management, and workspace CRUD operations.
  */
-export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<WorkspaceEditorProps>) {
+export function WorkspaceEditor({
+  workspace,
+  isSaving,
+  onSave,
+  onDelete,
+  onCancel,
+}: Readonly<WorkspaceEditorProps>) {
   const isEditMode = workspace != null;
 
   const [draft] = useState<Workspace>(
@@ -36,7 +49,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
   const [rows, setRows] = useState(() =>
     draft.items.map((item) => ({ key: crypto.randomUUID(), item }))
   );
-  const [modal, setModal] = useState<{ key?: string; trigger: HTMLButtonElement } | null>(null);
+  const [modal, setModal] = useState<EditorModal | null>(null);
   const [removals, setRemovals] = useState<
     { row: (typeof rows)[number]; index: number; expires: number }[]
   >([]);
@@ -68,7 +81,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
   };
 
   const saveItem = (item: WorkspaceItem) => {
-    if (modal?.key) {
+    if (modal?.kind === 'tool' && modal.key) {
       setRows(rows.map((row) => (row.key === modal.key ? { ...row, item } : row)));
     } else {
       setRows([...rows, { key: crypto.randomUUID(), item }]);
@@ -84,7 +97,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || isSaving || modal) return;
     onSave({
       ...draft,
       name: name.trim(),
@@ -115,7 +128,11 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
             <button type="button" className="secondary-action" onClick={onCancel}>
               Cancel
             </button>
-            <button type="submit" disabled={!name.trim()} className="primary-action">
+            <button
+              type="submit"
+              disabled={!name.trim() || isSaving || !!modal}
+              className="primary-action"
+            >
               {isEditMode ? 'Save Changes' : 'Create Workspace'}
             </button>
           </div>
@@ -152,7 +169,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
               type="button"
               ref={addTool}
               className="secondary-action py-1 px-2 text-sub"
-              onClick={(event) => setModal({ trigger: event.currentTarget })}
+              onClick={(event) => setModal({ kind: 'tool', trigger: event.currentTarget })}
             >
               <Plus size={13} />
               Add Tool
@@ -165,7 +182,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                 <button
                   type="button"
                   className="secondary-action"
-                  onClick={(event) => setModal({ trigger: event.currentTarget })}
+                  onClick={(event) => setModal({ kind: 'tool', trigger: event.currentTarget })}
                 >
                   <Plus size={14} />
                   Add First Tool
@@ -178,7 +195,7 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
                 item={item}
                 index={index}
                 totalItems={rows.length}
-                onEdit={(trigger) => setModal({ key, trigger })}
+                onEdit={(trigger) => setModal({ kind: 'tool', key, trigger })}
                 onDelete={() => {
                   setRemovals([
                     ...removals,
@@ -191,6 +208,29 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
               />
             ))}
           </div>
+          {workspace && onDelete && (
+            <section className="mt-5">
+              <h2 className="section-title text-danger">DANGER ZONE</h2>
+              <div className="surface flex flex-wrap items-center justify-between gap-3 border-danger/30 bg-danger/5 px-4 py-3">
+                <div className="min-w-0 flex-1 basis-[280px]">
+                  <h3 className="font-medium">Delete Workspace</h3>
+                  <p className="mt-0.5 text-sub text-text-2">
+                    Remove this workspace and its tool list from AgiRity. Your apps and files are
+                    not affected.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="secondary-action gap-2 border-danger/45 bg-danger/10 text-danger enabled:hover:bg-danger/20 disabled:opacity-50"
+                  disabled={isSaving}
+                  onClick={(event) => setModal({ kind: 'delete', trigger: event.currentTarget })}
+                >
+                  <Trash2 size={13} aria-hidden="true" />
+                  Delete Workspace
+                </button>
+              </div>
+            </section>
+          )}
           {removed && (
             <div
               role="status"
@@ -212,11 +252,18 @@ export function WorkspaceEditor({ workspace, onSave, onCancel }: Readonly<Worksp
           )}
         </div>
       </form>
-      {modal && (
+      {modal?.kind === 'tool' && (
         <AddItemModal
           initial={rows.find((row) => row.key === modal.key)?.item}
           onAdd={saveItem}
           onClose={closeModal}
+        />
+      )}
+      {modal?.kind === 'delete' && workspace && onDelete && (
+        <DeleteWorkspaceModal
+          workspace={workspace}
+          onConfirm={() => onDelete(workspace)}
+          onCancel={closeModal}
         />
       )}
     </>
